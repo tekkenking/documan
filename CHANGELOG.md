@@ -11,11 +11,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **AVIF copies.** `outputAvif` saves a `.avif` copy next to every resized image, like `outputWebp` does for WebP. `avifQuality` (70 by default) sets its quality: AVIF at 70 looks like a JPEG at 90 at about half the size. On a server whose Imagick or GD can't write AVIF, the copy is skipped and a warning is logged. `delete()` and a failed upload remove the copies, and `move()` makes them again on the new disk.
 - **`Documan::fileType()`.** The file-type rule from `Documan::`, like the others: `Documan::fileType('image')`, `Documan::fileType('pdf', 'document')`. `new DocumanFile(...)` still works.
+- **AVIF uploads.** AVIF photos are accepted like JPEG, PNG and WebP: `'avif'` is in `allowedFileExtensions.image`, `Documan::fileType('image')` allows them, and their sizes are stored as AVIF at `avifQuality`. Their GPS position and other hidden data are removed in place like other images, and an AVIF whose hidden data can't be found is refused rather than stored with it. On a server whose Imagick or GD can't read AVIF, an upload that asks for sizes is refused with the reason, not the engine's own error.
+- **`as()` for links to a copy.** `->show($file)->as('avif')->medium` gives the medium size's `.avif` copy, signed for its own name when the file is private, so private files can use their WebP and AVIF copies. `copyFallback` (on by default) shows the size itself when there is no copy in that format; turned off, a missing copy throws a `DocumanException`.
 - **Duplicate check in the AI rule.** `Documan::rule()->notDuplicateOf($known)` refuses an image uploaded before. It runs before the AI checks, so a copy costs no request, and works on its own with AI off.
 
 ### Changed
 
 - The README is shorter and leads with code: about 975 lines, down from 1,423, with every method and setting still in it. All validation rules are in one Validation Rules section.
+
+### Upgrading
+
+- A published `config/documan.php` doesn't list `'avif'`. Add it to `allowedFileExtensions.image` to accept AVIF uploads.
 
 ## [1.1.0] - 2026-12-06
 

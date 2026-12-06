@@ -242,7 +242,7 @@ return [
      * Theses are allowed extensions
      */
     'allowedFileExtensions' => [
-        'image' => ['jpg', 'png', 'jpeg', 'gif', 'webp'],
+        'image' => ['jpg', 'png', 'jpeg', 'gif', 'webp', 'avif'],
         'excel' => ['xlsx', 'xls', 'csv'],
         'document' => ['doc', 'docx'],
         'powerpoint' => ['ppt', 'pptx'],
@@ -257,6 +257,14 @@ return [
      * images; a variant that was never created then gives a broken link.
      */
     'verifyVariantExists' => true,
+
+    /**
+     * What ->as('avif') shows when a size has no copy in that format: when
+     * outputAvif was off at upload, say, or for a format documan doesn't
+     * make copies in, such as 'png'. true shows the size itself instead.
+     * false throws a DocumanException, so the gap is found in development.
+     */
+    'copyFallback' => true,
 
     'returnUploadWith' => [
         'links' => true,

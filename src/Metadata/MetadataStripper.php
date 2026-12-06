@@ -23,6 +23,9 @@ final class MetadataStripper
     /** Remove only the GPS position. */
     public const LOCATION = 'location';
 
+    /** An empty XMP packet, padded with spaces to fill the old one. */
+    private const EMPTY_XMP = '<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"/><?xpacket end="w"?>';
+
     /**
      * The mode for a config or call value: 'all', 'location', or null to
      * keep everything.
@@ -70,8 +73,24 @@ final class MetadataStripper
             str_starts_with($bytes, "\xFF\xD8\xFF") => JpegMetadata::strip($bytes, $mode),
             str_starts_with($bytes, PngMetadata::SIGNATURE) => PngMetadata::strip($bytes, $mode),
             WebpMetadata::isWebp($bytes) => WebpMetadata::strip($bytes, $mode),
+            AvifMetadata::isAvif($bytes) => AvifMetadata::strip($bytes, $mode),
             default => $bytes,
         };
+    }
+
+    /**
+     * An XMP packet cleaned for $mode, always the same length: emptied for
+     * 'all', and for 'location' when it mentions a GPS position.
+     */
+    public static function blankXmp(string $xmp, string $mode): string
+    {
+        if ($mode !== self::ALL && stripos($xmp, 'GPS') === false) {
+            return $xmp;
+        }
+
+        return strlen($xmp) >= strlen(self::EMPTY_XMP)
+            ? str_pad(self::EMPTY_XMP, strlen($xmp))
+            : str_repeat(' ', strlen($xmp));
     }
 
     private function writeTemp(string $bytes): string

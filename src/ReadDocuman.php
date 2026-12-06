@@ -74,22 +74,18 @@ trait ReadDocuman
         $fileNameBySize = $size.'_'.$fileName;
 
         if ($this->remoteHost) {
-            return $this->remoteHost.'/'.$fileNameBySize;
+            return $this->remoteHost.'/'.$this->showCandidates($fileNameBySize, $fileName)[0];
         }
 
         $this->isDiskSet();
         $disk = $this->getDisk();
 
         if ($this->isLocalDisk($disk)) {
-            $fileSystemDisk = $this->getFileSystemDisk($disk);
-
             //The original is stored without a prefix, and so are files
             //from before sizes were prefixed.
-            if (!Storage::disk($disk)->exists($fileNameBySize)) {
-                $fileNameBySize = $fileName;
-            }
+            $stored = $this->firstStored($disk, $this->showCandidates($fileNameBySize, $fileName), $fileName);
 
-            return $this->localFileUrl($onlyFileName, $fileSystemDisk, $fileNameBySize);
+            return $this->localFileUrl($onlyFileName, $this->getFileSystemDisk($disk), $stored);
         }
 
         $fileNameBySize = $this->remoteFileName($disk, $fileNameBySize, $fileName);
@@ -106,12 +102,80 @@ trait ReadDocuman
      */
     private function remoteFileName(string $disk, string $fileNameBySize, string $fileName): string
     {
+        $candidates = $this->showCandidates($fileNameBySize, $fileName);
+
         if (!($this->config['verifyVariantExists'] ?? true)) {
-            //The original carries no prefix, so its name is known without asking.
-            return str_starts_with($fileNameBySize, 'original_') ? $fileName : $fileNameBySize;
+            if (!str_starts_with($fileNameBySize, 'original_')) {
+                return $candidates[0];
+            }
+
+            //The original carries no prefix and has no copies, so its name
+            //is known without asking.
+            return $this->wantsCopy($fileName) && !$this->copyFallback() ? throw $this->noCopy($candidates[0]) : $fileName;
         }
 
-        return Storage::disk($disk)->exists($fileNameBySize) ? $fileNameBySize : $fileName;
+        return $this->firstStored($disk, $candidates, $fileName);
+    }
+
+    /**
+     * The names to try, best first: the copy asked for with as(), the
+     * size, then the original.
+     *
+     * @return list<string>
+     */
+    private function showCandidates(string $fileNameBySize, string $fileName): array
+    {
+        $names = [$fileNameBySize, $fileName];
+        if ($this->wantsCopy($fileName)) {
+            $copy = ImageResizer::copyName($fileNameBySize, (string) $this->showAs);
+            $names = $this->copyFallback() ? [$copy, ...$names] : [$copy];
+        }
+
+        return array_values(array_unique($names));
+    }
+
+    /**
+     * Whether as() asked for a format other than the file's own.
+     */
+    private function wantsCopy(string $fileName): bool
+    {
+        return $this->showAs !== null && strtolower(pathinfo($fileName, PATHINFO_EXTENSION)) !== $this->showAs;
+    }
+
+    private function copyFallback(): bool
+    {
+        return (bool) ($this->config['copyFallback'] ?? true);
+    }
+
+    private function noCopy(string $copyName): DocumanException
+    {
+        $setting = ImageResizer::COPY_SETTINGS[$this->showAs] ?? null;
+        $how = $setting !== null
+            ? "Turn {$setting} on before uploading."
+            : 'documan makes copies only in '.implode(' and ', array_keys(ImageResizer::COPY_SETTINGS)).'.';
+
+        return new DocumanException("{$copyName} is not stored. {$how} With copyFallback on, the size is shown instead.");
+    }
+
+    /**
+     * The first of $candidates on the disk. The original is taken on trust,
+     * as it always has been.
+     *
+     * @param list<string> $candidates
+     */
+    private function firstStored(string $disk, array $candidates, string $fileName): string
+    {
+        foreach ($candidates as $name) {
+            if ($name === $fileName || Storage::disk($disk)->exists($name)) {
+                return $name;
+            }
+        }
+
+        if ($this->wantsCopy($fileName) && !$this->copyFallback()) {
+            throw $this->noCopy($candidates[0]);
+        }
+
+        return $fileName;
     }
 
     /**
@@ -139,6 +203,30 @@ trait ReadDocuman
 
             return $storage->url($fileName);
         }
+    }
+
+    /**
+     * Show a size's copy in another format, such as the .avif made when
+     * outputAvif was on at upload. A private file gets a link signed for
+     * the copy. When there is no copy in that format, copyFallback in the
+     * config decides: the size itself (the default), or an exception.
+     *
+     *     $documan->show('abc.jpg')->as('avif')->medium()->first();
+     *     $user->avatar->as('webp')->medium;
+     *
+     * Returns a copy of this object, so the one it was called on is unchanged.
+     */
+    public function as(string $format): static
+    {
+        $format = strtolower(ltrim($format, '.'));
+        if (preg_match('/^[a-z0-9]{1,10}$/', $format) !== 1) {
+            throw new DocumanException("as() takes a format such as 'avif' or 'webp', not '{$format}'.");
+        }
+
+        $copy = clone $this;
+        $copy->showAs = $format;
+
+        return $copy;
     }
 
     public function show(string $showFile, bool $onlyFileName = false): static

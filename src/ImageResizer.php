@@ -101,6 +101,7 @@ class ImageResizer
         string $watermarkPath
     ): string|false {
         $this->validateResizeDimensions($srcPath, $width, $height);
+        $this->assertCanRead($srcPath);
 
         try {
             if ($this->useImagick) {
@@ -152,7 +153,10 @@ class ImageResizer
     protected function storeImagickImage(\Imagick $imagick, string $fileNameWithPath): void
     {
         $quality = (int) config('documan.imageQuality', 90);
-        $imagick->setImageCompressionQuality($quality);
+        //An AVIF upload is stored as AVIF, at AVIF's own quality.
+        $ownQuality = self::copyQuality(strtolower(pathinfo($fileNameWithPath, PATHINFO_EXTENSION)), $quality);
+        $imagick->setImageCompressionQuality($ownQuality);
+        $imagick->setCompressionQuality($ownQuality);
         $primaryTmp = $this->createImageTempFile($fileNameWithPath);
 
         try {
@@ -216,7 +220,10 @@ class ImageResizer
         return array_map(fn (string $format) => self::copyName($fileName, $format), array_keys(self::COPY_SETTINGS));
     }
 
-    private static function copyName(string $fileName, string $format): string
+    /**
+     * The name of a size's copy in $format: medium_a.jpg becomes medium_a.avif.
+     */
+    public static function copyName(string $fileName, string $format): string
     {
         return preg_replace('/\.\w+$/', '.'.$format, $fileName) ?? $fileName;
     }
@@ -227,6 +234,31 @@ class ImageResizer
     private static function copyQuality(string $format, int $quality): int
     {
         return $format === 'avif' ? (int) config('documan.avifQuality', 70) : $quality;
+    }
+
+    /**
+     * Refuse an AVIF this server's image engine can't open, with a reason
+     * a developer can act on, instead of the engine's own error.
+     */
+    protected function assertCanRead(string $path): void
+    {
+        $info = @getimagesize($path);
+        if ($info === false || $info[2] !== IMAGETYPE_AVIF) {
+            return;
+        }
+
+        if ($this->useImagick && \Imagick::queryFormats('AVIF') === []) {
+            throw self::cannotReadAvif('Imagick');
+        }
+
+        if (!$this->useImagick && !function_exists('imagecreatefromavif')) {
+            throw self::cannotReadAvif('GD');
+        }
+    }
+
+    private static function cannotReadAvif(string $engine): DocumanException
+    {
+        return new DocumanException("{$engine} on this server cannot read AVIF images. Install an image engine with AVIF support, or remove 'avif' from allowedFileExtensions in config/documan.php.");
     }
 
     private function warnCannotWrite(string $format, string $engine): void
@@ -260,7 +292,7 @@ class ImageResizer
         $dstImage = imagecreatetruecolor($targetWidth, $targetHeight);
 
         try {
-            if ($type === IMAGETYPE_PNG || $type === IMAGETYPE_WEBP || $type === IMAGETYPE_GIF) {
+            if (in_array($type, [IMAGETYPE_PNG, IMAGETYPE_WEBP, IMAGETYPE_GIF, IMAGETYPE_AVIF], true)) {
                 imagealphablending($dstImage, false);
                 imagesavealpha($dstImage, true);
                 imagefill($dstImage, 0, 0, imagecolorallocatealpha($dstImage, 0, 0, 0, 127));
@@ -381,6 +413,9 @@ class ImageResizer
             IMAGETYPE_WEBP => function_exists('imagecreatefromwebp')
                 ? imagecreatefromwebp($srcPath)
                 : throw new \Exception('WebP images are not supported by this GD installation.'),
+            IMAGETYPE_AVIF => function_exists('imagecreatefromavif')
+                ? imagecreatefromavif($srcPath)
+                : throw self::cannotReadAvif('GD'),
             default        => throw new \Exception('Unsupported image type.')
         };
 
@@ -596,6 +631,7 @@ class ImageResizer
             IMAGETYPE_PNG => imagepng($image, $path, (int) round((100 - $quality) / 10)),
             IMAGETYPE_GIF => imagegif($image, $path),
             IMAGETYPE_WEBP => imagewebp($image, $path, $quality),
+            IMAGETYPE_AVIF => imageavif($image, $path, self::copyQuality('avif', $quality)),
             default       => imagejpeg($image, $path, $quality),
         };
     }

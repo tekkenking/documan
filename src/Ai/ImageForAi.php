@@ -19,6 +19,8 @@ final class ImageForAi extends ImageResizer
      */
     public function make(string $path, int $maxWidth, int $maxHeight): array
     {
+        $this->assertCanRead($path);
+
         $bytes = $this->useImagick
             ? $this->withImagick($path, $maxWidth, $maxHeight)
             : $this->withGd($path, $maxWidth, $maxHeight);

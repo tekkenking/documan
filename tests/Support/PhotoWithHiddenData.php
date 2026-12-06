@@ -61,6 +61,45 @@ final class PhotoWithHiddenData
         return substr($plain, 0, 2).$segments.substr($plain, 2);
     }
 
+    /** XMP that repeats the GPS position. */
+    public const GPS_XMP = '<x:xmpmeta><rdf:Description exif:GPSLatitude="6,27.2N"/></x:xmpmeta>                                                            ';
+
+    /** Stands in for the picture: it must come out unchanged. */
+    public const PICTURE = 'PICTURE-BYTES-PICTURE-BYTES-PICTURE-BYTES';
+
+    /**
+     * An AVIF's boxes with an Exif item and an XMP item, both carrying the
+     * GPS position. They sit in 'mdat', or in 'idat' inside 'meta' when
+     * $inIdat is set. The picture is not real; only the layout is.
+     */
+    public static function avif(bool $inIdat = false): string
+    {
+        $box = fn (string $type, string $content): string => pack('N', 8 + strlen($content)).$type.$content;
+        $full = fn (string $type, int $version, string $content): string => $box($type, chr($version)."\0\0\0".$content);
+        $infe = fn (int $id, string $type, string $extra = ''): string => $full('infe', 2, pack('nn', $id, 0).$type."\0".$extra);
+
+        $exif = pack('N', 6)."Exif\0\0".self::tiff();
+        $ftyp = $box('ftyp', 'avif'.pack('N', 0).'mif1avif');
+        $iinf = $full('iinf', 0, pack('n', 3).$infe(1, 'av01').$infe(2, 'Exif').$infe(3, 'mime', "application/rdf+xml\0"));
+        $metaItems = $inIdat ? $exif.self::GPS_XMP : '';
+        $mdatItems = self::PICTURE.($inIdat ? '' : $exif.self::GPS_XMP);
+
+        //Each item: id, construction method (0 file, 1 idat), data reference, one extent of offset and length.
+        $iloc = function (int $mdat) use ($full, $exif, $inIdat): string {
+            $entry = fn (int $id, int $method, int $offset, int $length): string => pack('nnnnNN', $id, $method, 0, 1, $offset, $length);
+            $at = $inIdat ? 0 : $mdat + strlen(self::PICTURE);
+
+            return $full('iloc', 1, "\x44\x00".pack('n', 3)
+                .$entry(1, 0, $mdat, strlen(self::PICTURE))
+                .$entry(2, $inIdat ? 1 : 0, $at, strlen($exif))
+                .$entry(3, $inIdat ? 1 : 0, $at + strlen($exif), strlen(self::GPS_XMP)));
+        };
+        $meta = fn (int $mdat): string => $full('meta', 0, $iinf.$iloc($mdat).($inIdat ? $box('idat', $metaItems) : ''));
+        $mdatStart = strlen($ftyp) + strlen($meta(0)) + 8;
+
+        return $ftyp.$meta($mdatStart).$box('mdat', $mdatItems);
+    }
+
     public static function app1(string $content): string
     {
         return "\xFF\xE1".pack('n', strlen($content) + 2).$content;
