@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **AI in the background.** `->inBackground($context)`, or `ai.background`, stores the upload straight away and asks the AI on the queue. The answer arrives as a `FileAnalyzed` event, followed by `FileFailedCheck` for a failed check, or `FileAnalysisFailed` when every try fails. Checks that refuse uploads still run in the foreground.
 - **The `laravel-ai` driver.** Use any provider the Laravel AI SDK supports, such as Gemini or a local Ollama model (`composer require laravel/ai`, PHP 8.3+). Fake it in tests with `DocumanAgent::fake()`.
 - **A benchmark** of the AI features on 50 images with Claude Haiku, Claude Opus and GPT-6 Luna, in `docs/benchmark.md`, with the answer key and every raw answer.
+- **An Agent Skill for AI coding assistants,** `handling-uploads-with-documan`, in `resources/boost/skills`. `php artisan boost:install` or `boost:update` offers it; without Boost, copy it into your assistant's skills folder.
 - **Token usage.** `$result['ai']['usage']` shows the input and output tokens each request used, from the Claude and GPT connections, so you can see what each file cost.
 
 ### Changed

@@ -52,12 +52,14 @@ echo $user->avatar->medium();
   - **Shaping** — smart crop around the subject, readable file names, and copies with private details blacked out
   - **No waiting** — run it all on your queue with `inBackground()`
   - **Measured** — 99.4% of 346 checks right on [a 50-image benchmark](docs/benchmark.md), for $0.65 per 1,000 images with Claude Haiku
+- **A skill for AI coding assistants** — teaches Claude Code, Cursor and others to use documan correctly; offered by Laravel Boost
 
 ## Contents
 
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Configuration](#configuration)
+- [AI Coding Assistants](#ai-coding-assistants)
 - [Basic Usage](#basic-usage)
 - [Displaying / Showing a File](#displaying--showing-a-file)
 - [Deleting a File](#deleting-a-file)
@@ -116,6 +118,20 @@ php artisan vendor:publish --provider="Tekkenking\Documan\DocumanServiceProvider
 ```
 
 This creates `config/documan.php`. See the [Full Configuration Reference](#full-configuration-reference) section for every available key.
+
+---
+
+## AI Coding Assistants
+
+documan ships an [Agent Skill](resources/boost/skills/handling-uploads-with-documan/SKILL.md) that teaches coding assistants such as Claude Code, Cursor and Codex to use it correctly: storing `base_name` rather than URLs, checks that refuse files when the AI is down, keeping refusing checks out of the background, and faking the AI in tests.
+
+With [Laravel Boost](https://laravel.com/docs/boost), run `php artisan boost:install`, or `php artisan boost:update` if Boost is already set up, and tick **tekkenking/documan** when it asks which third-party skills to add. Boost copies the skill to every assistant you chose. Run it in your own terminal: from a Composer script it runs without questions and doesn't offer new packages.
+
+Without Boost, copy the folder into your assistant's skills folder, for example for Claude Code:
+
+```bash
+cp -R vendor/tekkenking/documan/resources/boost/skills/handling-uploads-with-documan .claude/skills/
+```
 
 ---
 
@@ -785,7 +801,7 @@ documan('kyc')->notExpired(30)->upload($request, 'licence');
 
 **PDFs work too.** Every feature on this page works on a PDF as well as an image. A PDF is sent only when the call asks for a feature, never automatically. The limits are 20 pages and 10 MB (`ai.pdf`): a longer PDF with a check is refused with a reason.
 
-When text must be read, the image is sent at the `big` size instead of `medium`, because shrinking it can turn a B into an E. That costs a little more, on those calls only.
+When text must be read, or `readable()` is asked, the image is sent at the `big` size instead of `medium`, because shrinking it can turn a B into an E. That costs a little more, on those calls only.
 
 ### Smart crop
 
