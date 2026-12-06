@@ -1,0 +1,46 @@
+{
+    "id": "41",
+    "model": "claude-haiku-5-5",
+    "seconds": 3.39,
+    "cost": 0.0004165,
+    "ai": {
+        "classify": {
+            "label": "animal"
+        },
+        "readable": {
+            "passed": false,
+            "problems": [
+                "blurry"
+            ],
+            "reason": "The image is very blurry, so the dog is hard to make out. Please upload a sharper, in-focus photo."
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "describe": {
+            "alt": "Blurry close-up of a golden dog with its tongue out, looking to the side against a green, grassy background.",
+            "description": "A golden, retriever-like dog with its mouth open and tongue showing stands in front of blurred green grass and dark trees. The strong motion or focus blur makes the fine details of the dog hard to see.",
+            "tags": [
+                "dog",
+                "golden dog",
+                "animal",
+                "pet",
+                "grass",
+                "outdoors",
+                "blurry",
+                "green",
+                "trees",
+                "tongue out"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 2900,
+            "output_tokens": 253
+        }
+    },
+    "base_name": "FvdsMbXgN0CAxjEE.jpg"
+}

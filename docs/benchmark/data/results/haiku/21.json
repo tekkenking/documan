@@ -1,0 +1,65 @@
+{
+    "id": "21",
+    "model": "claude-haiku-5-5",
+    "seconds": 3.57,
+    "cost": 0.0005637999999999999,
+    "ai": {
+        "classify": {
+            "label": "sign"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image shows a street sign on a pole, not a shop receipt.",
+            "checks": [
+                {
+                    "claim": "a street name sign",
+                    "passed": true,
+                    "reason": "The blue sign clearly reads Philippine-Schick-Allee, which is a street name sign."
+                },
+                {
+                    "claim": "a shop receipt",
+                    "passed": false,
+                    "reason": "The image shows a street sign on a pole, not a shop receipt."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Philippine-Schick-Allee": true,
+                "Hauptstrasse": false
+            }
+        },
+        "describe": {
+            "alt": "Blue street sign reading Philippine-Schick-Allee on a metal pole, with small utility markers below, surrounded by autumn",
+            "description": "A blue enamel street name sign reading Philippine-Schick-Allee is mounted on a pole in front of autumn trees with yellowing leaves. Below it are several small metal plates with water and utility markings, including an orange plate reading H 200. The sky is pale and overcast.",
+            "tags": [
+                "street sign",
+                "blue sign",
+                "autumn",
+                "trees",
+                "pole",
+                "street",
+                "utility markers",
+                "overcast sky"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 3468,
+            "output_tokens": 434
+        }
+    },
+    "base_name": "wn18t2jxIUOu4lOi.jpg"
+}

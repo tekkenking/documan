@@ -1,0 +1,66 @@
+{
+    "id": "50",
+    "model": "gpt-6-luna",
+    "seconds": 4.83,
+    "cost": 0.0004375,
+    "ai": {
+        "classify": {
+            "label": "ticket or business card"
+        },
+        "readable": {
+            "passed": false,
+            "problems": [
+                "blurry",
+                "covered"
+            ],
+            "reason": "Please upload a clearer, unobstructed image so all text can be read."
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "This does not appear to be a passport.",
+            "checks": [
+                {
+                    "claim": "a passport",
+                    "passed": false,
+                    "reason": "This does not appear to be a passport."
+                },
+                {
+                    "claim": "a driver licence",
+                    "passed": false,
+                    "reason": "This does not appear to be a driver licence."
+                },
+                {
+                    "claim": "a boarding pass",
+                    "passed": true,
+                    "reason": "The document clearly shows a boarding pass."
+                }
+            ]
+        },
+        "describe": {
+            "alt": "China Eastern boarding pass for flight MU219 to Frankfurt, with gate 22 and seat 17A.",
+            "description": "The boarding pass shows a China Eastern flight to Frankfurt, with gate 22, seat 17A, and a barcode. Some personal details are obscured.",
+            "tags": [
+                "boarding pass",
+                "airline ticket",
+                "china eastern",
+                "flight",
+                "frankfurt",
+                "gate 22",
+                "seat 17a",
+                "barcode"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 1895,
+            "output_tokens": 496
+        }
+    },
+    "base_name": "iMWEOEOHDuSEZA24.jpg"
+}

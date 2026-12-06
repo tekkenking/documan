@@ -1,0 +1,60 @@
+{
+    "id": "24",
+    "model": "claude-opus-5-5",
+    "seconds": 5.21,
+    "cost": 0.020536,
+    "ai": {
+        "classify": {
+            "label": "menu or timetable"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image shows a bus stop timetable, not a restaurant menu.",
+            "checks": [
+                {
+                    "claim": "a sign on a pole",
+                    "passed": true,
+                    "reason": "The image clearly shows a bus timetable sign mounted on a red pole."
+                },
+                {
+                    "claim": "a restaurant menu",
+                    "passed": false,
+                    "reason": "The image shows a bus stop timetable, not a restaurant menu."
+                }
+            ]
+        },
+        "describe": {
+            "alt": "Bus stop timetable sign titled БТІ on a dark red pole, listing departure times for routes 5 and 41, under blue sky.",
+            "description": "A white bus stop sign labelled БТІ is attached to a dark red metal pole, showing timetables for route 5 (БРЭСТ ЗАХОДНІ – ГАЗААПАРАТ) and route 41 (ПАЎДНЁВЫ ГАРАДОК – ГАР. БАЛЬНІЦА №1). Behind it are a bright blue sky, a leafy green tree, and part of a building with a striped chimney.",
+            "tags": [
+                "bus stop",
+                "timetable",
+                "sign",
+                "pole",
+                "red",
+                "blue sky",
+                "tree",
+                "brest",
+                "public transport",
+                "schedule"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-opus-5-5",
+        "usage": {
+            "input_tokens": 3129,
+            "output_tokens": 401
+        }
+    },
+    "base_name": "5NygrZoiXSz6wy8u.jpg"
+}

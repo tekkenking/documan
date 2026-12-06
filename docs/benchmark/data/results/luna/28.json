@@ -1,0 +1,79 @@
+{
+    "id": "28",
+    "model": "gpt-6-luna",
+    "seconds": 10.86,
+    "cost": 0.0009776000000000001,
+    "ai": {
+        "classify": {
+            "label": "identity document"
+        },
+        "readable": {
+            "passed": false,
+            "problems": [
+                "covered",
+                "too_small"
+            ],
+            "reason": "Please provide a sharper image with all card text unobstructed."
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "This image shows a driver licence, not a passport.",
+            "checks": [
+                {
+                    "claim": "a driver licence",
+                    "passed": true,
+                    "reason": "The image clearly shows a driver licence."
+                },
+                {
+                    "claim": "a passport",
+                    "passed": false,
+                    "reason": "This image shows a driver licence, not a passport."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Nordmann": true,
+                "Kari": true,
+                "Hansen": false
+            }
+        },
+        "expiry": {
+            "passed": true,
+            "expires": "2033-09-01"
+        },
+        "extract": {
+            "holder surname": "NORDMANN",
+            "document number": "05 18 123456 1",
+            "expiry date": "2033-09-01"
+        },
+        "name": {
+            "suggested": "norwegian-driver-licence-card"
+        },
+        "describe": {
+            "alt": "Norwegian driver licence card with a portrait, printed details and a security hologram.",
+            "description": "A Norwegian driver licence is shown from the front. The card has a portrait, printed fields, a signature and a holographic security feature.",
+            "tags": [
+                "driver licence",
+                "norway",
+                "identity document",
+                "card",
+                "portrait",
+                "hologram"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 2446,
+            "output_tokens": 1466
+        }
+    },
+    "base_name": "norwegian-driver-licence-card-405n8p.jpg"
+}

@@ -1,0 +1,71 @@
+{
+    "id": "16",
+    "model": "claude-opus-5-5",
+    "seconds": 10.33,
+    "cost": 0.03136,
+    "ai": {
+        "classify": {
+            "label": "receipt"
+        },
+        "readable": {
+            "passed": false,
+            "problems": [
+                "covered"
+            ],
+            "reason": "Part of the closing line is faded or smudged, so please upload a photo where all the text is clearly visible."
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image shows a supermarket receipt, not a restaurant menu.",
+            "checks": [
+                {
+                    "claim": "a receipt",
+                    "passed": true,
+                    "reason": "The image shows a supermarket receipt."
+                },
+                {
+                    "claim": "a restaurant menu",
+                    "passed": false,
+                    "reason": "The image shows a supermarket receipt, not a restaurant menu."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Sahan": true,
+                "Rotterdam": true,
+                "Albert Heijn": false
+            }
+        },
+        "ask": {
+            "What is the total amount paid?": "14,21"
+        },
+        "describe": {
+            "alt": "Receipt from SAHAN Supermarkt in Rotterdam dated 26/01/2021, total 14,21 paid by PIN.",
+            "description": "A creased paper receipt from SAHAN Supermarkt, Bergweg 170, Rotterdam, lying on grey fabric. It lists olive oil, pumpkin seeds, biscuits and simit bread, with a total of 14,21 paid by card and VAT of 1,17.",
+            "tags": [
+                "receipt",
+                "supermarket",
+                "rotterdam",
+                "groceries",
+                "kassabon",
+                "paper",
+                "grey fabric",
+                "shopping"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-opus-5-5",
+        "usage": {
+            "input_tokens": 4195,
+            "output_tokens": 729
+        }
+    },
+    "base_name": "swqyzCSpqOl9pnyQ.jpg"
+}

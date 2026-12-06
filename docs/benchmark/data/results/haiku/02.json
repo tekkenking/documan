@@ -1,0 +1,63 @@
+{
+    "id": "02",
+    "model": "claude-haiku-5-5",
+    "seconds": 4.43,
+    "cost": 0.0005133,
+    "ai": {
+        "classify": {
+            "label": "animal"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "No dog is visible in the image; it shows a cat.",
+            "checks": [
+                {
+                    "claim": "a cat",
+                    "passed": true,
+                    "reason": "The image clearly shows a black and white cat sitting on the grass."
+                },
+                {
+                    "claim": "a dog",
+                    "passed": false,
+                    "reason": "No dog is visible in the image; it shows a cat."
+                }
+            ]
+        },
+        "ask": {
+            "What colours is the cat?": "Black and white."
+        },
+        "describe": {
+            "alt": "A black and white cat with green eyes sits on dry lawn in front of a beige house at dusk.",
+            "description": "A fluffy black and white cat sits low on a patchy, dry lawn in front of a cream-colored house with a lit porch light. A concrete path runs along the edge of the grass.",
+            "tags": [
+                "cat",
+                "black and white cat",
+                "lawn",
+                "grass",
+                "house",
+                "porch",
+                "front yard",
+                "dusk",
+                "pet",
+                "outdoors"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 3588,
+            "output_tokens": 309
+        }
+    },
+    "base_name": "TRwMm5WCeAKy6oOF.jpg"
+}

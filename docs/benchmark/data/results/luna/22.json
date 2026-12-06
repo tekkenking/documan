@@ -1,0 +1,64 @@
+{
+    "id": "22",
+    "model": "gpt-6-luna",
+    "seconds": 5.78,
+    "cost": 0.0005064000000000001,
+    "ai": {
+        "classify": {
+            "label": "sign"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image shows a no parking sign, not a stop sign.",
+            "checks": [
+                {
+                    "claim": "a no parking sign",
+                    "passed": true,
+                    "reason": "The image clearly shows a no parking sign."
+                },
+                {
+                    "claim": "a stop sign",
+                    "passed": false,
+                    "reason": "The image shows a no parking sign, not a stop sign."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "No Parking": true,
+                "Any Time": true,
+                "Tow Away Zone": false
+            }
+        },
+        "describe": {
+            "alt": "A weathered no-parking sign mounted on a wooden post beside a residential street.",
+            "description": "A cracked white sign with red lettering reads “NO PARKING ANY TIME” and shows arrows pointing both ways. It is attached to a wooden post on a residential street.",
+            "tags": [
+                "no parking sign",
+                "street sign",
+                "parking",
+                "wooden post",
+                "residential street",
+                "red and white"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 3179,
+            "output_tokens": 377
+        }
+    },
+    "base_name": "iiAAqFXk84WKCJvt.jpg"
+}

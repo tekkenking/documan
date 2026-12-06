@@ -1,0 +1,46 @@
+{
+    "id": "41",
+    "model": "claude-opus-5-5",
+    "seconds": 4.36,
+    "cost": 0.01626,
+    "ai": {
+        "classify": {
+            "label": "animal"
+        },
+        "readable": {
+            "passed": false,
+            "problems": [
+                "blurry"
+            ],
+            "reason": "The photo is very blurry, so please upload a sharper, in-focus version."
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "describe": {
+            "alt": "Blurry golden-furred dog with its tongue out, sitting in tall green grass and looking to the right",
+            "description": "A heavily blurred photo of a golden retriever-like dog with light golden fur, mouth open and pink tongue showing. It sits among tall green grass with dark trees in the background.",
+            "tags": [
+                "dog",
+                "golden retriever",
+                "grass",
+                "outdoors",
+                "golden",
+                "green",
+                "tongue",
+                "pet",
+                "nature",
+                "trees"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-opus-5-5",
+        "usage": {
+            "input_tokens": 2900,
+            "output_tokens": 233
+        }
+    },
+    "base_name": "vfWJ6Zd4ig4vqZE7.jpg"
+}

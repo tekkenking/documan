@@ -1,0 +1,60 @@
+{
+    "id": "15",
+    "model": "claude-haiku-5-5",
+    "seconds": 3.09,
+    "cost": 0.0004855,
+    "ai": {
+        "classify": {
+            "label": "street scene"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The scene is outdoors on a dirt street, not inside an office.",
+            "checks": [
+                {
+                    "claim": "a crowd of people outdoors",
+                    "passed": true,
+                    "reason": "The image clearly shows a crowd of people on a dirt street outdoors."
+                },
+                {
+                    "claim": "an indoor office",
+                    "passed": false,
+                    "reason": "The scene is outdoors on a dirt street, not inside an office."
+                }
+            ]
+        },
+        "describe": {
+            "alt": "Busy dirt street market with people walking past mud-brick shops and stalls, hills rising in the background.",
+            "description": "People walk and gather on a dusty unpaved street lined with mud-brick and corrugated-roof shops. A stall on the right displays plastic goods and containers, and green hills fill the background.",
+            "tags": [
+                "street",
+                "market",
+                "crowd",
+                "dirt road",
+                "mud houses",
+                "stalls",
+                "hills",
+                "outdoors",
+                "people walking",
+                "plastic goods"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 3360,
+            "output_tokens": 299
+        }
+    },
+    "base_name": "OLt5KN8aZjMUJtSp.jpg"
+}

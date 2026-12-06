@@ -1,0 +1,44 @@
+{
+    "id": "43",
+    "model": "claude-opus-5-5",
+    "seconds": 6.44,
+    "cost": 0.01658,
+    "ai": {
+        "classify": {
+            "label": "identity document"
+        },
+        "readable": {
+            "passed": false,
+            "problems": [
+                "blurry"
+            ],
+            "reason": "The card is too blurry to read; please retake the photo in focus so all text is legible."
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "describe": {
+            "alt": "Blurry pink identity card, resembling a driving licence, with a portrait photo and unreadable text fields",
+            "description": "A heavily blurred pink identity card that looks like a driving licence, with a circular emblem in the top left, a black-and-white portrait photo on the left, and several lines of text that cannot be read. A small secondary portrait appears on the right side.",
+            "tags": [
+                "identity card",
+                "driving licence",
+                "pink",
+                "portrait",
+                "document",
+                "card",
+                "blurry",
+                "emblem"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-opus-5-5",
+        "usage": {
+            "input_tokens": 2900,
+            "output_tokens": 249
+        }
+    },
+    "base_name": "AQs1ZTbkoyjYFdO8.jpg"
+}

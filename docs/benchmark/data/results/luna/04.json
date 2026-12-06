@@ -1,0 +1,56 @@
+{
+    "id": "04",
+    "model": "gpt-6-luna",
+    "seconds": 3.63,
+    "cost": 0.00032680000000000003,
+    "ai": {
+        "classify": {
+            "label": "food or drink"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image does not show a receipt.",
+            "checks": [
+                {
+                    "claim": "food",
+                    "passed": true,
+                    "reason": "The image clearly shows pizza."
+                },
+                {
+                    "claim": "a receipt",
+                    "passed": false,
+                    "reason": "The image does not show a receipt."
+                }
+            ]
+        },
+        "describe": {
+            "alt": "Slices of tomato and cheese pizza topped with fresh basil sit on a white plate.",
+            "description": "Several slices of pizza with tomato sauce, melted cheese, and fresh basil are arranged on a white plate. The plate rests on a wooden tabletop.",
+            "tags": [
+                "pizza",
+                "tomato",
+                "cheese",
+                "basil",
+                "plate",
+                "wooden table"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 2293,
+            "output_tokens": 195
+        }
+    },
+    "base_name": "gLdpKRRsFWrSgaNY.jpg"
+}

@@ -1,0 +1,60 @@
+{
+    "id": "24",
+    "model": "gpt-6-luna",
+    "seconds": 4.9,
+    "cost": 0.00043620000000000003,
+    "ai": {
+        "classify": {
+            "label": "menu or timetable"
+        },
+        "readable": {
+            "passed": false,
+            "problems": [
+                "too_small"
+            ],
+            "reason": "Please provide a closer photo so the timetable text is legible."
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "This appears to be a transit timetable, not a restaurant menu.",
+            "checks": [
+                {
+                    "claim": "a sign on a pole",
+                    "passed": true,
+                    "reason": "The image clearly shows a sign attached to a pole."
+                },
+                {
+                    "claim": "a restaurant menu",
+                    "passed": false,
+                    "reason": "This appears to be a transit timetable, not a restaurant menu."
+                }
+            ]
+        },
+        "describe": {
+            "alt": "A weathered transit timetable is mounted on a red pole against a blue sky.",
+            "description": "A small, weathered timetable with route and schedule information is attached to a red pole. Trees and nearby buildings are visible beneath a clear blue sky.",
+            "tags": [
+                "transit timetable",
+                "bus stop",
+                "pole",
+                "schedule",
+                "red pole",
+                "blue sky",
+                "trees",
+                "street"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 1962,
+            "output_tokens": 480
+        }
+    },
+    "base_name": "wN3mY7xocOjEIAxU.jpg"
+}

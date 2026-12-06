@@ -1,0 +1,72 @@
+{
+    "id": "30",
+    "model": "claude-opus-5-5",
+    "seconds": 9.91,
+    "cost": 0.030116,
+    "ai": {
+        "classify": {
+            "label": "identity document"
+        },
+        "readable": {
+            "passed": false,
+            "problems": [
+                "blurry",
+                "too_small"
+            ],
+            "reason": "Some small printed text, such as the table headings in the middle panel, is too small and blurry to read; please upload a sharper, closer image."
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image shows a driving licence, not a passport.",
+            "checks": [
+                {
+                    "claim": "a driver licence",
+                    "passed": true,
+                    "reason": "The image shows a specimen of a Greek driving licence (Άδεια Οδήγησης)."
+                },
+                {
+                    "claim": "a passport",
+                    "passed": false,
+                    "reason": "The image shows a driving licence, not a passport."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Driving Licence": true,
+                "Nordmann": false
+            }
+        },
+        "expiry": {
+            "passed": false,
+            "expires": null
+        },
+        "describe": {
+            "alt": "Specimen of an unfolded pink Greek paper driving licence showing the cover with GR emblem and inner pages",
+            "description": "A pink, three-panel paper driving licence of the Hellenic Republic in the European Communities model. The right panel shows the GR emblem ringed by stars and 'Driving Licence' in several languages; the other panels hold blank sections for additional details, vehicle categories and changes of residence. An orange marker numbered 12 points to the left panel.",
+            "tags": [
+                "driving licence",
+                "greece",
+                "pink",
+                "document",
+                "european communities",
+                "specimen",
+                "gr",
+                "paper licence"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-opus-5-5",
+        "usage": {
+            "input_tokens": 2664,
+            "output_tokens": 973
+        }
+    },
+    "base_name": "Ml4czWlATi9jVMRG.jpg"
+}

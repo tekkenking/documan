@@ -1,0 +1,42 @@
+{
+    "id": "46",
+    "model": "gpt-6-luna",
+    "seconds": 3.55,
+    "cost": 0.0003266,
+    "ai": {
+        "classify": {
+            "label": "identity document"
+        },
+        "readable": {
+            "passed": false,
+            "problems": [
+                "too_dark"
+            ],
+            "reason": "Please upload a brighter, evenly lit image so all text is legible."
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "describe": {
+            "alt": "A dark specimen Dutch identity card with a portrait and printed personal-information fields.",
+            "description": "The card is labeled as a specimen and includes a portrait, printed fields, and security details. The image is too dark to read all of its text clearly.",
+            "tags": [
+                "identity card",
+                "netherlands",
+                "specimen",
+                "portrait",
+                "document",
+                "security features"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 1956,
+            "output_tokens": 262
+        }
+    },
+    "base_name": "I8vwSCgo3SePqUxf.jpg"
+}

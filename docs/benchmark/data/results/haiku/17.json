@@ -1,0 +1,67 @@
+{
+    "id": "17",
+    "model": "claude-haiku-5-5",
+    "seconds": 7.05,
+    "cost": 0.0007899000000000001,
+    "ai": {
+        "classify": {
+            "label": "receipt"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "This is a supermarket receipt, not a bank statement, so it cannot be verified as one.",
+            "checks": [
+                {
+                    "claim": "a receipt",
+                    "passed": true,
+                    "reason": "The image clearly shows a supermarket receipt with itemised purchases, totals and a fiscal invoice header."
+                },
+                {
+                    "claim": "a bank statement",
+                    "passed": false,
+                    "reason": "This is a supermarket receipt, not a bank statement, so it cannot be verified as one."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Bon Bini": true,
+                "Walmart": false
+            }
+        },
+        "describe": {
+            "alt": "Supermarket receipt from Bon Bini showing two Panolini baby wipes purchases totalling 7.24, paid in cash, on a black",
+            "description": "A light-coloured Bon Bini Supermarket receipt lies flat against a black background. It lists two Panolini baby wipes items, with a subtotal and total of 7.24 paid in cash, dated 06/03/2019.",
+            "tags": [
+                "receipt",
+                "supermarket",
+                "bon bini",
+                "baby wipes",
+                "shopping",
+                "purchase",
+                "payment",
+                "cash",
+                "invoice",
+                "black background"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 3954,
+            "output_tokens": 789
+        }
+    },
+    "base_name": "p7g2Otwx0qX4PMXq.jpg"
+}

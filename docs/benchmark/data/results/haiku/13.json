@@ -1,0 +1,63 @@
+{
+    "id": "13",
+    "model": "claude-haiku-5-5",
+    "seconds": 4.1,
+    "cost": 0.0005531000000000001,
+    "ai": {
+        "classify": {
+            "label": "landscape"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image shows a lake and mountains, not a city street.",
+            "checks": [
+                {
+                    "claim": "a lake with mountains",
+                    "passed": true,
+                    "reason": "The image shows a calm lake in the foreground with snow-covered mountains rising behind it."
+                },
+                {
+                    "claim": "a city street",
+                    "passed": false,
+                    "reason": "The image shows a lake and mountains, not a city street."
+                }
+            ]
+        },
+        "ask": {
+            "How many boats can you see?": 1
+        },
+        "describe": {
+            "alt": "A single white sailboat on a calm blue lake, with snow-covered alpine mountains and dark forested hills under a clear pale",
+            "description": "A small white sailboat sails alone on a deep blue lake in the middle distance. Behind it, snow-capped mountains with bare rock faces rise above forested slopes and small villages. Dark wooded hills frame the scene on both sides under a hazy, clear sky.",
+            "tags": [
+                "lake",
+                "sailboat",
+                "mountains",
+                "snow",
+                "alps",
+                "winter",
+                "blue",
+                "sky",
+                "forest",
+                "water"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 3776,
+            "output_tokens": 351
+        }
+    },
+    "base_name": "h7Rd4REVsGFvjkgU.jpg"
+}

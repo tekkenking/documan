@@ -1,0 +1,68 @@
+{
+    "id": "39",
+    "model": "claude-haiku-5-5",
+    "seconds": 3.35,
+    "cost": 0.000522,
+    "ai": {
+        "classify": {
+            "label": "ticket or business card"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image shows a business card, not a driver licence.",
+            "checks": [
+                {
+                    "claim": "a driver licence",
+                    "passed": false,
+                    "reason": "The image shows a business card, not a driver licence."
+                },
+                {
+                    "claim": "a business card",
+                    "passed": true,
+                    "reason": "The image clearly shows a business card with a name, title, company and address."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Wilson": true,
+                "Troode Street": true,
+                "Smith": false
+            }
+        },
+        "describe": {
+            "alt": "Cream business card with script name W. M. Wilson and printed details for C. M. Wilson & Co. Pty. Ltd. in West Perth.",
+            "description": "A worn, cream-coloured card on a white background. The centre carries the handwritten-style name W. M. Wilson, and the lower left lists the title Director, the company C. M. Wilson & Co. Pty. Ltd., and the address 10 Troode Street, West Perth.",
+            "tags": [
+                "business card",
+                "cream card",
+                "script text",
+                "director",
+                "company",
+                "west perth",
+                "printed text",
+                "vintage",
+                "stationery",
+                "white background"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 3235,
+            "output_tokens": 397
+        }
+    },
+    "base_name": "ZpfzV7CP7kJFIedW.png"
+}

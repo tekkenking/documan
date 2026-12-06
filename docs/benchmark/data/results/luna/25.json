@@ -1,0 +1,68 @@
+{
+    "id": "25",
+    "model": "gpt-6-luna",
+    "seconds": 14.25,
+    "cost": 0.0013182,
+    "ai": {
+        "classify": {
+            "label": "menu or timetable"
+        },
+        "readable": {
+            "passed": false,
+            "problems": [
+                "glare",
+                "too_small"
+            ],
+            "reason": "Please reduce the reflections and provide a closer, sharper view so all timetable text is legible."
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image does not show a receipt.",
+            "checks": [
+                {
+                    "claim": "a bus timetable",
+                    "passed": true,
+                    "reason": "The image clearly shows a bus timetable."
+                },
+                {
+                    "claim": "a receipt",
+                    "passed": false,
+                    "reason": "The image does not show a receipt."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Central Reading": true,
+                "Heathrow": false
+            }
+        },
+        "describe": {
+            "alt": "A bus stop timetable showing route 5 and route 9 services to Central Reading.",
+            "description": "A timetable behind reflective glass lists route 5 services across weekdays, Saturdays, and Sundays, and route 9 weekday services. A route map and notes for school holiday and schoolday services appear below.",
+            "tags": [
+                "bus timetable",
+                "bus stop",
+                "route 5",
+                "route 9",
+                "central reading",
+                "public transport",
+                "schedules",
+                "route map"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 2337,
+            "output_tokens": 2169
+        }
+    },
+    "base_name": "unGBSMZrYPZCnLf8.jpg"
+}

@@ -1,0 +1,66 @@
+{
+    "id": "26",
+    "model": "gpt-6-luna",
+    "seconds": 8.76,
+    "cost": 0.0008016,
+    "ai": {
+        "classify": {
+            "label": "sign"
+        },
+        "readable": {
+            "passed": false,
+            "problems": [
+                "cut_off"
+            ],
+            "reason": "Please retake the photo with the full sign visible."
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image does not show a passport.",
+            "checks": [
+                {
+                    "claim": "a map",
+                    "passed": true,
+                    "reason": "The sign clearly includes a map."
+                },
+                {
+                    "claim": "a passport",
+                    "passed": false,
+                    "reason": "The image does not show a passport."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Picnic Area": true,
+                "Swimming Pool": false
+            }
+        },
+        "describe": {
+            "alt": "A coastal sign shows a map of the MOD West Freugh sea danger area above a picnic area notice.",
+            "description": "A large outdoor sign displays a map outlining a sea danger area and information about access restrictions. The lower panel marks a picnic area and says, “No camping or overnight”; its bottom is cut off.",
+            "tags": [
+                "coastal sign",
+                "map",
+                "sea",
+                "danger area",
+                "picnic area",
+                "rocks",
+                "shore"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 2336,
+            "output_tokens": 1136
+        }
+    },
+    "base_name": "ktPA4cVaMHN07GKb.jpg"
+}

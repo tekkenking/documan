@@ -1,0 +1,46 @@
+{
+    "id": "44",
+    "model": "claude-opus-5-5",
+    "seconds": 6.72,
+    "cost": 0.019484,
+    "ai": {
+        "classify": {
+            "label": "menu or timetable"
+        },
+        "readable": {
+            "passed": false,
+            "problems": [
+                "too_dark"
+            ],
+            "reason": "The photo is very dark; please retake it with more light so the menu text is easier to read."
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "describe": {
+            "alt": "Chalkboard menu outside a restaurant listing dishes like burger, Caesar salad, goulash soup and foie gras with euro prices",
+            "description": "A framed chalkboard menu stands under an outdoor restaurant canopy, handwritten in light chalk. It lists Boom burger with fries 11,6€, Ceasar salad with chicken 11,6€, Goulash soup in cauldron 6,6€, salmon steak with chili shrimp fried rice 17€, Foie gras steak 21,8€, Budapest beef tenderloin 24,6€ and Layerd pancake with punch sauce 5,8€. The scene is very dark, with plants and a wooden barrel around the board.",
+            "tags": [
+                "chalkboard",
+                "menu",
+                "restaurant",
+                "outdoor dining",
+                "handwriting",
+                "goulash",
+                "foie gras",
+                "burger",
+                "prices",
+                "terrace"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-opus-5-5",
+        "usage": {
+            "input_tokens": 2946,
+            "output_tokens": 385
+        }
+    },
+    "base_name": "jxEqok9nSpQEpdwL.jpg"
+}

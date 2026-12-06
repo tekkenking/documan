@@ -1,0 +1,68 @@
+{
+    "id": "22",
+    "model": "claude-opus-5-5",
+    "seconds": 5.37,
+    "cost": 0.025564,
+    "ai": {
+        "classify": {
+            "label": "sign"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image shows a no parking sign, not a stop sign.",
+            "checks": [
+                {
+                    "claim": "a no parking sign",
+                    "passed": true,
+                    "reason": "The image clearly shows a sign reading \"NO PARKING ANY TIME\"."
+                },
+                {
+                    "claim": "a stop sign",
+                    "passed": false,
+                    "reason": "The image shows a no parking sign, not a stop sign."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "No Parking": true,
+                "Any Time": true,
+                "Tow Away Zone": false
+            }
+        },
+        "describe": {
+            "alt": "Weathered red and white \"No Parking Any Time\" sign with a double arrow, mounted on a wooden utility pole.",
+            "description": "A cracked, faded red-and-white sign reading \"NO PARKING ANY TIME\" with a left-right arrow and \"D.P.W.\" is bolted to a wooden utility pole. Behind it is a wet parking lot, power lines, and small white houses under an overcast sky.",
+            "tags": [
+                "no parking sign",
+                "utility pole",
+                "red",
+                "white",
+                "parking lot",
+                "street",
+                "houses",
+                "power lines",
+                "overcast",
+                "weathered"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-opus-5-5",
+        "usage": {
+            "input_tokens": 4536,
+            "output_tokens": 371
+        }
+    },
+    "base_name": "t1MSJxT25OhD5C0Y.jpg"
+}

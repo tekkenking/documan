@@ -1,0 +1,78 @@
+{
+    "id": "29",
+    "model": "claude-haiku-5-5",
+    "seconds": 7.51,
+    "cost": 0.0011038,
+    "ai": {
+        "classify": {
+            "label": "identity document"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image shows a driver licence, not a passport.",
+            "checks": [
+                {
+                    "claim": "a driver licence",
+                    "passed": true,
+                    "reason": "The image clearly shows a driver licence, marked as a specimen."
+                },
+                {
+                    "claim": "a passport",
+                    "passed": false,
+                    "reason": "The image shows a driver licence, not a passport."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Ellinida": true,
+                "Georgia": true,
+                "Papadopoulos": false
+            }
+        },
+        "expiry": {
+            "passed": true,
+            "expires": "2028-03-23"
+        },
+        "extract": {
+            "holder surname": "ΕΛΛΗΝΙΔΑ",
+            "document number": "000000001",
+            "expiry date": "2028-03-23"
+        },
+        "name": {
+            "suggested": "greek-driver-licence-specimen"
+        },
+        "describe": {
+            "alt": "Greek driver licence specimen with a woman's photo, marked with a red SPECIMEN stamp across the card.",
+            "description": "A Greek driving licence card showing a portrait photo of a woman with shoulder-length hair, a blue EU flag panel with GR, and printed personal fields. A large red specimen watermark runs across the card, and a signature appears near the bottom.",
+            "tags": [
+                "driver licence",
+                "identity document",
+                "greece",
+                "specimen",
+                "id card",
+                "card",
+                "signature",
+                "red stamp"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 3118,
+            "output_tokens": 1584
+        }
+    },
+    "base_name": "greek-driver-licence-specimen-dbytld.jpg"
+}

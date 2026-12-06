@@ -1,0 +1,71 @@
+{
+    "id": "36",
+    "model": "claude-haiku-5-5",
+    "seconds": 4.88,
+    "cost": 0.0007997000000000001,
+    "ai": {
+        "classify": {
+            "label": "ticket or business card"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "This is not a driver licence; it is an airline boarding pass.",
+            "checks": [
+                {
+                    "claim": "a driver licence",
+                    "passed": false,
+                    "reason": "This is not a driver licence; it is an airline boarding pass."
+                },
+                {
+                    "claim": "a boarding pass",
+                    "passed": true,
+                    "reason": "The image clearly shows a China Eastern boarding pass for flight MU219 to Frankfurt."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "China Eastern": true,
+                "MU219": true,
+                "Lufthansa": false
+            }
+        },
+        "ask": {
+            "What gate number is printed?": "22"
+        },
+        "describe": {
+            "alt": "China Eastern boarding pass for flight MU219 to Frankfurt, business class, gate 22, boarding time 23:20.",
+            "description": "A blue and white China Eastern and Shanghai Airlines boarding pass for flight MU219 from Shanghai to Frankfurt on 02 June, business class seat 17A. Gate 22 and boarding time 2320 are highlighted in red boxes, and parts of the name and loyalty number are blurred.",
+            "tags": [
+                "boarding pass",
+                "airline ticket",
+                "china eastern",
+                "frankfurt",
+                "business class",
+                "travel",
+                "flight",
+                "gate 22",
+                "shanghai airlines",
+                "barcode"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 3337,
+            "output_tokens": 932
+        }
+    },
+    "base_name": "NoaStLlyVftXZ7nc.jpg"
+}

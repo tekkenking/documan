@@ -1,0 +1,67 @@
+{
+    "id": "20",
+    "model": "gpt-6-luna",
+    "seconds": 8.63,
+    "cost": 0.0006964,
+    "ai": {
+        "classify": {
+            "label": "street scene"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "Sorry, the image does not show an empty field.",
+            "checks": [
+                {
+                    "claim": "a shop front",
+                    "passed": true,
+                    "reason": "The image clearly shows a shop front."
+                },
+                {
+                    "claim": "an empty field",
+                    "passed": false,
+                    "reason": "Sorry, the image does not show an empty field."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Jazz Gumbo": true,
+                "Pizza Hut": false
+            }
+        },
+        "describe": {
+            "alt": "A busy shop front with colorful neon signs, merchandise, pedestrians, and a sidewalk hydrant.",
+            "description": "A brick storefront displays neon signs advertising Cajun goods, jazz gumbo, gifts, souvenirs, and voodoo items. Merchandise fills the open shop entrance as pedestrians pass by on the sidewalk.",
+            "tags": [
+                "shop front",
+                "neon signs",
+                "brick storefront",
+                "street scene",
+                "new orleans",
+                "souvenirs",
+                "clothing",
+                "pedestrians",
+                "sidewalk",
+                "hydrant"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 2194,
+            "output_tokens": 954
+        }
+    },
+    "base_name": "luG6mtAW2L1oEC45.jpg"
+}

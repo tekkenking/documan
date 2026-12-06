@@ -1,0 +1,57 @@
+{
+    "id": "48",
+    "model": "gpt-6-luna",
+    "seconds": 4.71,
+    "cost": 0.00041,
+    "ai": {
+        "classify": {
+            "label": "ticket or business card"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "This appears to be a business card, not a driver licence.",
+            "checks": [
+                {
+                    "claim": "a driver licence",
+                    "passed": false,
+                    "reason": "This appears to be a business card, not a driver licence."
+                },
+                {
+                    "claim": "a business card",
+                    "passed": true,
+                    "reason": "The image clearly shows a business card."
+                }
+            ]
+        },
+        "describe": {
+            "alt": "A vintage cream business card for C. M. Wilson & Co. Pty. Ltd., listing a West Perth address.",
+            "description": "The card lists a director, the company name, and its address at 10 Troode Street, West Perth. Large black text appears above the card.",
+            "tags": [
+                "business card",
+                "vintage",
+                "cream paper",
+                "calligraphy",
+                "company",
+                "west perth",
+                "address"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 1960,
+            "output_tokens": 428
+        }
+    },
+    "base_name": "x5aYrdzfepmuEesz.jpg"
+}

@@ -1,0 +1,69 @@
+{
+    "id": "11",
+    "model": "gpt-6-luna",
+    "seconds": 5.9,
+    "cost": 0.0005231,
+    "ai": {
+        "classify": {
+            "label": "vehicle"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image does not show a train.",
+            "checks": [
+                {
+                    "claim": "a bus",
+                    "passed": true,
+                    "reason": "The image clearly shows a bus."
+                },
+                {
+                    "claim": "a train",
+                    "passed": false,
+                    "reason": "The image does not show a train."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Lothian": true,
+                "Stagecoach": false
+            }
+        },
+        "ask": {
+            "What route number is shown on the bus?": "7"
+        },
+        "describe": {
+            "alt": "A burgundy double-decker bus marked Newhaven 7 carries passengers through a city street at dusk.",
+            "description": "A burgundy Lothian double-decker bus displaying the route and destination Newhaven 7 is stopped on a city street at dusk. Passengers are visible through its lit windows.",
+            "tags": [
+                "bus",
+                "double-decker",
+                "lothian",
+                "newhaven",
+                "route 7",
+                "city street",
+                "passengers",
+                "dusk",
+                "burgundy"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 2431,
+            "output_tokens": 560
+        }
+    },
+    "base_name": "ZPEsBAcJd2RWU20O.jpg"
+}

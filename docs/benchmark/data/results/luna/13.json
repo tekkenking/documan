@@ -1,0 +1,61 @@
+{
+    "id": "13",
+    "model": "gpt-6-luna",
+    "seconds": 3.81,
+    "cost": 0.0003778,
+    "ai": {
+        "classify": {
+            "label": "landscape"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "I can't clearly see a city street in this image.",
+            "checks": [
+                {
+                    "claim": "a lake with mountains",
+                    "passed": true,
+                    "reason": "The image clearly shows a lake with mountains."
+                },
+                {
+                    "claim": "a city street",
+                    "passed": false,
+                    "reason": "I can't clearly see a city street in this image."
+                }
+            ]
+        },
+        "ask": {
+            "How many boats can you see?": 1
+        },
+        "describe": {
+            "alt": "A sailboat crosses a lake beneath snow-covered mountains and forested hills.",
+            "description": "A lone sailboat glides across a blue lake. Snow-covered mountains and forested hills rise along the far shore beneath a clear sky.",
+            "tags": [
+                "lake",
+                "sailboat",
+                "mountains",
+                "snow",
+                "forest",
+                "hills",
+                "water",
+                "blue sky"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 2388,
+            "output_tokens": 278
+        }
+    },
+    "base_name": "Ct0FlCwN4amacSFw.jpg"
+}

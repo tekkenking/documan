@@ -1,0 +1,67 @@
+{
+    "id": "22",
+    "model": "claude-haiku-5-5",
+    "seconds": 3.68,
+    "cost": 0.0006436,
+    "ai": {
+        "classify": {
+            "label": "sign"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The sign is a red and white no parking sign, not an octagonal stop sign.",
+            "checks": [
+                {
+                    "claim": "a no parking sign",
+                    "passed": true,
+                    "reason": "The sign clearly reads NO PARKING ANY TIME with a double-headed arrow."
+                },
+                {
+                    "claim": "a stop sign",
+                    "passed": false,
+                    "reason": "The sign is a red and white no parking sign, not an octagonal stop sign."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "No Parking": true,
+                "Any Time": true,
+                "Tow Away Zone": false
+            }
+        },
+        "describe": {
+            "alt": "Weathered red and white no parking sign on a wooden utility pole, reading NO PARKING ANY TIME with a double-headed arrow, on",
+            "description": "A cracked, weathered metal sign mounted on a wooden utility pole reads NO PARKING ANY TIME with a double-headed arrow and the initials D.P.W. Behind it, a wet street lined with curbs and small houses under an overcast sky.",
+            "tags": [
+                "no parking sign",
+                "street",
+                "utility pole",
+                "overcast",
+                "residential street",
+                "red and white",
+                "weathered sign",
+                "curb",
+                "houses"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 4536,
+            "output_tokens": 380
+        }
+    },
+    "base_name": "tBr1tG6g33D6CguY.jpg"
+}

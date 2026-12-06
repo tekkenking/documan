@@ -1,0 +1,68 @@
+{
+    "id": "19",
+    "model": "claude-haiku-5-5",
+    "seconds": 3.85,
+    "cost": 0.0005928,
+    "ai": {
+        "classify": {
+            "label": "sign"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "No restaurant menu is visible in the image, only a store sign and promotional banners.",
+            "checks": [
+                {
+                    "claim": "a shop sign",
+                    "passed": true,
+                    "reason": "The image clearly shows a painted shop sign reading MALIBU FEED BIN across the front of the building."
+                },
+                {
+                    "claim": "a restaurant menu",
+                    "passed": false,
+                    "reason": "No restaurant menu is visible in the image, only a store sign and promotional banners."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Malibu": true,
+                "Feed Bin": true,
+                "Hardware Store": false
+            }
+        },
+        "describe": {
+            "alt": "Red storefront with a large painted sign reading MALIBU FEED BIN, plus banners advertising local honey, firewood, hay and",
+            "description": "A red-painted feed store building with a weathered maroon sign reading MALIBU FEED BIN in cream letters. Hanging banners and posters advertise local honey, firewood, hay and grain, and a hiring sign and private parking notice are attached to the walls.",
+            "tags": [
+                "feed store",
+                "sign",
+                "storefront",
+                "red building",
+                "firewood",
+                "hay",
+                "local honey",
+                "malibu",
+                "signage",
+                "street"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 3653,
+            "output_tokens": 455
+        }
+    },
+    "base_name": "WazPIdBhvmZyQh6I.jpg"
+}

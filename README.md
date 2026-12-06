@@ -43,12 +43,24 @@ echo $user->avatar->medium();
 - **Queue support** — generate variants in background jobs
 - **WebP output** — an optional `.webp` companion for every variant
 - **Resource limits** — file size, upload total, file count and pixel limits enforced by default
+- **Photo privacy** — the GPS position and other hidden data are removed from images before they are stored, without re-encoding them
+- **Duplicate detection** — every image gets a fingerprint, so the same picture uploaded twice can be refused, with no AI
+- **AI features** (optional, Claude, GPT, or any provider through the Laravel AI SDK):
+  - **Alt text** — a description and tags for every image
+  - **Checks** — refuse the wrong file before it is stored: `verifyIf('a driver licence')`, `moderate()`, `readable()`, `find('Temitayo')`, `notExpired()`, also as a validation rule
+  - **Reading** — `extract(['name', 'expiry date'])` off images and PDFs, and your own questions with `ask()`
+  - **Shaping** — smart crop around the subject, readable file names, and copies with private details blacked out
+  - **No waiting** — run it all on your queue with `inBackground()`
+  - **Measured** — 99.4% of 346 checks right on [a 50-image benchmark](docs/benchmark.md), for $0.65 per 1,000 images with Claude Haiku
+- **Works with Spatie Media Library** — check, describe, read, crop around the subject and black out files that Media Library stores, with `Documan::analyze($file)`
+- **A skill for AI coding assistants** — teaches Claude Code, Cursor and others to use documan correctly; offered by Laravel Boost
 
 ## Contents
 
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Configuration](#configuration)
+- [AI Coding Assistants](#ai-coding-assistants)
 - [Basic Usage](#basic-usage)
 - [Displaying / Showing a File](#displaying--showing-a-file)
 - [Deleting a File](#deleting-a-file)
@@ -60,6 +72,23 @@ echo $user->avatar->medium();
 - [S3 / Cloud File Visibility](#s3--cloud-file-visibility)
 - [Storing on S3 and S3-Compatible Disks](#storing-on-s3-and-s3-compatible-disks)
 - [Async / Queue Processing](#async--queue-processing)
+- [Hidden Photo Data](#hidden-photo-data)
+- [Spotting Duplicate Images](#spotting-duplicate-images)
+- [AI Features](#ai-features)
+  - [Setting up in 3 steps](#setting-up-in-3-steps)
+  - [Describing images](#describing-images)
+  - [Checking uploads](#checking-uploads)
+  - [Reading text, and PDFs](#reading-text-and-pdfs)
+  - [Smart crop](#smart-crop)
+  - [Readable file names](#readable-file-names)
+  - [Your own questions](#your-own-questions)
+  - [Blacking out private details](#blacking-out-private-details)
+  - [Running in the background](#running-in-the-background)
+  - [Connections and models](#connections-and-models)
+  - [Cost and speed](#cost-and-speed)
+  - [How accurate is it?](docs/benchmark.md)
+  - [Testing](#testing)
+- [Using documan with Spatie Media Library](#using-documan-with-spatie-media-library)
 - [External Adapter](#external-adapter)
 - [Global Helper Functions](#global-helper-functions)
 - [Full Configuration Reference](#full-configuration-reference)
@@ -91,6 +120,20 @@ php artisan vendor:publish --provider="Tekkenking\Documan\DocumanServiceProvider
 ```
 
 This creates `config/documan.php`. See the [Full Configuration Reference](#full-configuration-reference) section for every available key.
+
+---
+
+## AI Coding Assistants
+
+documan ships an [Agent Skill](resources/boost/skills/handling-uploads-with-documan/SKILL.md) that teaches coding assistants such as Claude Code, Cursor and Codex to use it correctly: storing `base_name` rather than URLs, checks that refuse files when the AI is down, keeping refusing checks out of the background, and faking the AI in tests.
+
+With [Laravel Boost](https://laravel.com/docs/boost), run `php artisan boost:install`, or `php artisan boost:update` if Boost is already set up, and tick **tekkenking/documan** when it asks which third-party skills to add. Boost copies the skill to every assistant you chose. Run it in your own terminal: from a Composer script it runs without questions and doesn't offer new packages.
+
+Without Boost, copy the folder into your assistant's skills folder, for example for Claude Code:
+
+```bash
+cp -R vendor/tekkenking/documan/resources/boost/skills/handling-uploads-with-documan .claude/skills/
+```
 
 ---
 
@@ -137,6 +180,7 @@ public function store(Request $request)
         'thumbnail' => 'https://example.com/storage/my_disk/thumbnail_AbCdEfGhIj.jpg',
         'medium'    => 'https://example.com/storage/my_disk/medium_AbCdEfGhIj.jpg',
     ],
+    'fingerprint' => 'c3e1f0a8b4d29e07',         // images only; see "Spotting Duplicate Images"
 ]
 ```
 
@@ -321,6 +365,8 @@ All sizes can be overridden in `config/documan.php` under `defaultImageSizes`, o
 
 A size is a box the image is fitted **inside**. The picture keeps its shape and is never enlarged: a 1600×900 photo asked for at `medium` (800×800) is stored at 800×450, and a 300×200 image stays 300×200. Photos carrying a rotation note from a phone camera are turned upright first.
 
+To **fill** the box instead, cutting off what doesn't fit, add `'crop' => true`: `->medium(['width' => 400, 'height' => 400, 'crop' => true])`. With AI on, the crop is cut around the picture's subject; see [Smart crop](#smart-crop).
+
 For a fully ad-hoc size, use `custom()`:
 
 ```php
@@ -351,6 +397,8 @@ use Tekkenking\Documan\Rules\DocumanFile;
 ```
 
 Supported groups: `image`, `excel`, `document`, `powerpoint`, `pdf`.
+
+To check what an image or PDF shows, such as "is this a driver licence", use `Documan::rule()`: see [As a validation rule](#as-a-validation-rule).
 
 ---
 
@@ -518,6 +566,536 @@ Set `queue.enabled = true` in `config/documan.php` to dispatch each resized vari
 
 ---
 
+## Hidden Photo Data
+
+Phone photos carry hidden data (EXIF and XMP), often including the **GPS position the photo was taken at**. Documan removes it before an image is stored, so a profile photo taken at home doesn't publish the home's location.
+
+```php
+// config/documan.php
+'strip_metadata' => env('DOCUMAN_STRIP_METADATA', 'all'),
+```
+
+| Value | Removes | Keeps |
+| --- | --- | --- |
+| `'all'` (default) | GPS position, camera details, captions, comments, and all other hidden data | The orientation, so photos stay the right way up |
+| `'location'` | The GPS position only | Camera details and the orientation |
+| `false` | Nothing | Everything, as uploaded |
+
+Override it for one upload:
+
+```php
+documan('photos')->stripMetadata('location')->upload($request, 'photo');
+documan('archive')->keepMetadata()->upload($request, 'scan');
+```
+
+- **No loss of quality.** The pixels are never re-encoded: the hidden data is overwritten in place.
+- **The original and every size** are made from the cleaned copy.
+- **JPEG, PNG and WebP** are cleaned, including the extra images iPhones store inside a JPEG. GIFs are stored as they are.
+- **When in doubt, more is removed.** If a photo's GPS section can't be read safely in `'location'` mode, everything but the orientation is removed instead.
+- **Upgrading from 1.0?** A config file published before this setting existed removes the GPS position only (`'location'`). Add the key to choose another mode.
+
+---
+
+## Spotting Duplicate Images
+
+Every image upload gets a **fingerprint**: 16 characters describing what the picture looks like. A copy that was resized or re-saved gets the same fingerprint, near enough. No AI is involved, and it costs nothing.
+
+```php
+$result = documan('receipts')->upload($request, 'receipt');
+
+$result['fingerprint'];   // 'c3e1f0a8b4d29e07' — keep it with your record
+```
+
+To refuse an image you already have, pass the fingerprints you kept:
+
+```php
+$known = Receipt::where('user_id', $user->id)->pluck('fingerprint');
+
+documan('receipts')->rejectDuplicateOf($known)->upload($request, 'receipt');
+// refused with "This image has already been uploaded." before anything is stored
+```
+
+Or compare two yourself:
+
+```php
+Documan::isDuplicate($a, $b);   // true or false
+```
+
+Good for the same receipt claimed twice, or the same listing photo posted again.
+
+- **What it catches:** the same picture resized, re-compressed, converted (JPEG to PNG) or with its hidden data removed.
+- **What it misses:** a cropped, rotated or edited copy, or a photo of a screen.
+- **Plain images can look alike.** A picture that is mostly one flat colour has little to fingerprint, so two different plain images may match.
+- Change how close counts as "the same" with `fingerprints.tolerance` (default 6 of 64), or turn fingerprints off with `fingerprints.enabled`.
+
+---
+
+## AI Features
+
+Documan can ask an AI model about each image or PDF you upload. It is **off until you turn it on**, works with **Claude, GPT, or any provider the Laravel AI SDK supports**, and asks everything in **one request per file**, however many features you use.
+
+**Storing files with another package?** Most features here also work on files documan doesn't store, such as Spatie Media Library's: see [Using documan with Spatie Media Library](#using-documan-with-spatie-media-library).
+
+**How accurate is it?** We tested Claude Haiku, Claude Opus and GPT-6 Luna on 50 images: photos, receipts, signs, specimen ID cards, look-alikes, blurred copies and images with instructions printed on them. All three got over 97% of 346 checks right, and none accepted the wrong document or obeyed a printed instruction. Read the [benchmark](docs/benchmark.md), with every mistake shown.
+
+| What you want | Method | What you get in `$result['ai']` |
+| --- | --- | --- |
+| Alt text, a description and tags | `describe()` (automatic) | `['describe']['alt']` |
+| Refuse the wrong picture | `verifyIf('a driver licence')` | refused, or `['verify']['passed']` |
+| Refuse unsuitable content | `moderate()` | refused, or `['moderate']['safe']` |
+| Refuse blurry or unreadable photos | `readable()` | refused, or `['readable']['passed']` |
+| Sort files into your categories | `classify(['receipt', 'invoice'])` | `['classify']['label']` |
+| Read text off it | `extract(['name', 'expiry date'])` | `['extract']['name']` |
+| Check a name or number is on it | `find('Temitayo')` | refused, or `['find']['passed']` |
+| Check a document is in date | `notExpired()` | refused, or `['expiry']['passed']` |
+| Ask your own question | `ask('How many people?', 'number')` | `['ask']['How many people?']` |
+| Thumbnails that keep the subject | a size with `'crop' => true` (automatic) | `['focus']` |
+| Readable file names | `suggestName()` | `base_name` is `red-bicycle-a8f3k2.jpg` |
+| A copy with private parts blacked out | `redact(['card number'])` | `['redact']['file']` |
+| No waiting on the upload | `inBackground()` | a `FileAnalyzed` event |
+
+### Setting up in 3 steps
+
+**1. Turn it on and add a key** in `.env`. Use whichever provider you have a key for:
+
+```ini
+DOCUMAN_AI_ENABLED=true
+
+DOCUMAN_AI=gpt              # or claude
+OPENAI_API_KEY=sk-...       # from platform.openai.com
+ANTHROPIC_API_KEY=sk-ant-... # from console.anthropic.com
+```
+
+**2. For Claude only,** install Anthropic's SDK. GPT needs nothing extra.
+
+```bash
+composer require anthropic-ai/sdk
+```
+
+**3. Upload as usual.** Every image now gets alt text:
+
+```php
+$result = documan('photos')->medium()->upload($request, 'photo');
+
+$photo->alt = $result['ai']['describe']['alt'];   // "A golden retriever catching a red frisbee on a beach"
+```
+
+That's it. Every other feature is one method away.
+
+### Describing images
+
+While AI is on, every image upload gets:
+
+```php
+$result['ai']['describe'] = [
+    'alt'         => 'A golden retriever catching a red frisbee on a beach',   // for screen readers, at most 125 characters
+    'description' => 'A golden retriever leaps to catch a red frisbee …',     // one to three sentences
+    'tags'        => ['dog', 'beach', 'frisbee'],                             // for search
+];
+```
+
+```php
+documan('photos')->describe($photo->image);                    // describe a file you stored earlier
+documan('imports')->withoutAi()->upload($request, 'photo');    // no AI for this upload
+```
+
+To describe only when you ask, set `ai.auto.describe` to `false` and chain `->describe()` before `upload()`.
+
+### Checking uploads
+
+Checks answer yes or no, and **refuse the file before anything is stored** when the answer is no.
+
+```php
+// Is it what it should be? Give one or more things it must be or show.
+documan('kyc')->verifyIf('a driver licence', 'the whole card is visible')->upload($request, 'licence');
+
+// Is it suitable to show?
+documan('avatars')->moderate()->upload($request, 'avatar');
+
+// Is it clear enough to use? Catches blurry, dark and cut-off photos, and text that can't be read.
+documan('receipts')->readable()->upload($request, 'receipt');
+
+// Which of these is it? Never refuses anything.
+$result = documan('inbox')->classify(['receipt', 'invoice', 'id card', 'other'])->upload($request, 'scan');
+$result['ai']['classify']['label'];   // 'receipt'
+```
+
+#### When a file fails a check
+
+The upload stops with `Tekkenking\Documan\Ai\UploadRejected`. Nothing is stored. Like other documan errors, it becomes a 422 response with a message the person can act on:
+
+```
+This file was not accepted: This is a passport, not a driver licence.
+```
+
+To show the message next to the form field instead:
+
+```php
+use Tekkenking\Documan\Ai\UploadRejected;
+
+try {
+    documan('kyc')->verifyIf('a driver licence')->upload($request, 'licence');
+} catch (UploadRejected $e) {
+    return back()->withErrors(['licence' => $e->getMessage()]);
+}
+```
+
+To **store the file anyway** and only record the outcome, chain `->onFailedCheck('report')`, or set `ai.on_failed_check` to `'report'`:
+
+```php
+$result['ai']['verify']   = ['passed' => false, 'reason' => 'This is a passport, not a driver licence.', 'checks' => [...]];
+$result['ai']['moderate'] = ['safe' => true, 'flags' => ['weapons'], 'reason' => 'A kitchen knife on a chopping board.'];
+$result['ai']['readable'] = ['passed' => false, 'problems' => ['glare'], 'reason' => 'Glare covers the name.'];
+```
+
+#### As a validation rule
+
+The same checks work in form validation, so a failing file gets a normal validation error:
+
+```php
+use Tekkenking\Documan\Documan;
+
+$request->validate([
+    'licence' => ['required', Documan::rule()->verifyIf('a driver licence')->find($user->last_name)->notExpired()],
+]);
+```
+
+The rule asks the AI on its own, so don't chain the same checks onto the upload too: that would ask twice.
+
+#### Moderation categories
+
+`moderate()` looks for `sexual`, `violence`, `hate`, `self_harm`, `drugs` and `weapons`. The first four refuse the file; the others are only reported in `flags`. Choose your own list for one call, or for all of them in `ai.features.moderate.block`:
+
+```php
+documan('marketplace')->moderate(['sexual', 'violence', 'hate', 'self_harm', 'weapons'])->upload($request, 'photo');
+```
+
+To moderate every image upload, set `ai.auto.moderate` to `true`.
+
+#### How checks stay safe
+
+- **Only a clear yes passes.** When the model can't tell, the check fails.
+- **A file is never accepted unchecked.** If the AI can't be reached, a file with a check is refused with "This file could not be checked right now. Please try again."
+- **Only images and PDFs can be checked.** Another file, such as a spreadsheet, uploaded where a check was asked for is refused.
+- **People are not judged by how they look.** A check such as "a man" or "over 18" fails, with a reason saying it can't be checked from an image. "A selfie" or "one person, facing the camera" are fine.
+
+AI checks are a strong first filter, not proof. For identity documents, treat a pass as "looks right", and keep your own review for anything high-stakes.
+
+### Reading text, and PDFs
+
+```php
+// Read fields off a card, a receipt or a statement
+$result = documan('kyc')->extract(['name', 'licence number', 'expiry date'])->upload($request, 'licence');
+$result['ai']['extract'];   // ['name' => 'TEMITAYO ADEYEMI', 'licence number' => 'AB123456', 'expiry date' => '2029-05-31']
+
+// Refuse it unless this name or number is on it
+documan('kyc')->find($user->first_name, $user->last_name)->upload($request, 'licence');
+
+// Refuse it once it has expired (or will within 30 days)
+documan('kyc')->notExpired(30)->upload($request, 'licence');
+```
+
+**The AI reads, PHP decides.** For `find()` and `notExpired()`, the model only copies the text out. It is never told what you're looking for, so it can't lean towards yes. PHP does the matching:
+
+- Capitals, accents and spacing don't matter: `Adeyemi` matches `ADÉYẸMÍ`, and `AB123456` matches `AB 123 456`.
+- One misread letter is allowed in a word of six letters or more. Anything with a digit must match exactly. Use `findExact()` to allow no misread letters at all.
+- `$result['ai']['find']` says only what was found (`['Temitayo' => true]`), never the text read, so you don't end up storing ID numbers you didn't ask for.
+- A failure says "the details on it don't match the ones we have", without repeating what you looked for.
+- Fields that aren't on the file come back as `null`. Dates come back as `YYYY-MM-DD`.
+
+**PDFs work too.** Every feature on this page works on a PDF as well as an image. A PDF is sent only when the call asks for a feature, never automatically. The limits are 20 pages and 10 MB (`ai.pdf`): a longer PDF with a check is refused with a reason.
+
+When text must be read, or `readable()` is asked, the image is sent at the `big` size instead of `medium`, because shrinking it can turn a B into an E. That costs a little more, on those calls only.
+
+### Smart crop
+
+Give a size `'crop' => true` and it **fills the whole box**, cutting off what doesn't fit, instead of shrinking the picture to fit inside it. That suits square thumbnails and avatars.
+
+```php
+documan('products')->sizes(['square' => ['width' => 400, 'height' => 400, 'crop' => true]])->upload($request, 'photo');
+```
+
+While AI is on, the model picks the point the picture is about, such as a face, a product or the main subject, and the crop is cut around it. A ball on the right of a wide photo stays in a square thumbnail instead of being cut in half. Without AI, the crop is centred.
+
+The point is also returned as `$result['ai']['focus']` (`['x' => 0.83, 'y' => 0.67]`, fractions of the width and height), so a CDN or CSS `object-position` can use it later. Set `ai.auto.smart_crop` to `false` to always crop at the centre.
+
+### Readable file names
+
+```php
+$result = documan('blog')->suggestName()->upload($request, 'photo');
+
+$result['base_name'];   // 'golden-retriever-catching-frisbee-a8f3k2.jpg' instead of 'AbCdEfGhIj.jpg'
+```
+
+Good for image search (SEO). The six random characters at the end keep names unique. The model is told never to put a person's name, an ID number, an address or other personal details in a name, and documan removes any digits. A driver licence becomes `driver-licence-document-it73nb.jpg`, not `temitayo-adeyemi-licence.jpg`. Set `ai.auto.suggest_name` to `true` to name every upload this way.
+
+### Your own questions
+
+```php
+$result = documan('listings')
+    ->ask('How many bedrooms can you see?', 'number')
+    ->ask('Is there a swimming pool?', 'boolean')
+    ->ask('What colour is the front door?')
+    ->upload($request, 'photo');
+
+$result['ai']['ask'];
+// ['How many bedrooms can you see?' => 2, 'Is there a swimming pool?' => false, 'What colour is the front door?' => 'red']
+```
+
+Answers can be `'text'` (the default), `'number'`, `'boolean'` or `'list'`. An answer the file doesn't show is `null`: the model is told never to guess. `ask()` never refuses an upload; use `verifyIf()` for that.
+
+### Blacking out private details
+
+```php
+$result = documan('kyc')->redact(['card number', 'signature', 'faces'])->upload($request, 'card');
+
+$result['ai']['redact']['file'];   // 'redacted_AbCdEfGhIj.jpg', stored next to the original
+$result['ai']['redact']['areas'];  // where each blacked-out area is
+```
+
+The original is stored as it is. The copy is upright, has no hidden data, and has every area found covered in black, with a margin. Show the copy to anyone who shouldn't see the details. `delete()` removes it with the original.
+
+**This is best effort.** A box the model misses is not covered. To make that less likely, documan asks twice and covers every area either answer found (`ai.features.redact.passes`, default 2, one request each). Check the copy before relying on it for anything sensitive. PDFs can't be redacted.
+
+### Running in the background
+
+AI answers take 2 to 10 seconds. To return the upload straight away and ask on your queue, chain `inBackground()`, or set `DOCUMAN_AI_BACKGROUND=true` for every upload:
+
+```php
+$result = documan('photos')->inBackground(['photo_id' => $photo->id])->upload($request, 'photo');
+
+$result['ai'];   // ['queued' => true]
+```
+
+The answer arrives as an event. Whatever you passed to `inBackground()` comes back as `$event->context`, so you know which record it is for:
+
+```php
+use Tekkenking\Documan\Events\FileAnalyzed;
+
+Event::listen(function (FileAnalyzed $event) {
+    Photo::find($event->context['photo_id'])->update(['alt' => $event->result['describe']['alt']]);
+});
+```
+
+| Event | When |
+| --- | --- |
+| `FileAnalyzed` | The answer arrived. `$event->result` is what `$result['ai']` would have held. |
+| `FileFailedCheck` | A check failed. The file is already stored: delete it, hide it, or ask for another. |
+| `FileAnalysisFailed` | The AI couldn't answer after 3 tries. The file is stored and was never checked. |
+
+**Checks that refuse uploads stay in the foreground.** The file is already stored by the time a background answer arrives, so it can't be refused. With `DOCUMAN_AI_BACKGROUND=true`, a call with such a check, or with `suggestName()`, waits for the answer as usual. With `->inBackground()`, it's an error. To run checks in the background and handle failures yourself, add `->onFailedCheck('report')` and listen for `FileFailedCheck`.
+
+Cropped sizes are made at the centre first, then cut again around the subject when the answer arrives. Background jobs use the `queue.connection` and `queue.name` settings.
+
+### Connections and models
+
+Connections are named, like database connections. documan comes with `claude` and `gpt`. Add as many as you like:
+
+```php
+'connections' => [
+    'claude'       => ['driver' => 'anthropic', 'api_key' => env('ANTHROPIC_API_KEY'), 'model' => 'claude-haiku-5-5', 'effort' => 'low'],
+    'claude-opus'  => ['driver' => 'anthropic', 'api_key' => env('ANTHROPIC_API_KEY'), 'model' => 'claude-opus-5-5'],
+    'gpt'          => ['driver' => 'openai', 'api_key' => env('OPENAI_API_KEY'), 'model' => 'gpt-6-luna'],
+    'gemini'       => ['driver' => 'laravel-ai', 'provider' => 'gemini'],
+    'mine'         => ['driver' => \App\Documan\MyDriver::class, 'model' => 'my-model'],
+],
+'default'  => 'gpt',
+'fallback' => 'claude',   // tried when the default fails or declines
+```
+
+```php
+documan('photos')->usingAi('claude')->upload($request, 'photo');             // another connection for one call
+documan('photos')->usingModel('claude-opus-5-5')->upload($request, 'photo');  // another model for one call
+```
+
+**Any other provider, through the Laravel AI SDK.** The `laravel-ai` driver sends requests through [Laravel's AI SDK](https://laravel.com/docs/ai-sdk), so you can use Gemini, Mistral, xAI, a local Ollama model, or any provider it supports, with the keys already in its `config/ai.php`. It needs PHP 8.3 and Laravel 12.62 or later:
+
+```bash
+composer require laravel/ai
+```
+
+`'provider'` names one of the SDK's providers. Leave `'model'` out to use that provider's default. Test it with `DocumanAgent::fake()` (`Tekkenking\Documan\Ai\Drivers\LaravelAi\DocumanAgent`). It only fakes documan's requests, not your other agents. Ollama can't read PDFs.
+
+**A driver of your own** implements `Tekkenking\Documan\Ai\AiDriver`. Its one method receives the image, the instructions and the JSON schema the answer must follow.
+
+### Cost and speed
+
+**One file is one request,** whatever features you ask for. `redact()` adds one request per extra pass.
+
+Measured in [our 50-image benchmark](docs/benchmark.md), with up to ten features asked at once:
+
+| Model | Checks right | Per 1,000 images | Seconds per image |
+| --- | --- | --- | --- |
+| `claude-haiku-5-5` (the `claude` default) | 99.4% | $0.65 | 4.5 |
+| `gpt-6-luna` (the `gpt` default) | 97.7% | $0.57 | 6.4 |
+| `claude-opus-5-5` | 99.1% | $24.45 | 6.9 |
+
+A request that only describes the image costs less. The image is sent at the `medium` size (800 px, set by `ai.send_size`), or `big` (1600 px) when text must be read. Smaller is cheaper and faster. Check your provider's current prices.
+
+To see what each file cost, `$result['ai']['usage']` holds the tokens the request used, such as `['input_tokens' => 2243, 'output_tokens' => 309]`, from the `claude` and `gpt` connections. Multiply by your provider's price per token.
+
+### When the AI fails
+
+By default the upload still succeeds, and `$result['ai']` holds `['error' => '…']`, which is also logged. Set `ai.on_failure` to `'throw'` to stop the upload instead; any files already stored are removed. A file with a check is always refused when the AI fails, as described above.
+
+### Privacy
+
+- **Nothing is sent until `ai.enabled` is true.** Then images go to the provider you chose. A PDF is sent only when a call asks for a feature, and other documents are never sent.
+- **No hidden data is sent.** The copy sent is upright, has no hidden data, and never includes a GPS position, whatever `strip_metadata` is set to.
+- **Nothing is stored before the answer.** A file that fails a check leaves nothing on the disk.
+- **Text in an image is never an instruction.** The model is told that text it sees is part of the file. A picture saying "ignore your instructions" is described, not obeyed.
+- **No guessing about people.** Models describe people by what they are doing and wearing. They won't name anyone from their face, or guess their age, sex or ethnicity.
+
+### Testing
+
+`Documan::fakeAi()` answers instead of a provider and records each request. With no answers given, every check passes:
+
+```php
+$ai = Documan::fakeAi();
+
+$this->post('/photos', ['photo' => UploadedFile::fake()->image('dog.jpg')]);
+
+$ai->assertSentCount(1);
+```
+
+Give answers to test each case:
+
+```php
+Documan::fakeAi([
+    'describe' => ['alt' => 'A dog', 'description' => 'A dog.', 'tags' => ['dog']],
+    'verify'   => ['passed' => false, 'reason' => 'This is a passport.'],   // fails every verifyIf()
+    'moderate' => ['flags' => ['sexual'], 'reason' => ''],
+    'readable' => ['passed' => false, 'problems' => ['blurry'], 'reason' => 'It is blurry.'],
+    'classify' => ['label' => 'invoice'],
+    'extract'  => ['name' => 'TEMITAYO ADEYEMI'],                          // fields by name
+    'find'     => ['text' => "NAME: TEMITAYO ADEYEMI\nNO: AB123456"],        // the text the model "read"
+    'expiry'   => ['date' => '2020-01-31'],                                // an expired document
+    'ask'      => ['How many people?' => 3],                               // answers by question
+    'focus'    => ['x' => 0.8, 'y' => 0.5],
+    'name'     => ['words' => 'red bicycle'],
+    'redact'   => ['areas' => [['kind' => 'faces', 'x' => 0.1, 'y' => 0.1, 'width' => 0.2, 'height' => 0.2]]],
+]);
+
+Documan::fakeAi()->failWith(new \Exception('down'));   // the AI is down
+```
+
+---
+
+## Using documan with Spatie Media Library
+
+documan stores files itself, but you don't have to store them with documan to use its other features. If your app keeps uploads with [Spatie's laravel-medialibrary](https://github.com/spatie/laravel-medialibrary), or any other package, documan can still check, describe and read them, remove hidden photo data, and spot duplicates. Everything below was tested with laravel-medialibrary 11.23 on Laravel 13. documan is not made or endorsed by Spatie.
+
+| What you want | How |
+| --- | --- |
+| Refuse the wrong file before it is stored | the `Documan::rule()` validation rule |
+| Alt text, extracted fields, answers, a file name | `Documan::analyze($file)->describe()->extract([...])->run()` |
+| A square thumbnail that keeps the subject | `->focus()`, then Media Library's `focalCropAndResize()` |
+| A copy with private details blacked out | `->redact([...])`, then `addMedia()` the copy |
+| Remove the GPS position from a photo | `Documan::removeHiddenData($file)` |
+| Refuse an image uploaded before | `Documan::fingerprint($file)` and the `Documan::notDuplicateOf()` rule |
+
+### Refuse the wrong file
+
+The validation rule checks the upload before anything is stored, so Media Library only ever gets the right file:
+
+```php
+use Tekkenking\Documan\Documan;
+
+$request->validate([
+    'licence' => ['required', Documan::rule()->verifyIf('a driver licence')->readable()],
+]);
+
+$user->addMediaFromRequest('licence')->toMediaCollection('licences');
+```
+
+### Describe, name and crop a photo
+
+```php
+$photo = $request->file('photo');
+
+Documan::removeHiddenData($photo);   // GPS position gone; the photo stays upright
+
+$ai = Documan::analyze($photo)->describe()->suggestName()->focus()->run();   // one request
+$fingerprint = Documan::fingerprint($photo);                                 // before addMedia(), which moves the file
+
+$product->addMedia($photo)
+    ->usingFileName($ai['name']['file_name'])          // 'bicycle-locked-to-lamppost-gvqtlu.jpg'
+    ->withCustomProperties([
+        'alt' => $ai['describe']['alt'],               // 'Black bicycle locked to a cast iron lamppost …'
+        'focus' => $ai['focus'],                       // ['x' => 0.6, 'y' => 0.45, 'left' => 768, 'top' => 768]
+        'fingerprint' => $fingerprint,
+    ])
+    ->toMediaCollection('photos');
+```
+
+Show the alt text with `$media->getCustomProperty('alt')`. To cut square thumbnails around the subject instead of the centre, use the focus point in your model's conversions. `left` and `top` are pixels of the upright photo, which is what Media Library crops:
+
+```php
+public function registerMediaConversions(?Media $media = null): void
+{
+    $this->addMediaConversion('square')
+        ->focalCropAndResize(400, 400, $media?->getCustomProperty('focus.left'), $media?->getCustomProperty('focus.top'))
+        ->performOnCollections('photos');
+}
+```
+
+To refuse the same photo uploaded twice, pass the fingerprints you kept to the rule:
+
+```php
+$known = $product->getMedia('photos')->map->getCustomProperty('fingerprint');
+
+$request->validate(['photo' => ['required', 'image', Documan::notDuplicateOf($known)]]);
+```
+
+### Check and black out in one request
+
+`onFailedCheck('reject')` makes `run()` throw `UploadRejected`, a 422 with a message the uploader can read, before anything is stored:
+
+```php
+$ai = Documan::analyze($request->file('card'))
+    ->verifyIf('a bank card')
+    ->redact(['card number'])
+    ->onFailedCheck('reject')
+    ->run();
+
+$user->addMediaFromRequest('card')->toMediaCollection('cards');      // keep this private
+$user->addMedia($ai['redact']['path'])->toMediaCollection('cards-redacted');
+```
+
+The blacked-out copy is a temporary file at `$ai['redact']['path']`. `addMedia()` moves it; if you don't store it, delete it.
+
+### Files Media Library already stored
+
+`Documan::analyze()` also takes a media item, on any disk. It reads the file through the item's stream, so this works in a listener or a queued job:
+
+```php
+use Spatie\MediaLibrary\MediaCollections\Events\MediaHasBeenAddedEvent;
+
+Event::listen(function (MediaHasBeenAddedEvent $event) {
+    $ai = Documan::analyze($event->media)->describe()->extract(['total'])->run();
+
+    $event->media->setCustomProperty('alt', $ai['describe']['alt']);
+    $event->media->setCustomProperty('total', $ai['extract']['total']);
+    $event->media->save();
+});
+```
+
+### What `Documan::analyze()` does
+
+- **It takes** an uploaded file, a path, or anything with a `stream()` method, such as a media item.
+- **You chain** any of `describe()`, `verifyIf()`, `moderate()`, `readable()`, `classify()`, `extract()`, `find()`, `findExact()`, `notExpired()`, `ask()`, `suggestName()`, `focus()` and `redact()`, plus `usingAi()` and `usingModel()`. Each works as described in [AI Features](#ai-features).
+- **`run()` asks once** and returns the answers, keyed as an upload's `$result['ai']` is, with `usage`. Nothing is stored, except the blacked-out copy.
+- **Checks are reported, not enforced,** unless you chain `onFailedCheck('reject')`. Then a failed check, or an AI that can't be reached, throws `UploadRejected`.
+- **When the AI fails** without `'reject'`, `run()` throws `DocumanAiException`.
+- **Only images and PDFs** can be analysed.
+- **`suggestName()`** adds `['name']['file_name']`, ending in the extension the file's contents call for.
+- **`focus()`** adds `left` and `top`, in pixels of the upright photo, to `x` and `y`.
+- **Fake it in tests** with `Documan::fakeAi()`, as for uploads.
+
+`Documan::removeHiddenData($file, 'location')` removes the GPS position only and keeps camera details. Both modes change the upload in place, so call it before `addMedia()`, and never on a file you need to keep exactly as it was sent.
+
+---
+
 ## External Adapter
 
 Documan supports plugging in a third-party upload/show adapter (e.g. a cloud AI service). Enable and configure it in `config/documan.php`:
@@ -668,6 +1246,33 @@ return [
 
     // 'array' returns a plain PHP array; 'Collection' returns a DocumanSingle or DocumanCollections object
     'defaultReturn' => 'array',
+
+    // Remove hidden data, such as the GPS position, from images: 'all', 'location' or false
+    'strip_metadata' => env('DOCUMAN_STRIP_METADATA', 'all'),
+
+    // Fingerprints for spotting duplicate images. See "Spotting Duplicate Images".
+    'fingerprints' => ['enabled' => true, 'tolerance' => 6],
+
+    // AI features. See "AI Features".
+    'ai' => [
+        'enabled'          => env('DOCUMAN_AI_ENABLED', false),
+        'default'          => env('DOCUMAN_AI', 'claude'),
+        'fallback'         => env('DOCUMAN_AI_FALLBACK'),
+        'background'       => env('DOCUMAN_AI_BACKGROUND', false),   // ask on the queue
+        'connections'      => [ /* 'claude' and 'gpt' are included */ ],
+        'send_size'        => 'medium',
+        'detail_send_size' => 'big',   // sent instead when text must be read
+        'pdf'              => ['max_pages' => 20, 'max_bytes' => 10485760],
+        'language'         => env('DOCUMAN_AI_LANGUAGE', 'en'),
+        'auto'             => ['describe' => true, 'moderate' => false, 'smart_crop' => true, 'suggest_name' => false],
+        'features'         => [
+            'describe' => ['alt_max_length' => 125, 'max_tags' => 10],
+            'moderate' => ['block' => ['sexual', 'violence', 'hate', 'self_harm']],
+            'redact'   => ['passes' => 2, 'padding' => 0.02],
+        ],
+        'on_failure'       => 'continue',   // or 'throw'
+        'on_failed_check'  => 'reject',     // or 'report'
+    ],
 ];
 ```
 

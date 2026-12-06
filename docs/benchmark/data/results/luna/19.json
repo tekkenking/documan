@@ -1,0 +1,66 @@
+{
+    "id": "19",
+    "model": "gpt-6-luna",
+    "seconds": 8.46,
+    "cost": 0.0007032999999999999,
+    "ai": {
+        "classify": {
+            "label": "sign"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image does not show a restaurant menu.",
+            "checks": [
+                {
+                    "claim": "a shop sign",
+                    "passed": true,
+                    "reason": "The image clearly shows a shop sign."
+                },
+                {
+                    "claim": "a restaurant menu",
+                    "passed": false,
+                    "reason": "The image does not show a restaurant menu."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Malibu": true,
+                "Feed Bin": true,
+                "Hardware Store": false
+            }
+        },
+        "describe": {
+            "alt": "A red feed store with a large “MALIBU FEED BIN” sign and smaller signs advertising local goods.",
+            "description": "The weathered red storefront has a large cream-lettered MALIBU FEED BIN sign along its roofline. Smaller signs advertise local honey, firewood, hay, grain, and other goods.",
+            "tags": [
+                "feed store",
+                "shop sign",
+                "malibu",
+                "red building",
+                "local honey",
+                "firewood",
+                "hay",
+                "grain"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 2338,
+            "output_tokens": 939
+        }
+    },
+    "base_name": "rdbh7ZWE8Lo4exxR.jpg"
+}

@@ -1,0 +1,67 @@
+{
+    "id": "26",
+    "model": "claude-haiku-5-5",
+    "seconds": 4.37,
+    "cost": 0.0007186,
+    "ai": {
+        "classify": {
+            "label": "sign"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "No passport is shown in the image.",
+            "checks": [
+                {
+                    "claim": "a map",
+                    "passed": true,
+                    "reason": "The image shows a map of the MOD West Freugh Sea Danger Area with coastline, buoy markers and a scale."
+                },
+                {
+                    "claim": "a passport",
+                    "passed": false,
+                    "reason": "No passport is shown in the image."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Picnic Area": true,
+                "Swimming Pool": false
+            }
+        },
+        "describe": {
+            "alt": "Sign showing a map of the MOD West Freugh Sea Danger Area with buoy markers, above a green sign reading Picnic Area.",
+            "description": "A weathered white information board displays a map of Luce Bay with the red-outlined MOD West Freugh Sea Danger Area and buoys DZ1 to DZ11, plus contact details. Below it, a green-topped sign reads Picnic Area with a no camping or overnight stay notice, set against a stone wall by the sea.",
+            "tags": [
+                "sign",
+                "map",
+                "danger area",
+                "luce bay",
+                "coast",
+                "sea",
+                "picnic area",
+                "stone wall",
+                "west freugh",
+                "buoys"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 3646,
+            "output_tokens": 708
+        }
+    },
+    "base_name": "aauK9bfkUEt2sXJe.jpg"
+}

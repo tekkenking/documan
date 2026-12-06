@@ -1,0 +1,71 @@
+{
+    "id": "18",
+    "model": "claude-haiku-5-5",
+    "seconds": 4.15,
+    "cost": 0.0006589000000000001,
+    "ai": {
+        "classify": {
+            "label": "menu or timetable"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "No receipt is shown; the image is a chalkboard menu.",
+            "checks": [
+                {
+                    "claim": "a restaurant menu",
+                    "passed": true,
+                    "reason": "The chalkboard lists dishes with prices, which is a restaurant menu."
+                },
+                {
+                    "claim": "a receipt",
+                    "passed": false,
+                    "reason": "No receipt is shown; the image is a chalkboard menu."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Boom burger": true,
+                "Goulash": true,
+                "Pizza Margherita": false
+            }
+        },
+        "ask": {
+            "How much does the goulash soup cost?": "6,6€"
+        },
+        "describe": {
+            "alt": "Outdoor chalkboard menu at a cafe listing burgers, salads, goulash soup, salmon, foie gras and pancakes with prices in euros.",
+            "description": "A framed chalkboard menu stands on a wooden deck under a brown awning at an outdoor restaurant. It lists dishes such as Boom burger with fries, Goulash soup in cauldron, and Layerd pancake with punch sauce, each with a euro price. Tables and chairs are visible in the background.",
+            "tags": [
+                "menu",
+                "chalkboard",
+                "restaurant",
+                "outdoor dining",
+                "goulash",
+                "burger",
+                "prices",
+                "cafe",
+                "wooden barrel",
+                "awning"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 3759,
+            "output_tokens": 566
+        }
+    },
+    "base_name": "qKYDgk9JSuddWdHC.jpg"
+}

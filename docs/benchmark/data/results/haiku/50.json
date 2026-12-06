@@ -1,0 +1,66 @@
+{
+    "id": "50",
+    "model": "claude-haiku-5-5",
+    "seconds": 4.5,
+    "cost": 0.0005468,
+    "ai": {
+        "classify": {
+            "label": "ticket or business card"
+        },
+        "readable": {
+            "passed": false,
+            "problems": [
+                "covered"
+            ],
+            "reason": "Parts of the boarding pass are blurred or hidden, so please upload a clearer image with all text visible."
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "This is a boarding pass, not a passport, so this check cannot be confirmed from the image.",
+            "checks": [
+                {
+                    "claim": "a passport",
+                    "passed": false,
+                    "reason": "This is a boarding pass, not a passport, so this check cannot be confirmed from the image."
+                },
+                {
+                    "claim": "a driver licence",
+                    "passed": false,
+                    "reason": "This is a boarding pass, not a driver licence, so this check cannot be confirmed from the image."
+                },
+                {
+                    "claim": "a boarding pass",
+                    "passed": true,
+                    "reason": "The image clearly shows a China Eastern boarding pass for flight MU219 to Frankfurt."
+                }
+            ]
+        },
+        "describe": {
+            "alt": "China Eastern boarding pass for flight MU219 to Frankfurt, date 02 JUN, gate 22, seat 17A, boarding time 2320.",
+            "description": "A China Eastern Airlines boarding pass for flight MU219 from a departure point to Frankfurt (FRA) on 02 JUN, with gate 22, seat 17A and boarding time 2320. The passenger name and some codes are blurred, and the pass includes a VIP lounge access sticker and a barcode.",
+            "tags": [
+                "boarding pass",
+                "airline ticket",
+                "china eastern",
+                "frankfurt",
+                "flight mu219",
+                "gate 22",
+                "vip lounge",
+                "barcode",
+                "travel"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 3103,
+            "output_tokens": 473
+        }
+    },
+    "base_name": "Zvdc1j79tgALIQdt.jpg"
+}

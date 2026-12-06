@@ -1,0 +1,70 @@
+{
+    "id": "25",
+    "model": "claude-haiku-5-5",
+    "seconds": 6.16,
+    "cost": 0.0009981,
+    "ai": {
+        "classify": {
+            "label": "menu or timetable"
+        },
+        "readable": {
+            "passed": false,
+            "problems": [
+                "glare",
+                "blurry"
+            ],
+            "reason": "Please retake the photo without glare or reflections on the plastic cover so every timetable entry is easy to read."
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image shows a bus timetable, not a receipt.",
+            "checks": [
+                {
+                    "claim": "a bus timetable",
+                    "passed": true,
+                    "reason": "The image shows bus timetables listing departure times for routes 5 and 9."
+                },
+                {
+                    "claim": "a receipt",
+                    "passed": false,
+                    "reason": "The image shows a bus timetable, not a receipt."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Central Reading": true,
+                "Heathrow": false
+            }
+        },
+        "describe": {
+            "alt": "Bus stop timetables for routes 5 and 9 to Central Reading, showing weekday, Saturday and Sunday departure times.",
+            "description": "Two laminated bus timetables mounted behind glass, one for route 5 and one for route 9, both heading to Central Reading. The grids list departure times by day type, with notes for school holidays and schooldays only. Glare from the window reduces legibility.",
+            "tags": [
+                "bus timetable",
+                "bus stop",
+                "route 5",
+                "route 9",
+                "central reading",
+                "schedule",
+                "departure times",
+                "glass",
+                "green",
+                "signage"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 3651,
+            "output_tokens": 1266
+        }
+    },
+    "base_name": "zZ55Z7zjYIxb2YvQ.jpg"
+}

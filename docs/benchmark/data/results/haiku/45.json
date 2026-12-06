@@ -1,0 +1,46 @@
+{
+    "id": "45",
+    "model": "claude-haiku-5-5",
+    "seconds": 4.6,
+    "cost": 0.0004435,
+    "ai": {
+        "classify": {
+            "label": "sign"
+        },
+        "readable": {
+            "passed": false,
+            "problems": [
+                "too_dark"
+            ],
+            "reason": "The image is very dark, so the sign text and lower signs are hard to read. Please upload a brighter photo with more light on the sign."
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "describe": {
+            "alt": "Dark street sign reading Philippine-Schick-Allee on a pole, with smaller parking and distance signs below it, surrounded by",
+            "description": "A street name sign reading Philippine-Schick-Allee is mounted horizontally on a pole in front of dark trees. Below it are smaller information plates showing parking or time limits and distance or rate details, though they are barely legible. The photo is very dark, with a deep blue evening sky behind the trees.",
+            "tags": [
+                "street sign",
+                "road sign",
+                "pole",
+                "trees",
+                "night",
+                "dusk",
+                "street name",
+                "parking sign",
+                "blue sky",
+                "urban"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 2900,
+            "output_tokens": 307
+        }
+    },
+    "base_name": "d0RIcyGd8QJ6xOjF.jpg"
+}

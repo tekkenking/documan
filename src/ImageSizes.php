@@ -53,6 +53,7 @@ trait ImageSizes
             return [
                 'width'  => $value['width'] ?? $this->defaultSizes[$size]['width'],
                 'height' => $value['height'] ?? $this->defaultSizes[$size]['height'],
+                'crop'   => $value['crop'] ?? $this->defaultSizes[$size]['crop'] ?? false,
             ];
         }
 
@@ -60,7 +61,7 @@ trait ImageSizes
             throw new DocumanException("{$size} value must be properly formed array with width and height");
         }
 
-        return ['width' => $value['width'], 'height' => $value['height']];
+        return ['width' => $value['width'], 'height' => $value['height'], 'crop' => $value['crop'] ?? false];
     }
 
     /**
@@ -141,7 +142,8 @@ trait ImageSizes
             throw new DocumanException("The {$name} size exceeds the configured maximum pixel count.");
         }
 
-        return ['width' => $width, 'height' => $height];
+        //A cropping size fills the whole box, cutting off what doesn't fit.
+        return ['width' => $width, 'height' => $height] + (($definition['crop'] ?? false) === true ? ['crop' => true] : []);
     }
 
     /**
@@ -164,6 +166,7 @@ trait ImageSizes
             $this->defaultSizes[$key] = $this->validateSizeDefinition($key, [
                 'width' => $width,
                 'height' => $height,
+                'crop' => $newSize['crop'] ?? $this->defaultSizes[$key]['crop'] ?? false,
             ]);
         }
 

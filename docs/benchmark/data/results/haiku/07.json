@@ -1,0 +1,60 @@
+{
+    "id": "07",
+    "model": "claude-haiku-5-5",
+    "seconds": 3.21,
+    "cost": 0.0006005,
+    "ai": {
+        "classify": {
+            "label": "food or drink"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "No pizza is visible in the image; it shows a bowl of mixed citrus fruit and an apple.",
+            "checks": [
+                {
+                    "claim": "a bowl of fruit",
+                    "passed": true,
+                    "reason": "The image shows a white bowl filled with oranges, limes, lemons and an apple."
+                },
+                {
+                    "claim": "a pizza",
+                    "passed": false,
+                    "reason": "No pizza is visible in the image; it shows a bowl of mixed citrus fruit and an apple."
+                }
+            ]
+        },
+        "describe": {
+            "alt": "White bowl of mixed citrus fruit including oranges, limes, lemons and a striped apple on a wooden table.",
+            "description": "A white oval bowl sits on a rustic wooden surface holding several oranges, green limes, yellow lemons and a red-streaked apple. The fruit is photographed from above in natural light.",
+            "tags": [
+                "fruit",
+                "citrus",
+                "orange",
+                "lime",
+                "lemon",
+                "apple",
+                "bowl",
+                "wooden table",
+                "food",
+                "healthy"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 4425,
+            "output_tokens": 316
+        }
+    },
+    "base_name": "eEj241UhlyWXUUth.jpg"
+}

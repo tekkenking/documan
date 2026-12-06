@@ -1,0 +1,79 @@
+{
+    "id": "33",
+    "model": "gpt-6-luna",
+    "seconds": 10.11,
+    "cost": 0.0009131,
+    "ai": {
+        "classify": {
+            "label": "identity document"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "This is a passport rather than a driver licence.",
+            "checks": [
+                {
+                    "claim": "a passport",
+                    "passed": true,
+                    "reason": "The document clearly shows a passport."
+                },
+                {
+                    "claim": "a driver licence",
+                    "passed": false,
+                    "reason": "This is a passport rather than a driver licence."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Ostenbyen": true,
+                "CCC002251": true,
+                "Nordmann": false
+            }
+        },
+        "expiry": {
+            "passed": true,
+            "expires": "2030-04-15"
+        },
+        "extract": {
+            "holder surname": "ØSTENBYEN",
+            "document number": "CCC002251",
+            "expiry date": "2030-04-15"
+        },
+        "name": {
+            "suggested": "norwegian-passport-specimen"
+        },
+        "ask": {
+            "How tall is the holder, in centimetres?": 179
+        },
+        "describe": {
+            "alt": "A Norwegian passport specimen with a portrait, identity fields, and security features.",
+            "description": "The document is a Norwegian passport specimen with bilingual printed fields, a portrait, and visible security features.",
+            "tags": [
+                "passport",
+                "norway",
+                "document",
+                "portrait",
+                "security features",
+                "identity"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 2591,
+            "output_tokens": 1308
+        }
+    },
+    "base_name": "norwegian-passport-specimen-ildgmv.jpg"
+}

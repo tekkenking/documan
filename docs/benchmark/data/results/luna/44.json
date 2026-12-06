@@ -1,0 +1,43 @@
+{
+    "id": "44",
+    "model": "gpt-6-luna",
+    "seconds": 3.64,
+    "cost": 0.00030589999999999995,
+    "ai": {
+        "classify": {
+            "label": "menu or timetable"
+        },
+        "readable": {
+            "passed": false,
+            "problems": [
+                "too_dark"
+            ],
+            "reason": "Please retake this in brighter lighting so the menu text is easier to read."
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "describe": {
+            "alt": "A chalkboard menu listing food and prices outside a restaurant.",
+            "description": "A framed chalkboard displays a handwritten menu with dishes and prices in euros. It stands outside a restaurant beside plants and patio seating.",
+            "tags": [
+                "chalkboard menu",
+                "restaurant",
+                "food",
+                "prices",
+                "outdoor dining",
+                "patio",
+                "plants"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 2004,
+            "output_tokens": 211
+        }
+    },
+    "base_name": "SXLRby0C5zWl4B1I.jpg"
+}

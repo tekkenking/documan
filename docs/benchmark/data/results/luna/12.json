@@ -1,0 +1,61 @@
+{
+    "id": "12",
+    "model": "gpt-6-luna",
+    "seconds": 4.22,
+    "cost": 0.00039339999999999997,
+    "ai": {
+        "classify": {
+            "label": "animal"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The picture shows three dogs, not two.",
+            "checks": [
+                {
+                    "claim": "three dogs",
+                    "passed": true,
+                    "reason": "The picture clearly shows three dogs."
+                },
+                {
+                    "claim": "two dogs",
+                    "passed": false,
+                    "reason": "The picture shows three dogs, not two."
+                }
+            ]
+        },
+        "ask": {
+            "How many dogs are in the picture?": 3
+        },
+        "describe": {
+            "alt": "Three dogs sit side by side on a colorful pavement.",
+            "description": "A black-and-tan dog, a white dog, and a shaggy cream-colored dog sit facing the camera. A brightly colored wall fills the background.",
+            "tags": [
+                "dogs",
+                "pets",
+                "black dog",
+                "white dog",
+                "cream dog",
+                "sitting",
+                "colorful wall",
+                "pavement"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 2339,
+            "output_tokens": 319
+        }
+    },
+    "base_name": "FKUBhM8moUqrM4mx.jpg"
+}

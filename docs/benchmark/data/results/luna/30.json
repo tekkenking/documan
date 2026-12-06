@@ -1,0 +1,71 @@
+{
+    "id": "30",
+    "model": "gpt-6-luna",
+    "seconds": 10.34,
+    "cost": 0.0008852,
+    "ai": {
+        "classify": {
+            "label": "identity document"
+        },
+        "readable": {
+            "passed": false,
+            "problems": [
+                "blurry",
+                "too_small"
+            ],
+            "reason": "Please upload a sharper, higher-resolution image so all document text is legible."
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "This appears to be a driving licence, not a passport.",
+            "checks": [
+                {
+                    "claim": "a driver licence",
+                    "passed": true,
+                    "reason": "The document clearly appears to be a Greek driving licence."
+                },
+                {
+                    "claim": "a passport",
+                    "passed": false,
+                    "reason": "This appears to be a driving licence, not a passport."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Driving Licence": true,
+                "Nordmann": false
+            }
+        },
+        "expiry": {
+            "passed": false,
+            "expires": null
+        },
+        "describe": {
+            "alt": "An open Greek driving licence booklet showing its title and supplemental information pages.",
+            "description": "A pink booklet is open to pages of a Greek driving licence. The right page displays the Greek title and translations of “driving licence,” while the facing pages contain supplemental information fields.",
+            "tags": [
+                "driving licence",
+                "greek",
+                "booklet",
+                "identity document",
+                "pink",
+                "greek text",
+                "supplemental information"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 1387,
+            "output_tokens": 1493
+        }
+    },
+    "base_name": "DSRpYgjQ8znwZoDD.jpg"
+}

@@ -1,0 +1,44 @@
+{
+    "id": "42",
+    "model": "claude-haiku-5-5",
+    "seconds": 2.89,
+    "cost": 0.0004588,
+    "ai": {
+        "classify": {
+            "label": "receipt"
+        },
+        "readable": {
+            "passed": false,
+            "problems": [
+                "blurry",
+                "too_dark"
+            ],
+            "reason": "The receipt is too blurry and dim to read its text; please retake the photo in brighter light with the camera held steady and flat."
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "describe": {
+            "alt": "Blurry photo of a crumpled paper receipt on a dark surface, with printed text too unclear to read.",
+            "description": "A crumpled, folded paper receipt lies on a dark grey surface. The photo is out of focus and dim, so the store name, items and totals cannot be read.",
+            "tags": [
+                "receipt",
+                "paper",
+                "crumpled",
+                "dark background",
+                "blurry",
+                "shopping",
+                "document"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 3388,
+            "output_tokens": 240
+        }
+    },
+    "base_name": "HKxiHFjMCFEDiO3B.jpg"
+}

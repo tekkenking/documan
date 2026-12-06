@@ -1,0 +1,60 @@
+{
+    "id": "05",
+    "model": "claude-haiku-5-5",
+    "seconds": 3.56,
+    "cost": 0.0005109,
+    "ai": {
+        "classify": {
+            "label": "food or drink"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image shows an indoor fruit market, not a beach.",
+            "checks": [
+                {
+                    "claim": "fruit for sale",
+                    "passed": true,
+                    "reason": "The image shows a market stall with many piles of fresh fruit, with price and origin labels visible."
+                },
+                {
+                    "claim": "a beach",
+                    "passed": false,
+                    "reason": "The image shows an indoor fruit market, not a beach."
+                }
+            ]
+        },
+        "describe": {
+            "alt": "Colourful indoor market stall piled high with pumpkins, apples, mangoes, citrus, pineapples and exotic fruit, with a shopper",
+            "description": "A busy covered market stall displays heaps of fresh fruit and vegetables, including pumpkins, apples, mangoes, oranges, pineapples, dragon fruit and rambutan. A person in a black top and jeans bends over the produce while another vendor works in the background.",
+            "tags": [
+                "fruit",
+                "market",
+                "produce",
+                "pumpkin",
+                "mango",
+                "pineapple",
+                "citrus",
+                "stall",
+                "colourful",
+                "shopping"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 3354,
+            "output_tokens": 351
+        }
+    },
+    "base_name": "fwhFAkjnfLID0u7G.jpg"
+}

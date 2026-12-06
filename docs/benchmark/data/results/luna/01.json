@@ -1,0 +1,60 @@
+{
+    "id": "01",
+    "model": "gpt-6-luna",
+    "seconds": 5.39,
+    "cost": 0.0003788,
+    "ai": {
+        "classify": {
+            "label": "animal"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "I can’t see a cat in the image.",
+            "checks": [
+                {
+                    "claim": "a dog",
+                    "passed": true,
+                    "reason": "A dog is clearly visible."
+                },
+                {
+                    "claim": "a cat",
+                    "passed": false,
+                    "reason": "I can’t see a cat in the image."
+                }
+            ]
+        },
+        "ask": {
+            "How many dogs are in the picture?": 1
+        },
+        "describe": {
+            "alt": "A golden dog pants in tall grass outdoors.",
+            "description": "A golden-coated dog rests in tall grass, panting with its tongue out. Sunlight filters through the trees in the background.",
+            "tags": [
+                "dog",
+                "golden retriever",
+                "grass",
+                "outdoors",
+                "green",
+                "trees",
+                "panting"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 2243,
+            "output_tokens": 309
+        }
+    },
+    "base_name": "wKoS0RdX3aEf8vWy.jpg"
+}

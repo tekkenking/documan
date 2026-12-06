@@ -1,0 +1,68 @@
+{
+    "id": "37",
+    "model": "claude-haiku-5-5",
+    "seconds": 3.41,
+    "cost": 0.0005307,
+    "ai": {
+        "classify": {
+            "label": "ticket or business card"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image shows a card with a phone number and a name, not a driver licence.",
+            "checks": [
+                {
+                    "claim": "a driver licence",
+                    "passed": false,
+                    "reason": "The image shows a card with a phone number and a name, not a driver licence."
+                },
+                {
+                    "claim": "a business card",
+                    "passed": true,
+                    "reason": "The image clearly shows a business card with a phone number, business name and location."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Kentucky Fried Chicken": true,
+                "Harland Sanders": true,
+                "McDonald": false
+            }
+        },
+        "describe": {
+            "alt": "Vintage business card for Kentucky Fried Chicken with a black and white portrait of an older man in glasses and a bow tie.",
+            "description": "A black and white vintage card showing the Kentucky Fried Chicken logo with chicken illustrations, the phone number 1580, and the name Col. Harland Sanders of Corbin, Ky. A halftone portrait of an older man with glasses, a mustache and a dark bow tie sits on the right.",
+            "tags": [
+                "business card",
+                "vintage",
+                "black and white",
+                "portrait",
+                "bow tie",
+                "glasses",
+                "logo",
+                "restaurant",
+                "text",
+                "paper"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 3327,
+            "output_tokens": 396
+        }
+    },
+    "base_name": "AZk5886sgJBo7MS1.jpg"
+}

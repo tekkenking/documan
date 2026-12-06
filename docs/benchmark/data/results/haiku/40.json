@@ -1,0 +1,78 @@
+{
+    "id": "40",
+    "model": "claude-haiku-5-5",
+    "seconds": 7.65,
+    "cost": 0.0011594,
+    "ai": {
+        "classify": {
+            "label": "identity document"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "This image shows a passport, not a driver licence, so it cannot be verified as one.",
+            "checks": [
+                {
+                    "claim": "a passport",
+                    "passed": true,
+                    "reason": "The image clearly shows a Chinese passport with its cover details, photo page and machine-readable zone."
+                },
+                {
+                    "claim": "a driver licence",
+                    "passed": false,
+                    "reason": "This image shows a passport, not a driver licence, so it cannot be verified as one."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Zhengjian": true,
+                "Yangben": true,
+                "Wang": false
+            }
+        },
+        "expiry": {
+            "passed": false,
+            "expires": "2021-10-18"
+        },
+        "extract": {
+            "holder surname": "ZHENGJIAN",
+            "document number": "E90000082",
+            "expiry date": "2021-10-18"
+        },
+        "name": {
+            "suggested": "chinese-passport-specimen-sample"
+        },
+        "describe": {
+            "alt": "Specimen Chinese passport showing a photo page with a woman's portrait, the name field, dates and machine-readable zone.",
+            "description": "This is a sample People's Republic of China passport photo page. It shows a portrait photo on the left, a second ghosted portrait, personal detail fields, issue and expiry dates, and the machine-readable zone at the bottom. Large red SPECIMEN and SAMPLE marks are printed across it.",
+            "tags": [
+                "passport",
+                "identity document",
+                "specimen",
+                "china",
+                "travel document",
+                "photo page",
+                "machine readable zone",
+                "official document"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 3649,
+            "output_tokens": 1589
+        }
+    },
+    "base_name": "chinese-passport-specimen-sample-wqnlno.jpg"
+}

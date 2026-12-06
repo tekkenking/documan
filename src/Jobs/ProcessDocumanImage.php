@@ -46,6 +46,8 @@ class ProcessDocumanImage implements ShouldQueue
      * @param int      $width           Target width in pixels
      * @param int|null $height          Target height (null = preserve aspect ratio)
      * @param string   $visibility      File visibility: 'public' or 'private'
+     * @param array{0: float, 1: float}|null $crop Fill the box and cut around this point (fractions
+     *                                  of the width and height), instead of fitting inside it.
      */
     public function __construct(
         public readonly string $disk,
@@ -54,6 +56,7 @@ class ProcessDocumanImage implements ShouldQueue
         public readonly int $width,
         public readonly ?int $height = null,
         public readonly string $visibility = 'public',
+        public readonly ?array $crop = null,
     ) {}
 
     /**
@@ -63,6 +66,9 @@ class ProcessDocumanImage implements ShouldQueue
     {
         $resizer = new ImageResizer($this->disk);
         $resizer->setVisibility($this->visibility);
+        if ($this->crop !== null) {
+            $resizer->cropAround((float) $this->crop[0], (float) $this->crop[1]);
+        }
         $resizer->resizeFromStoredFile(
             $this->sourceFileName,
             $this->targetFileName,

@@ -1,0 +1,79 @@
+{
+    "id": "34",
+    "model": "gpt-6-luna",
+    "seconds": 8.74,
+    "cost": 0.0007936,
+    "ai": {
+        "classify": {
+            "label": "identity document"
+        },
+        "readable": {
+            "passed": false,
+            "problems": [
+                "glare",
+                "cut_off"
+            ],
+            "reason": "Please retake the image without glare and include the entire document."
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image does not show a driver licence.",
+            "checks": [
+                {
+                    "claim": "a passport",
+                    "passed": true,
+                    "reason": "The image clearly shows a passport."
+                },
+                {
+                    "claim": "a driver licence",
+                    "passed": false,
+                    "reason": "The image does not show a driver licence."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Maus": true,
+                "Ketty": true,
+                "Schmit": false
+            }
+        },
+        "expiry": {
+            "passed": true,
+            "expires": "2036-02-16"
+        },
+        "extract": {
+            "holder surname": "Maus",
+            "document number": null,
+            "expiry date": "2036-02-16"
+        },
+        "name": {
+            "suggested": "luxembourg-passport-page"
+        },
+        "describe": {
+            "alt": "Luxembourg passport page with printed personal details, a portrait, and a machine-readable strip.",
+            "description": "An open Luxembourg passport data page shows printed fields, a portrait, and a machine-readable zone. Glare obscures parts of the page, and the lower edge is cut off.",
+            "tags": [
+                "passport",
+                "luxembourg",
+                "identity document",
+                "portrait",
+                "machine-readable zone",
+                "travel"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 2206,
+            "output_tokens": 1146
+        }
+    },
+    "base_name": "luxembourg-passport-page-mdlm3k.jpg"
+}

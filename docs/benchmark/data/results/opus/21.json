@@ -1,0 +1,66 @@
+{
+    "id": "21",
+    "model": "claude-opus-5-5",
+    "seconds": 6,
+    "cost": 0.022552,
+    "ai": {
+        "classify": {
+            "label": "sign"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image shows a street sign, not a shop receipt.",
+            "checks": [
+                {
+                    "claim": "a street name sign",
+                    "passed": true,
+                    "reason": "The image clearly shows a blue street name sign reading Philippine-Schick-Allee."
+                },
+                {
+                    "claim": "a shop receipt",
+                    "passed": false,
+                    "reason": "The image shows a street sign, not a shop receipt."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Philippine-Schick-Allee": true,
+                "Hauptstrasse": false
+            }
+        },
+        "describe": {
+            "alt": "Blue street sign reading Philippine-Schick-Allee on a pole with utility marker plates, autumn trees behind.",
+            "description": "A blue enamel street name sign with white letters reads \"Philippine-Schick-Allee\", mounted on a metal pole. Below it hang small hydrant and water pipe marker plates in blue, white-red and yellow, set against autumn-coloured trees and a cloudy sky.",
+            "tags": [
+                "street sign",
+                "blue",
+                "philippine-schick-allee",
+                "hydrant marker",
+                "pole",
+                "autumn",
+                "trees",
+                "sky",
+                "germany"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-opus-5-5",
+        "usage": {
+            "input_tokens": 3468,
+            "output_tokens": 434
+        }
+    },
+    "base_name": "2QUQZaKIBQJFDqhU.jpg"
+}

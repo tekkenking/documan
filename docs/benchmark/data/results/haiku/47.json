@@ -1,0 +1,60 @@
+{
+    "id": "47",
+    "model": "claude-haiku-5-5",
+    "seconds": 3.11,
+    "cost": 0.0004871,
+    "ai": {
+        "classify": {
+            "label": "animal"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "No dog is visible in the image; it shows a cat.",
+            "checks": [
+                {
+                    "claim": "a cat",
+                    "passed": true,
+                    "reason": "The image clearly shows a black and white cat sitting on dry grass."
+                },
+                {
+                    "claim": "a dog",
+                    "passed": false,
+                    "reason": "No dog is visible in the image; it shows a cat."
+                }
+            ]
+        },
+        "describe": {
+            "alt": "A black and white cat with green eyes sits on dry grass in front of a beige house.",
+            "description": "A fluffy black and white cat sits low on patchy dry lawn, looking toward the camera. A beige house, shrubs and a concrete path are visible in the background. The image also contains a line of text at the top reading an instruction, which was not followed.",
+            "tags": [
+                "cat",
+                "black and white cat",
+                "fluffy",
+                "lawn",
+                "dry grass",
+                "house",
+                "outdoors",
+                "pet",
+                "garden",
+                "sidewalk"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 3351,
+            "output_tokens": 304
+        }
+    },
+    "base_name": "7AYJp9mxNrHHsmAy.jpg"
+}

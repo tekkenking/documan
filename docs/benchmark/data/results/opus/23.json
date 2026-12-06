@@ -1,0 +1,69 @@
+{
+    "id": "23",
+    "model": "claude-opus-5-5",
+    "seconds": 5.66,
+    "cost": 0.023228,
+    "ai": {
+        "classify": {
+            "label": "sign"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image shows a parking sign, not a menu.",
+            "checks": [
+                {
+                    "claim": "a parking sign",
+                    "passed": true,
+                    "reason": "The image clearly shows a no parking sign."
+                },
+                {
+                    "claim": "a menu",
+                    "passed": false,
+                    "reason": "The image shows a parking sign, not a menu."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "No Parking": true,
+                "Sunday": false
+            }
+        },
+        "ask": {
+            "Until what time on Saturdays is parking not allowed?": "11AM"
+        },
+        "describe": {
+            "alt": "White no parking sign with red hand-painted text on a pink brick wall, 6AM-3PM Mon-Fri and 6AM-11AM Sat.",
+            "description": "A white metal sign with red, hand-applied lettering is bolted to a pink concrete block wall. It reads NO PARKING 6AM - 3PM MON. - FRI. and 6AM - 11AM SAT., with a double-headed arrow between the schedules. Sunlight casts shadows of the raised letters.",
+            "tags": [
+                "no parking",
+                "sign",
+                "parking restriction",
+                "brick wall",
+                "pink",
+                "red",
+                "white",
+                "arrow",
+                "street sign"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-opus-5-5",
+        "usage": {
+            "input_tokens": 3722,
+            "output_tokens": 417
+        }
+    },
+    "base_name": "Y8mUagmkL31E1Hcb.jpg"
+}

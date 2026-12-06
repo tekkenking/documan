@@ -1,0 +1,60 @@
+{
+    "id": "24",
+    "model": "claude-haiku-5-5",
+    "seconds": 2.9,
+    "cost": 0.0004739,
+    "ai": {
+        "classify": {
+            "label": "sign"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image shows a bus timetable sign, not a restaurant menu.",
+            "checks": [
+                {
+                    "claim": "a sign on a pole",
+                    "passed": true,
+                    "reason": "The image clearly shows a timetable sign attached to a red pole."
+                },
+                {
+                    "claim": "a restaurant menu",
+                    "passed": false,
+                    "reason": "The image shows a bus timetable sign, not a restaurant menu."
+                }
+            ]
+        },
+        "describe": {
+            "alt": "Red bus stop pole with a white timetable sign showing departure times for routes 5 and 41 under a clear blue sky.",
+            "description": "A white metal bus stop timetable sign is mounted on a red pole. It lists departure times for route 5 toward Brest Western and route 41 toward Gazalapart, with Cyrillic text. Trees, a low building and a street lamp appear behind it.",
+            "tags": [
+                "bus stop",
+                "timetable",
+                "red pole",
+                "sign",
+                "blue sky",
+                "trees",
+                "street",
+                "public transport",
+                "summer",
+                "brest"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 3129,
+            "output_tokens": 322
+        }
+    },
+    "base_name": "SnWnY7E2mwAvoHxr.jpg"
+}

@@ -1,0 +1,42 @@
+{
+    "id": "41",
+    "model": "gpt-6-luna",
+    "seconds": 3.05,
+    "cost": 0.0002881,
+    "ai": {
+        "classify": {
+            "label": "animal"
+        },
+        "readable": {
+            "passed": false,
+            "problems": [
+                "blurry"
+            ],
+            "reason": "Please upload a sharper image so the subject is easier to make out."
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "describe": {
+            "alt": "A tan dog wearing dark sunglasses outdoors, with green foliage in the background.",
+            "description": "A close-up of a tan dog wearing dark sunglasses, with its tongue slightly visible. The image is noticeably out of focus, and greenery fills the background.",
+            "tags": [
+                "dog",
+                "sunglasses",
+                "tan",
+                "greenery",
+                "outdoors",
+                "close-up"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 1956,
+            "output_tokens": 185
+        }
+    },
+    "base_name": "oxMChiT7KZ5tdEO2.jpg"
+}

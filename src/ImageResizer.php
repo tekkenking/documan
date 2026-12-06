@@ -11,6 +11,9 @@ class ImageResizer
 {
     protected bool $useImagick;
 
+    /** @var array{0: float, 1: float}|null Where to centre a crop, as fractions of the width and height. */
+    protected ?array $crop = null;
+
     public function __construct(protected string $disk = 'public', protected string $visibility = 'public')
     {
         $this->useImagick = extension_loaded('imagick');
@@ -25,6 +28,17 @@ class ImageResizer
     public function setVisibility(string $visibility): self
     {
         $this->visibility = $visibility;
+        return $this;
+    }
+
+    /**
+     * Fill the whole box and cut off what doesn't fit, keeping the point
+     * ($x, $y), given as fractions of the width and height, in view.
+     * Without this, the image is shrunk to fit inside the box.
+     */
+    public function cropAround(float $x = 0.5, float $y = 0.5): self
+    {
+        $this->crop = [min(1.0, max(0.0, $x)), min(1.0, max(0.0, $y))];
         return $this;
     }
 
@@ -114,8 +128,7 @@ class ImageResizer
                 throw new \Exception('Invalid image dimensions');
             }
 
-            [$targetWidth, $targetHeight] = $this->fitWithin($imagick->getImageWidth(), $imagick->getImageHeight(), $width, $height);
-            $imagick->resizeImage($targetWidth, $targetHeight, \Imagick::FILTER_LANCZOS, 1);
+            $this->shrinkImagick($imagick, $width, $height);
 
             if ($watermarkPath && file_exists($watermarkPath)) {
                 $this->addWatermarkImagick($imagick, $watermarkPath);
@@ -189,7 +202,7 @@ class ImageResizer
         }
 
         $srcImage = $this->orientGdImage($this->loadGdImage($srcPath, $type), $srcPath, $type);
-        [$targetWidth, $targetHeight] = $this->fitWithin(imagesx($srcImage), imagesy($srcImage), $width, $height);
+        [$targetWidth, $targetHeight, $fromX, $fromY, $fromWidth, $fromHeight] = $this->gdPlan(imagesx($srcImage), imagesy($srcImage), $width, $height);
         $dstImage = imagecreatetruecolor($targetWidth, $targetHeight);
 
         try {
@@ -199,7 +212,7 @@ class ImageResizer
                 imagefill($dstImage, 0, 0, imagecolorallocatealpha($dstImage, 0, 0, 0, 127));
             }
 
-            imagecopyresampled($dstImage, $srcImage, 0, 0, 0, 0, $targetWidth, $targetHeight, imagesx($srcImage), imagesy($srcImage));
+            imagecopyresampled($dstImage, $srcImage, 0, 0, $fromX, $fromY, $targetWidth, $targetHeight, $fromWidth, $fromHeight);
 
             if ($watermarkPath && file_exists($watermarkPath)) {
                 $this->addWatermarkGd($dstImage, $watermarkPath);
@@ -212,6 +225,70 @@ class ImageResizer
             imagedestroy($srcImage);
             imagedestroy($dstImage);
         }
+    }
+
+    protected function shrinkImagick(\Imagick $imagick, int $width, ?int $height): void
+    {
+        $sourceWidth = $imagick->getImageWidth();
+        $sourceHeight = $imagick->getImageHeight();
+        if ($this->crop === null || $height === null) {
+            [$targetWidth, $targetHeight] = $this->fitWithin($sourceWidth, $sourceHeight, $width, $height);
+            $imagick->resizeImage($targetWidth, $targetHeight, \Imagick::FILTER_LANCZOS, 1);
+
+            return;
+        }
+
+        [$scaledWidth, $scaledHeight, $x, $y, $cropWidth, $cropHeight] = $this->cropWindow($sourceWidth, $sourceHeight, $width, $height);
+        $imagick->resizeImage($scaledWidth, $scaledHeight, \Imagick::FILTER_LANCZOS, 1);
+        $imagick->cropImage($cropWidth, $cropHeight, $x, $y);
+        $imagick->setImagePage(0, 0, 0, 0);
+    }
+
+    /**
+     * For GD: the output size, and the part of the source it is drawn from.
+     *
+     * @return array{0: int, 1: int, 2: int, 3: int, 4: int, 5: int}
+     */
+    protected function gdPlan(int $sourceWidth, int $sourceHeight, int $width, ?int $height): array
+    {
+        if ($this->crop === null || $height === null) {
+            [$targetWidth, $targetHeight] = $this->fitWithin($sourceWidth, $sourceHeight, $width, $height);
+
+            return [$targetWidth, $targetHeight, 0, 0, $sourceWidth, $sourceHeight];
+        }
+
+        [$scaledWidth, , $x, $y, $cropWidth, $cropHeight] = $this->cropWindow($sourceWidth, $sourceHeight, $width, $height);
+        $back = $sourceWidth / $scaledWidth;
+
+        return [
+            $cropWidth, $cropHeight,
+            (int) round($x * $back), (int) round($y * $back),
+            max(1, (int) round($cropWidth * $back)), max(1, (int) round($cropHeight * $back)),
+        ];
+    }
+
+    /**
+     * Scale the image down until it covers the box, never enlarging it,
+     * then cut a window of the box's shape centred on the crop point,
+     * moved back inside the picture where it would run off an edge.
+     *
+     * @return array{0: int, 1: int, 2: int, 3: int, 4: int, 5: int} Scaled width and height, then the window's x, y, width and height.
+     */
+    protected function cropWindow(int $sourceWidth, int $sourceHeight, int $width, int $height): array
+    {
+        $scale = min(1, max($width / $sourceWidth, $height / $sourceHeight));
+        $scaledWidth = max(1, (int) round($sourceWidth * $scale));
+        $scaledHeight = max(1, (int) round($sourceHeight * $scale));
+
+        $aspect = $width / $height;
+        $cropWidth = max(1, (int) floor(min($width, $scaledWidth, $scaledHeight * $aspect)));
+        $cropHeight = max(1, min($scaledHeight, (int) round($cropWidth / $aspect)));
+
+        [$focusX, $focusY] = $this->crop ?? [0.5, 0.5];
+        $x = (int) round(min(max($focusX * $scaledWidth - $cropWidth / 2, 0), $scaledWidth - $cropWidth));
+        $y = (int) round(min(max($focusY * $scaledHeight - $cropHeight / 2, 0), $scaledHeight - $cropHeight));
+
+        return [$scaledWidth, $scaledHeight, $x, $y, $cropWidth, $cropHeight];
     }
 
     /**
