@@ -239,6 +239,21 @@ class Documan implements \JsonSerializable, \Stringable
         return array_values(array_unique($candidates));
     }
 
+    /**
+     * Accept these extensions instead of the config's allowedFileExtensions,
+     * for this upload only: ->extensions('jpg', 'png', 'avif'). The file's
+     * content must still match. Types added with addExtension() are kept.
+     *
+     * @param string|array<int, string> ...$extensions
+     */
+    public function extensions(string|array ...$extensions): static
+    {
+        $others = array_key_exists('others', $this->allowedFileExtensions) ? ['others' => $this->allowedFileExtensions['others']] : [];
+        $this->allowedFileExtensions = FileTypes::grouped($extensions) + $others;
+
+        return $this;
+    }
+
     public function addExtension(array $extns): Documan
     {
         $this->allowedFileExtensions = array_merge($this->allowedFileExtensions, ['others' => $extns]);

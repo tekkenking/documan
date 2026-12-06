@@ -115,6 +115,9 @@ documan('destination')->thumbnail()->move('AbCdEfGhIj.jpg', 'source_disk');
 // Sizes of your own, or built-in ones by name
 documan('my_disk')->sizes(['large' => ['width' => 1200, 'height' => 900], 'medium'])->upload($request, 'photo');
 
+// Only these types for this upload, in place of allowedFileExtensions (content must still match)
+documan('my_disk')->extensions('jpg', 'png', 'avif')->upload($request, 'photo');
+
 // Types documan doesn't recognise: matched on the extension, which the uploader controls
 documan('my_disk')->addExtension(['zip', 'txt'])->upload($request, 'file');   // fileType 'others'
 
@@ -209,7 +212,10 @@ $request->validate([
     // The kind of file, judged by its content, not its name
     'avatar'  => ['required', Documan::fileType('image')],
     'report'  => ['required', Documan::fileType('pdf', 'document')],
-    'any'     => ['required', Documan::fileType()],              // any kind documan supports
+    'any'     => ['required', Documan::fileType()],              // any kind in your config
+
+    // Your own list instead of allowedFileExtensions, for this rule only
+    'photo'   => ['required', Documan::fileType('image')->extensions('jpg', 'png', 'avif')],
 
     // Not an image uploaded before (no AI)
     'receipt' => ['required', Documan::fileType('image'), Documan::notDuplicateOf($knownFingerprints)],
@@ -257,6 +263,7 @@ Documan::rule()            This file was not accepted: This is a passport, not a
 
 - `Documan::notDuplicateOf()` passes a file that isn't an image: pair it with `Documan::fileType('image')`.
 - All AI checks in one rule share one request. Don't chain the same checks onto `upload()` too, or you pay twice.
+- `fileType()` passes only types in your config's `allowedFileExtensions`, so it agrees with `upload()`. With `->extensions(...)` on the rule, give the upload the same list: `documan()->extensions('jpg', 'png', 'avif')->upload(...)`.
 - `new DocumanFile('image')` still works; it's the same rule as `Documan::fileType('image')`.
 
 ---
