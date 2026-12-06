@@ -236,6 +236,10 @@ it('deletes webp copies and the custom size along with the rest', function () {
 // ── Resizing ────────────────────────────────────────────────────────────
 
 it('keeps the shape of the picture', function (bool $imagick) {
+    if ($imagick && !extension_loaded('imagick')) {
+        $this->markTestSkipped('Imagick is not installed.');
+    }
+
     $source = auditImage(1600, 900);
     auditResizer($imagick)->resizeAndPreserveExif($source->getRealPath(), 'wide.jpg', 800, 800);
 
@@ -248,6 +252,10 @@ it('keeps the shape of the picture', function (bool $imagick) {
 ])->skip(fn () => !extension_loaded('gd'), 'ext-gd is not installed');
 
 it('never enlarges a small picture', function (bool $imagick) {
+    if ($imagick && !extension_loaded('imagick')) {
+        $this->markTestSkipped('Imagick is not installed.');
+    }
+
     $source = auditImage(300, 200);
     auditResizer($imagick)->resizeAndPreserveExif($source->getRealPath(), 'small.jpg', 800, 800);
 

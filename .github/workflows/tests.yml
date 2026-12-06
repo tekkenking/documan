@@ -25,7 +25,8 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: fileinfo, exif, zip, gd${{ matrix.engine != 'gd' && ', imagick' || '' }}
+          # setup-php enables Imagick by default; ':imagick' turns it off for the GD job.
+          extensions: fileinfo, exif, zip, gd${{ matrix.engine != 'gd' && ', imagick' || ', :imagick' }}
           coverage: none
       - run: >
           composer require --no-interaction --no-update
@@ -33,6 +34,9 @@ jobs:
           "orchestra/testbench:${{ matrix.testbench }}"
           "pestphp/pest:${{ matrix.pest }}" --dev
       - run: composer update --no-interaction --prefer-dist --no-progress
+      # Fail the GD job if Imagick is still loaded, so it really tests GD.
+      - if: matrix.engine == 'gd'
+        run: php -r 'if (extension_loaded("imagick")) { fwrite(STDERR, "Imagick is loaded on the GD job\n"); exit(1); }'
       - run: vendor/bin/pest
 
   phpstan:
