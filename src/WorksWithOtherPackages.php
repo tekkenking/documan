@@ -6,11 +6,11 @@ namespace Tekkenking\Documan;
 
 use Tekkenking\Documan\Ai\Analysis;
 use Tekkenking\Documan\Metadata\MetadataStripper;
-use Tekkenking\Documan\Rules\NotDuplicate;
 
 /**
  * documan's features for files it doesn't store, such as uploads kept with
- * Spatie Media Library: the AI, hidden photo data, and duplicate checks.
+ * Spatie Media Library: the AI, hidden photo data, and fingerprints. The
+ * duplicate rule is in ValidationRules.
  */
 trait WorksWithOtherPackages
 {
@@ -68,15 +68,5 @@ trait WorksWithOtherPackages
         } finally {
             $local->release();
         }
-    }
-
-    /**
-     * A validation rule that fails an image matching any of these fingerprints.
-     *
-     * @param iterable<int, string|null> $fingerprints
-     */
-    public static function notDuplicateOf(iterable $fingerprints): NotDuplicate
-    {
-        return new NotDuplicate($fingerprints);
     }
 }
