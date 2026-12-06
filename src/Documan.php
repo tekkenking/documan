@@ -87,6 +87,9 @@ class Documan implements \JsonSerializable, \Stringable
      */
     private array $asFormats = [];
 
+    /** The upload reference sent to the external show adapter, set by withAssetId(). */
+    private ?string $showAssetId = null;
+
     private bool $onlyFileName = false;
 
     private array $arrFilesToShow = [];

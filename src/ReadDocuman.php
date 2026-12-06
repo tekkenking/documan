@@ -64,7 +64,8 @@ trait ReadDocuman
         if ($this->config['externalAdapter']['enabled']) {
             $adapterClass = $this->config['externalAdapter']['adapter']['show'];
 
-            return (string) (new $adapterClass)->externalShow($fileName, $size);
+            //An adapter that doesn't take an asset id ignores the third argument.
+            return (string) (new $adapterClass)->externalShow($fileName, $size, $this->showAssetId);
         }
 
         $size = (string) $size;
@@ -249,6 +250,30 @@ trait ReadDocuman
         $copy->asFormats = array_values(array_unique($formats));
 
         return $copy;
+    }
+
+    /**
+     * The upload this file came from, for an external adapter such as
+     * TinyPeexi's: two uploads of the same file share a name, and this
+     * says which one is meant. The model cast sets it from its asset id
+     * column. Returns a copy of this object.
+     *
+     *     documan()->show($sha)->withAssetId($assetId)->medium();
+     */
+    public function withAssetId(?string $assetId): static
+    {
+        $copy = clone $this;
+        $copy->showAssetId = $assetId !== '' ? $assetId : null;
+
+        return $copy;
+    }
+
+    /**
+     * The upload reference set by withAssetId(), or null.
+     */
+    public function assetId(): ?string
+    {
+        return $this->showAssetId;
     }
 
     public function show(string $showFile, bool $onlyFileName = false): static
