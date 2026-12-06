@@ -267,15 +267,17 @@ class ImageResizer
     }
 
     /**
-     * Whether the image engine can write a copy in a format: 'webp' or 'avif'.
+     * Whether the image engine can write a format: 'jpg', 'png', 'webp' or 'avif'.
      */
     public static function engineWrites(string $format, ?bool $imagick = null): bool
     {
         if ($imagick ?? extension_loaded('imagick')) {
-            return \Imagick::queryFormats(strtoupper($format)) !== [];
+            return \Imagick::queryFormats($format === 'jpg' ? 'JPEG' : strtoupper($format)) !== [];
         }
 
         return match ($format) {
+            'jpg' => function_exists('imagejpeg'),
+            'png' => function_exists('imagepng'),
             'webp' => function_exists('imagewebp'),
             'avif' => function_exists('imageavif') && (imagetypes() & IMG_AVIF) !== 0,
             default => false,
@@ -283,44 +285,108 @@ class ImageResizer
     }
 
     /**
-     * A HEIC or HEIF photo as a JPEG at a temporary path, turned upright,
-     * which the caller deletes. Browsers can't show HEIC, so it is stored
-     * as JPEG. Its hidden data is kept, to be removed like any JPEG's.
+     * The image at $path in another format, at a temporary path the caller
+     * deletes: 'jpg', 'png', 'webp' or 'avif'. Turned upright; a GIF keeps
+     * its first frame, and JPEG turns transparent areas white. Its hidden
+     * data may be kept, to be removed like any other image's.
      */
-    public function heicToJpeg(string $path): string
+    public function convert(string $path, string $format): string
     {
-        if (!$this->useImagick || !self::engineReads('heic', true)) {
+        $this->assertPixelsWithin($path);
+        $this->assertCanRead($path);
+        if (!self::engineWrites($format, $this->useImagick)) {
+            $engine = $this->useImagick ? 'Imagick' : 'GD';
+            throw new DocumanException("{$engine} on this server cannot write ".strtoupper($format).' images, so the upload could not be stored as '.$format.'.');
+        }
+
+        $target = $this->createImageTempFile('converted.'.$format);
+        try {
+            $this->useImagick
+                ? $this->convertWithImagick($path, $format, $target)
+                : $this->convertWithGd($path, $format, $target);
+        } catch (\Throwable $e) {
+            @unlink($target);
+            throw $e;
+        }
+
+        return $target;
+    }
+
+    /**
+     * Refuse an image too large to decode safely, judged from its header
+     * alone. A HEIC, which getimagesize() can't read, is sized by Imagick.
+     */
+    protected function assertPixelsWithin(string $path): void
+    {
+        $info = @getimagesize($path);
+        if ($info === false && !($this->useImagick && self::engineReads('heic', true))) {
             throw self::cannotRead('heic', $this->useImagick);
         }
 
-        //Sized up from the header first, so a huge photo is refused before it is decoded.
-        $probe = new \Imagick();
-        $probe->pingImage($path.'[0]');
-        $pixels = $probe->getImageWidth() * $probe->getImageHeight();
-        $probe->destroy();
-        $maxPixels = (int) config('documan.maxImagePixels', 40000000);
-        if ($pixels <= 0 || ($maxPixels > 0 && $pixels > $maxPixels)) {
-            throw new DocumanException($pixels <= 0 ? 'Invalid image file or dimensions.' : 'Source image exceeds the configured maximum pixel count.');
+        if ($info === false) {
+            $probe = new \Imagick();
+            $probe->pingImage($path.'[0]');
+            $info = [$probe->getImageWidth(), $probe->getImageHeight()];
+            $probe->destroy();
         }
 
-        //[0] is the main picture; a HEIC can hold more.
+        $pixels = $info[0] * $info[1];
+        $maxPixels = (int) config('documan.maxImagePixels', 40000000);
+        if ($pixels <= 0) {
+            throw new DocumanException('Invalid image file or dimensions.');
+        }
+        if ($maxPixels > 0 && $pixels > $maxPixels) {
+            throw new DocumanException('Source image exceeds the configured maximum pixel count.');
+        }
+    }
+
+    private function convertWithImagick(string $path, string $format, string $target): void
+    {
+        //[0] is the main picture: the first frame of a GIF, the main image of a HEIC.
         $image = new \Imagick($path.'[0]');
-        $jpeg = $this->createImageTempFile('photo.jpg');
 
         try {
             $image->autoOrient();
-            $image->setImageFormat('jpeg');
-            $image->setImageCompressionQuality((int) config('documan.imageQuality', 90));
-            $image->writeImage($jpeg);
-        } catch (\Throwable $e) {
-            @unlink($jpeg);
-            throw $e;
+            if ($format === 'jpg' && $image->getImageAlphaChannel()) {
+                $image->setImageBackgroundColor('white');
+                $flat = $image->mergeImageLayers(\Imagick::LAYERMETHOD_FLATTEN);
+                $image->clear();
+                $image = $flat;
+            }
+            $quality = self::copyQuality($format, (int) config('documan.imageQuality', 90));
+            $image->setImageFormat($format === 'jpg' ? 'jpeg' : $format);
+            //AVIF reads the quality from the wand, not the image; set both.
+            $image->setImageCompressionQuality($quality);
+            $image->setCompressionQuality($quality);
+            $image->writeImage($target);
         } finally {
             $image->clear();
             $image->destroy();
         }
+    }
 
-        return $jpeg;
+    private function convertWithGd(string $path, string $format, string $target): void
+    {
+        [, , $type] = (array) getimagesize($path);
+        $image = $this->orientGdImage($this->loadGdImage($path, (int) $type), $path, (int) $type);
+
+        if ($format === 'jpg') {
+            $flat = imagecreatetruecolor(imagesx($image), imagesy($image));
+            imagefill($flat, 0, 0, (int) imagecolorallocate($flat, 255, 255, 255));
+            imagecopy($flat, $image, 0, 0, 0, 0, imagesx($image), imagesy($image));
+            imagedestroy($image);
+            $image = $flat;
+        } else {
+            imagealphablending($image, false);
+            imagesavealpha($image, true);
+        }
+
+        $types = ['jpg' => IMAGETYPE_JPEG, 'png' => IMAGETYPE_PNG, 'webp' => IMAGETYPE_WEBP, 'avif' => IMAGETYPE_AVIF];
+        try {
+            $this->writeGdImageToPath($image, $types[$format], $target, (int) config('documan.imageQuality', 90));
+        } finally {
+            imagedestroy($image);
+        }
     }
 
     private static function cannotRead(string $format, bool $imagick): DocumanException

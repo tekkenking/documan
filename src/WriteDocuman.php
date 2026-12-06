@@ -79,7 +79,11 @@ trait WriteDocuman
 
         $externalUploadResponse = $this->useExternalUploader($file);
         if ($externalUploadResponse) {
-            return $externalUploadResponse;
+            //In object mode an adapter's result is typed too; keys documan
+            //doesn't know are kept in ->meta.
+            return is_array($externalUploadResponse) && ($this->config['defaultReturn'] ?? 'array') === 'object'
+                ? $this->asUploadResults($externalUploadResponse, array_is_list($externalUploadResponse))
+                : $externalUploadResponse;
         }
 
         $responseArr = $this->processUpload($file);
@@ -265,6 +269,8 @@ trait WriteDocuman
         }
 
         $this->writtenFiles = [];
+        //Checked before anything is stored.
+        $this->storeFormat();
 
         try {
             return is_array($file)
@@ -277,6 +283,28 @@ trait WriteDocuman
 
             throw $e;
         }
+    }
+
+    /**
+     * The format as() asked to store images in, or null to keep each
+     * image's own. Documents are always stored as they are.
+     */
+    private function storeFormat(): ?string
+    {
+        if ($this->asFormats === []) {
+            return null;
+        }
+
+        if (count($this->asFormats) > 1) {
+            throw new DocumanException('To upload, as() takes one format, such as as(\'webp\').');
+        }
+
+        $format = $this->asFormats[0];
+        if (!in_array($format, ['jpg', 'png', 'webp', 'avif'], true)) {
+            throw new DocumanException("documan can store images as jpg, png, webp or avif, not '{$format}'.");
+        }
+
+        return $format;
     }
 
     /**
@@ -520,13 +548,15 @@ trait WriteDocuman
         [$cleanPath, $isCleanTemp] = [$localSourcePath, false];
 
         try {
-            //Browsers can't show HEIC, so an iPhone photo is stored as JPEG.
-            if (in_array($extension, ['heic', 'heif'], true)) {
-                $jpeg = (new ImageResizer((string) $this->getDisk()))->heicToJpeg($localSourcePath);
+            //as() picks the format to store in. Browsers can't show HEIC,
+            //so an iPhone photo is stored as JPEG unless as() says otherwise.
+            $target = $this->storeFormat() ?? (in_array($extension, ['heic', 'heif'], true) ? 'jpg' : null);
+            if ($target !== null && $target !== FileTypes::format($extension)) {
+                $converted = (new ImageResizer((string) $this->getDisk()))->convert($localSourcePath, $target);
                 if ($isTempSourcePath) {
                     @unlink($localSourcePath);
                 }
-                [$localSourcePath, $isTempSourcePath, $extension] = [$jpeg, true, 'jpg'];
+                [$localSourcePath, $isTempSourcePath, $extension] = [$converted, true, $target];
                 [$cleanPath, $isCleanTemp] = [$localSourcePath, false];
             }
 

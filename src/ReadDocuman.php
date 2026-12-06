@@ -111,35 +111,44 @@ trait ReadDocuman
 
             //The original carries no prefix and has no copies, so its name
             //is known without asking.
-            return $this->wantsCopy($fileName) && !$this->copyFallback() ? throw $this->noCopy($candidates[0]) : $fileName;
+            return $this->wantsCopy($fileName) && !$this->copyFallback() ? throw self::noCopy($candidates[0]) : $fileName;
         }
 
         return $this->firstStored($disk, $candidates, $fileName);
     }
 
     /**
-     * The names to try, best first: the copy asked for with as(), the
-     * size, then the original.
+     * The names to try, best first: each format as() asked for, in order
+     * (the size itself for the file's own format), then the size, then the
+     * original.
      *
      * @return list<string>
      */
     private function showCandidates(string $fileNameBySize, string $fileName): array
     {
-        $names = [$fileNameBySize, $fileName];
-        if ($this->wantsCopy($fileName)) {
-            $copy = ImageResizer::copyName($fileNameBySize, (string) $this->showAs);
-            $names = $this->copyFallback() ? [$copy, ...$names] : [$copy];
+        if ($this->asFormats === []) {
+            return array_values(array_unique([$fileNameBySize, $fileName]));
+        }
+
+        $own = FileTypes::format(pathinfo($fileName, PATHINFO_EXTENSION));
+        $names = array_map(
+            fn (string $format) => $format === $own ? $fileNameBySize : ImageResizer::copyName($fileNameBySize, $format),
+            $this->asFormats
+        );
+        if (!$this->wantsCopy($fileName) || $this->copyFallback()) {
+            array_push($names, $fileNameBySize, $fileName);
         }
 
         return array_values(array_unique($names));
     }
 
     /**
-     * Whether as() asked for a format other than the file's own.
+     * Whether as() asked only for formats other than the file's own.
      */
     private function wantsCopy(string $fileName): bool
     {
-        return $this->showAs !== null && strtolower(pathinfo($fileName, PATHINFO_EXTENSION)) !== $this->showAs;
+        return $this->asFormats !== []
+            && !in_array(FileTypes::format(pathinfo($fileName, PATHINFO_EXTENSION)), $this->asFormats, true);
     }
 
     private function copyFallback(): bool
@@ -147,9 +156,9 @@ trait ReadDocuman
         return (bool) ($this->config['copyFallback'] ?? true);
     }
 
-    private function noCopy(string $copyName): DocumanException
+    private static function noCopy(string $copyName): DocumanException
     {
-        $setting = ImageResizer::COPY_SETTINGS[$this->showAs] ?? null;
+        $setting = ImageResizer::COPY_SETTINGS[strtolower(pathinfo($copyName, PATHINFO_EXTENSION))] ?? null;
         $how = $setting !== null
             ? "Turn {$setting} on before uploading."
             : 'documan makes copies only in '.implode(' and ', array_keys(ImageResizer::COPY_SETTINGS)).'.';
@@ -172,7 +181,7 @@ trait ReadDocuman
         }
 
         if ($this->wantsCopy($fileName) && !$this->copyFallback()) {
-            throw $this->noCopy($candidates[0]);
+            throw self::noCopy($candidates[0]);
         }
 
         return $fileName;
@@ -206,25 +215,38 @@ trait ReadDocuman
     }
 
     /**
-     * Show a size's copy in another format, such as the .avif made when
-     * outputAvif was on at upload. A private file gets a link signed for
-     * the copy. When there is no copy in that format, copyFallback in the
-     * config decides: the size itself (the default), or an exception.
+     * Showing a file: show a size's copy in another format, such as the
+     * .avif made when outputAvif was on at upload. Given a list, the first
+     * that exists. A private file gets a link signed for the copy. With no
+     * such copy, copyFallback in the config decides: the size itself (the
+     * default), or an exception.
      *
      *     $documan->show('abc.jpg')->as('avif')->medium()->first();
-     *     $user->avatar->as('webp')->medium;
+     *     $user->avatar->as(['avif', 'webp'])->medium;
+     *
+     * Uploading: store the original and every size in this format, one of
+     * jpg, png, webp or avif: documan()->as('webp')->medium()->upload(...).
      *
      * Returns a copy of this object, so the one it was called on is unchanged.
+     *
+     * @param string|list<string> $format
      */
-    public function as(string $format): static
+    public function as(string|array $format): static
     {
-        $format = strtolower(ltrim($format, '.'));
-        if (preg_match('/^[a-z0-9]{1,10}$/', $format) !== 1) {
-            throw new DocumanException("as() takes a format such as 'avif' or 'webp', not '{$format}'.");
+        $formats = [];
+        foreach ((array) $format as $one) {
+            $one = FileTypes::format((string) $one);
+            if (preg_match('/^[a-z0-9]{1,10}$/', $one) !== 1) {
+                throw new DocumanException("as() takes a format such as 'avif' or 'webp', not '{$one}'.");
+            }
+            $formats[] = $one;
+        }
+        if ($formats === []) {
+            throw new DocumanException("as() needs a format, such as 'avif' or 'webp'.");
         }
 
         $copy = clone $this;
-        $copy->showAs = $format;
+        $copy->asFormats = array_values(array_unique($formats));
 
         return $copy;
     }

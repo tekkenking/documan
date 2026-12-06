@@ -111,20 +111,36 @@ Or as a typed object, with `'defaultReturn' => 'object'` in `config/documan.php`
 ```php
 $result = documan('my_disk')->medium()->upload($request, 'avatar');
 
-$result->baseName;                     // 'AbCdEfGhIj.jpg'
-$result->link('medium');               // the medium size's URL; link() is the original's
-$result->copyLink('medium', 'avif');   // its AVIF copy's URL, or null
-$result->variations;                   // ['original' => ..., 'medium' => ...]
+$result->baseName;                          // 'AbCdEfGhIj.jpg'
+$result->link('medium');                    // the medium size's URL; link() is the original's
+$result->link('medium', 'avif');            // its AVIF version, or the medium size if none was made
+$result->link('medium', ['avif', 'webp']);  // the first of these that was made
+$result->variations;                        // ['original' => ..., 'medium' => ...]
 $result->fingerprint;
 $result->ai?->describe->alt;
-$result['base_name'];                  // still reads like the array
+$result->meta;                              // any other keys, such as an external adapter's
+$result['base_name'];                       // still reads like the array
+
+// Every stored version: the original, each size, and their WebP / AVIF copies
+foreach ($result->copies() as $copy) {
+    $copy->size;  $copy->format;  $copy->name;  $copy->link;   // 'medium', 'avif', 'medium_AbCd.avif', 'https://…'
+}
+$result->copies()->hasFormat('avif');                      // any AVIF version
+$result->copies()->hasFormats(['avif', 'png']);            // all of these formats
+$result->copies()->hasSize('medium');
+$result->copies()->hasSizes(['medium', 'large', 'w800']);  // all of these sizes
+$result->copies()->size('medium')->hasFormat('avif');      // medium's AVIF
+$result->copies()->format('webp')->count();
 ```
 
-Several files give a list of them. `move()` returns them too.
+Several files give a list of them. `move()` returns them too. With `copyFallback` off, `link()` throws instead of falling back.
 
 More ways to upload:
 
 ```php
+// Store the original and every size in one format: jpg, png, webp or avif
+documan('my_disk')->as('webp')->medium()->upload($request, 'photo');
+
 // A file object instead of a request (tests, jobs)
 documan('my_disk')->medium()->upload_without_request($uploadedFile);
 
@@ -148,6 +164,7 @@ documan('my_disk')->returnWithLinks(true)->returnWithPaths(true)->upload($reques
 Good to know:
 
 - **The extension follows the contents.** A PNG sent as `photo.jpg` is stored as `.png`.
+- **`as()` re-encodes the original** to store it in another format. PNG makes photos much bigger; JPEG turns see-through areas white; a GIF keeps its first frame; AVIF is slow to make. The GPS position is still removed, and documents are stored as they are.
 - **iPhone photos (HEIC) are stored as JPEG,** turned upright, since browsers can't show HEIC. This needs Imagick with HEIC support; without it, `Documan::fileType('image')` asks the user for a JPEG instead.
 - **A failed upload leaves nothing behind.** Anything already stored by that call is removed.
 - **Limits, on by default** (`0` turns one off): 20 MiB per file, 40 MiB per upload, 20 files, 20 sizes, 40 million pixels.
@@ -341,7 +358,7 @@ $user->toArray()['avatar'];      // 'AbCdEfGhIj.jpg', as stored; toJson() too
 
 A copy is missing when `outputAvif` was off at upload, or for a format documan makes no copies in, such as `as('png')`.
 
-Right after an upload, the copies are in the result: `$result['copy_links']['medium']['avif']`, or `$result->copyLink('medium', 'avif')` with `'defaultReturn' => 'object'`. `as()` works with `localPath()` too: `$doc->as('avif')->localPath('medium')`.
+Right after an upload, the copies are in the result: `$result['copy_links']['medium']['avif']`, or `$result->link('medium', 'avif')` with `'defaultReturn' => 'object'`. `as(['avif', 'webp'])` shows the first that exists. `as()` works with `localPath()` too: `$doc->as('avif')->localPath('medium')`.
 
 1200-pixel photos on Imagick:
 
@@ -872,6 +889,7 @@ documan()->show($user->avatar)->custom(300);  // externalShow($id, 300)
 ```
 
 - Handed over: `upload()`, `upload_without_request()`, `show()` and the cast. Not: `delete()` and `move()`.
+- With `'defaultReturn' => 'object'`, the adapter's result becomes an `UploadResult` too, and keys documan doesn't know stay in `$result->meta`. In array mode it is returned exactly as the adapter gave it.
 - Size and file-count limits still apply; the file type is the adapter's to check. `$sizes` isn't passed.
 - The bundled adapters need [tekkenking/tinypeexi](https://packagist.org/packages/tekkenking/tinypeexi).
 

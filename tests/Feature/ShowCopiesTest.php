@@ -118,3 +118,21 @@ it('gives the copy\'s local path with as()', function () {
         ->and(basename($documan->localPath('medium')))->toBe('medium_a.jpg')
         ->and(basename($documan->as('avif')->localPath('thumbnail')))->toBe('a.jpg');
 });
+
+it('takes a list of formats, and shows the first that exists', function () {
+    $documan = (new Documan('testing'))->show('a.jpg');
+
+    expect(shownName($documan->as(['avif', 'webp'])->medium()))->toBe('medium_a.avif')
+        ->and(shownName($documan->as(['png', 'webp'])->medium()))->toBe('medium_a.webp')
+        ->and(shownName($documan->as(['png', 'gif'])->small()))->toBe('small_a.jpg')
+        ->and(shownName($documan->as(['png', 'jpg'])->medium()))->toBe('medium_a.jpg');
+
+    config()->set('documan.copyFallback', false);
+
+    expect(fn () => (string) (new Documan('testing'))->show('a.jpg')->as(['png', 'avif'])->small())
+        ->toThrow(DocumanException::class, 'small_a.png is not stored.');
+});
+
+it('needs at least one format', function () {
+    (new Documan('testing'))->show('a.jpg')->as([]);
+})->throws(DocumanException::class, "as() needs a format, such as 'avif' or 'webp'.");

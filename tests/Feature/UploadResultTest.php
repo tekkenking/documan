@@ -44,9 +44,8 @@ it('gives an image upload as typed properties', function () {
         ->and($result->link('medium'))->toEndWith("medium_{$name}.jpg")
         ->and($result->link())->toEndWith($result->baseName)
         ->and($result->link('huge'))->toBeNull()
-        ->and($result->copies)->toBe(['medium' => ['webp' => "medium_{$name}.webp"]])
-        ->and($result->copyLink('medium', 'WEBP'))->toEndWith("medium_{$name}.webp")
-        ->and($result->copyLink('medium', 'avif'))->toBeNull()
+        ->and($result->link('medium', 'WEBP'))->toEndWith("medium_{$name}.webp")
+        ->and($result->link('medium', 'avif'))->toEndWith("medium_{$name}.jpg")
         ->and($result->fingerprint)->toMatch('/^[0-9a-f]{16}$/')
         ->and($result->ai)->toBeNull()
         ->and($result->paths)->toBe([]);
@@ -121,4 +120,97 @@ it('leaves the array mode as it was', function () {
     config()->set('documan.defaultReturn', 'array');
 
     expect((new Documan('testing'))->upload_without_request(resultPhoto()))->toBeArray();
+});
+
+it('gives a size in a format with link(), falling back to the size', function () {
+    config()->set('documan.outputWebp', true);
+
+    $result = (new Documan('testing'))->medium()->upload_without_request(resultPhoto());
+    $name = pathinfo($result->baseName, PATHINFO_FILENAME);
+
+    expect($result->link('medium', 'webp'))->toEndWith("medium_{$name}.webp")
+        ->and($result->link('medium', 'jpg'))->toEndWith("medium_{$name}.jpg")
+        ->and($result->link('medium', ['avif', 'webp']))->toEndWith("medium_{$name}.webp")
+        ->and($result->link('medium', ['png', 'avif']))->toEndWith("medium_{$name}.jpg")
+        ->and($result->link('original', 'webp'))->toEndWith($result->baseName)
+        ->and($result->link('huge', 'webp'))->toBeNull();
+
+    config()->set('documan.copyFallback', false);
+
+    expect($result->link('medium', ['avif', 'webp']))->toEndWith('.webp')
+        ->and(fn () => $result->link('medium', 'png'))
+        ->toThrow(\Tekkenking\Documan\DocumanException::class, 'The medium size has no png version.');
+});
+
+it('lists every stored version in copies()', function () {
+    config()->set('documan.outputWebp', true);
+
+    $result = (new Documan('testing'))->medium()->thumbnail()->upload_without_request(resultPhoto());
+    $copies = $result->copies();
+    $seen = [];
+    foreach ($copies as $copy) {
+        $seen[] = "{$copy->size}/{$copy->format}";
+        expect($copy->name)->toBeString()->and($copy->link)->toEndWith($copy->name);
+    }
+
+    expect($seen)->toBe(['original/jpg', 'medium/jpg', 'medium/webp', 'thumbnail/jpg', 'thumbnail/webp'])
+        ->and($copies)->toHaveCount(5)
+        ->and($copies->hasFormat('jpeg'))->toBeTrue()
+        ->and($copies->hasFormats(['jpg', 'webp']))->toBeTrue()
+        ->and($copies->hasFormats(['webp', 'png']))->toBeFalse()
+        ->and($copies->hasSize('medium'))->toBeTrue()
+        ->and($copies->hasSizes(['medium', 'thumbnail']))->toBeTrue()
+        ->and($copies->hasSizes(['medium', 'large']))->toBeFalse()
+        ->and($copies->size('original')->hasFormat('webp'))->toBeFalse()
+        ->and($copies->format('webp')->count())->toBe(2)
+        ->and($copies->size('small')->isEmpty())->toBeTrue()
+        ->and($copies->size('medium')->format('webp')->first()?->name)->toBe($result->get('copies.medium.webp'));
+});
+
+it('gives a document one version', function () {
+    $pdf = UploadedFile::fake()->createWithContent('report.pdf', "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF");
+    $copies = (new Documan('testing'))->upload_without_request($pdf)->copies();
+
+    expect($copies)->toHaveCount(1)
+        ->and($copies->first()?->format)->toBe('pdf')
+        ->and($copies->first()?->size)->toBe('original');
+});
+
+it('keeps keys documan does not know in meta', function () {
+    $result = new UploadResult(['base_name' => 'abc123', 'sha' => 'abc123', 'cdn' => ['host' => 'img.example.com']]);
+
+    expect($result->baseName)->toBe('abc123')
+        ->and($result->meta)->toBe(['sha' => 'abc123', 'cdn' => ['host' => 'img.example.com']])
+        ->and($result['sha'])->toBe('abc123')
+        ->and((new Documan('testing'))->upload_without_request(resultPhoto())->meta)->toBe([]);
+});
+
+it('types an external adapter\'s result too, keeping its extra keys in meta', function () {
+    $adapter = new class implements \Tekkenking\Documan\Interface\ExternalUpload {
+        public function externalUpload(UploadedFile|array $file, array $sizes = []): array|bool
+        {
+            return is_array($file)
+                ? array_map(fn () => ['base_name' => 'sha-many', 'bytes' => 10], $file)
+                : ['base_name' => 'sha-one', 'bytes' => 10, 'variants' => ['w800']];
+        }
+
+        public function forDocuman(array $assets): string|array
+        {
+            return $assets;
+        }
+    };
+    app()->instance($adapter::class, $adapter);
+    config()->set('documan.externalAdapter', ['enabled' => true, 'adapter' => ['upload' => $adapter::class, 'show' => $adapter::class]]);
+
+    $one = (new Documan('testing'))->upload_without_request(resultPhoto());
+    $many = (new Documan('testing'))->upload_without_request([resultPhoto('a.jpg'), resultPhoto('b.jpg')]);
+
+    expect($one)->toBeInstanceOf(UploadResult::class)
+        ->and($one->baseName)->toBe('sha-one')
+        ->and($one->meta)->toBe(['bytes' => 10, 'variants' => ['w800']])
+        ->and($many[1]->meta)->toBe(['bytes' => 10]);
+
+    config()->set('documan.defaultReturn', 'array');
+
+    expect((new Documan('testing'))->upload_without_request(resultPhoto()))->toBe(['base_name' => 'sha-one', 'bytes' => 10, 'variants' => ['w800']]);
 });

@@ -13,9 +13,10 @@ use Tekkenking\Documan\Ai\Results\AiResult;
  * typed, read-only properties that still read like the array the other
  * modes return, so $result->baseName and $result['base_name'] are the same.
  *
- *     $result->baseName;                   // 'AbCdEfGhIj.jpg': store this
- *     $result->link('medium');             // the medium size's URL
- *     $result->copyLink('medium', 'avif'); // its AVIF copy's URL
+ *     $result->baseName;                    // 'AbCdEfGhIj.jpg': store this
+ *     $result->link('medium');              // the medium size's URL
+ *     $result->link('medium', 'avif');      // its AVIF copy's, or the size's when none was made
+ *     $result->copies()->hasFormat('avif'); // every stored version: sizes and copies
  *     $result->ai?->describe->alt;
  *
  * @implements \ArrayAccess<string, mixed>
@@ -38,17 +39,23 @@ final class UploadResult implements \ArrayAccess, Arrayable, \JsonSerializable
     /** @var array<string, string|null> Each size's local path, when paths are returned. */
     public readonly array $paths;
 
-    /** @var array<string, array<string, string>> Each size's WebP and AVIF copies: ['medium' => ['avif' => 'medium_x.avif']]. */
-    public readonly array $copies;
+    /** @var array<string, array<string, string>> Each size's WebP and AVIF copies, by size and format. */
+    private readonly array $copyNames;
 
     /** @var array<string, array<string, string|null>> The copies' URLs, when links are returned. */
-    public readonly array $copyLinks;
+    private readonly array $copyLinks;
 
     /** What the image looks like, to spot a duplicate. Null for a document. */
     public readonly ?string $fingerprint;
 
     /** What the AI answered, or null when nothing was asked. */
     public readonly ?AiResult $ai;
+
+    /** @var array<string, mixed> Every other key in the result, such as what an external adapter adds. */
+    public readonly array $meta;
+
+    /** The keys documan itself puts in a result. */
+    private const KNOWN = ['fileType', 'base_name', 'variations', 'links', 'paths', 'link', 'path', 'copies', 'copy_links', 'fingerprint', 'ai'];
 
     /**
      * @param array<string, mixed> $data One file's result, as the array modes give it.
@@ -61,19 +68,68 @@ final class UploadResult implements \ArrayAccess, Arrayable, \JsonSerializable
         //A document has one link and one path, not one per size.
         $this->links = self::listOf($data, 'links') ?: (array_key_exists('link', $data) ? ['original' => $data['link']] : []);
         $this->paths = self::listOf($data, 'paths') ?: (array_key_exists('path', $data) ? ['original' => $data['path']] : []);
-        $this->copies = self::listOf($data, 'copies');
+        $this->copyNames = self::listOf($data, 'copies');
         $this->copyLinks = self::listOf($data, 'copy_links');
         $this->fingerprint = is_string($data['fingerprint'] ?? null) ? $data['fingerprint'] : null;
         $this->ai = ($data['ai'] ?? null) instanceof AiResult ? $data['ai'] : null;
+        $this->meta = array_diff_key($data, array_flip(self::KNOWN));
     }
 
     /**
      * A size's URL: link('medium'), or the original's with no size. Null
      * when links aren't returned or the size wasn't made.
+     *
+     * With a format, that version of the size: link('medium', 'avif'), or
+     * the first made of a list, link('medium', ['avif', 'webp']). When none
+     * was made, copyFallback in the config decides: the size's own URL
+     * (the default), or a DocumanException.
+     *
+     * @param string|list<string>|null $format
      */
-    public function link(string $size = 'original'): ?string
+    public function link(string $size = 'original', string|array|null $format = null): ?string
     {
-        return $this->links[$size] ?? null;
+        if ($format === null || !isset($this->links[$size])) {
+            return $this->links[$size] ?? null;
+        }
+
+        $versions = $this->copies()->size($size);
+        foreach ((array) $format as $one) {
+            $version = $versions->format((string) $one)->first();
+            if ($version !== null) {
+                return $version->link;
+            }
+        }
+
+        if (!(bool) config('documan.copyFallback', true)) {
+            throw new DocumanException("The {$size} size has no ".implode(' or ', (array) $format).' version. Copies are made only in webp and avif, when outputWebp or outputAvif is on at upload. With copyFallback on, the size is shown instead.');
+        }
+
+        return $this->links[$size];
+    }
+
+    /**
+     * Every version of the image that was stored: the original, each size
+     * in the stored format, and each size's WebP and AVIF copies.
+     *
+     *     foreach ($result->copies() as $copy) {
+     *         $copy->size; $copy->format; $copy->name; $copy->link;
+     *     }
+     */
+    public function copies(): Copies
+    {
+        //A document has no sizes: only the file itself.
+        $sizes = $this->variations ?: ($this->baseName !== '' ? ['original' => $this->baseName] : []);
+
+        $copies = [];
+        foreach ($sizes as $size => $name) {
+            $size = (string) $size;
+            $copies[] = new Copy($size, FileTypes::format(pathinfo($name, PATHINFO_EXTENSION)), $name, $this->links[$size] ?? null);
+            foreach ($this->copyNames[$size] ?? [] as $format => $copyName) {
+                $copies[] = new Copy($size, (string) $format, $copyName, $this->copyLinks[$size][$format] ?? null);
+            }
+        }
+
+        return new Copies($copies);
     }
 
     /**
@@ -82,15 +138,6 @@ final class UploadResult implements \ArrayAccess, Arrayable, \JsonSerializable
     public function path(string $size = 'original'): ?string
     {
         return $this->paths[$size] ?? null;
-    }
-
-    /**
-     * The URL of a size's copy: copyLink('medium', 'avif'). Null when that
-     * copy wasn't made, or links aren't returned.
-     */
-    public function copyLink(string $size, string $format): ?string
-    {
-        return $this->copyLinks[$size][strtolower($format)] ?? null;
     }
 
     /**

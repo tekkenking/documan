@@ -81,8 +81,11 @@ class Documan implements \JsonSerializable, \Stringable
 
     private ?string $showFile = null;
 
-    /** The copy to show instead of each size: 'webp' or 'avif', set by as(). */
-    private ?string $showAs = null;
+    /**
+     * @var list<string> Set by as(). Showing: the formats to show instead of each
+     * size, in order. Uploading: the one format to store the image in.
+     */
+    private array $asFormats = [];
 
     private bool $onlyFileName = false;
 
