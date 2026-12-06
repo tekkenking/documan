@@ -1,0 +1,66 @@
+{
+    "id": "27",
+    "model": "gpt-6-luna",
+    "seconds": 8.51,
+    "cost": 0.0006894,
+    "ai": {
+        "classify": {
+            "label": "street scene"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "Sorry, a bus is not visible.",
+            "checks": [
+                {
+                    "claim": "a shop front",
+                    "passed": true,
+                    "reason": "The shop front is clearly visible."
+                },
+                {
+                    "claim": "a bus",
+                    "passed": false,
+                    "reason": "Sorry, a bus is not visible."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Euphoria": true,
+                "Chocolate": true,
+                "Starbucks": false
+            }
+        },
+        "describe": {
+            "alt": "A chocolate shop storefront with orange-framed windows, a glass entrance, and Euphoria Chocolate Company signs.",
+            "description": "The storefront of Euphoria Chocolate Company has orange-framed windows and a matching entrance. Signs in the windows advertise the space for lease.",
+            "tags": [
+                "shopfront",
+                "chocolate shop",
+                "storefront",
+                "orange doors",
+                "windows",
+                "business sign",
+                "for lease",
+                "sidewalk"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 2289,
+            "output_tokens": 921
+        }
+    },
+    "base_name": "QveYpJBYwVijzVZj.jpg"
+}

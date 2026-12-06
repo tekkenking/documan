@@ -1,0 +1,63 @@
+{
+    "id": "08",
+    "model": "claude-haiku-5-5",
+    "seconds": 3.1,
+    "cost": 0.000513,
+    "ai": {
+        "classify": {
+            "label": "animal"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "No dog is visible in the image.",
+            "checks": [
+                {
+                    "claim": "a bird",
+                    "passed": true,
+                    "reason": "The image clearly shows a small songbird perched on a branch."
+                },
+                {
+                    "claim": "a dog",
+                    "passed": false,
+                    "reason": "No dog is visible in the image."
+                }
+            ]
+        },
+        "ask": {
+            "What kind of bird is this?": "A European robin, identified by its orange breast and face."
+        },
+        "describe": {
+            "alt": "A European robin with an orange breast perched on a bare branch against a soft blue background.",
+            "description": "A small European robin with a bright orange face and breast sits on a thin bare branch. Its grey-brown back and pale belly are visible, and the blurred blue background makes the bird stand out.",
+            "tags": [
+                "bird",
+                "robin",
+                "songbird",
+                "branch",
+                "orange",
+                "blue sky",
+                "nature",
+                "wildlife",
+                "perched",
+                "outdoors"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 3590,
+            "output_tokens": 308
+        }
+    },
+    "base_name": "cy5gV4QOFRUTPqi1.jpg"
+}

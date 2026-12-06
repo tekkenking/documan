@@ -1,0 +1,72 @@
+{
+    "id": "36",
+    "model": "gpt-6-luna",
+    "seconds": 8.58,
+    "cost": 0.0007665,
+    "ai": {
+        "classify": {
+            "label": "ticket or business card"
+        },
+        "readable": {
+            "passed": false,
+            "problems": [
+                "covered"
+            ],
+            "reason": "Please upload an unobstructed copy so all printed details are legible."
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "This does not appear to be a driver licence.",
+            "checks": [
+                {
+                    "claim": "a driver licence",
+                    "passed": false,
+                    "reason": "This does not appear to be a driver licence."
+                },
+                {
+                    "claim": "a boarding pass",
+                    "passed": true,
+                    "reason": "The image clearly shows a boarding pass."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "China Eastern": true,
+                "MU219": true,
+                "Lufthansa": false
+            }
+        },
+        "ask": {
+            "What gate number is printed?": "22"
+        },
+        "describe": {
+            "alt": "A China Eastern business-class boarding pass for flight MU219 to Frankfurt, showing gate 22 and seat 17A.",
+            "description": "A worn China Eastern and Shanghai Airlines business-class boarding pass for flight MU219 to Frankfurt. It shows gate 22, boarding time 2320, and seat 17A; some details are obscured.",
+            "tags": [
+                "boarding pass",
+                "china eastern",
+                "shanghai airlines",
+                "airline",
+                "frankfurt",
+                "gate 22",
+                "flight mu219",
+                "business class",
+                "travel"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 1995,
+            "output_tokens": 1134
+        }
+    },
+    "base_name": "JgwSMRFuhYIW1D4B.jpg"
+}

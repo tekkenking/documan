@@ -1,0 +1,63 @@
+{
+    "id": "01",
+    "model": "claude-haiku-5-5",
+    "seconds": 4.58,
+    "cost": 0.0005189000000000001,
+    "ai": {
+        "classify": {
+            "label": "animal"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "No cat is visible in the image; it shows a dog.",
+            "checks": [
+                {
+                    "claim": "a dog",
+                    "passed": true,
+                    "reason": "The image clearly shows a golden dog resting in tall grass."
+                },
+                {
+                    "claim": "a cat",
+                    "passed": false,
+                    "reason": "No cat is visible in the image; it shows a dog."
+                }
+            ]
+        },
+        "ask": {
+            "How many dogs are in the picture?": 1
+        },
+        "describe": {
+            "alt": "Golden retriever resting in tall green grass, head raised, mouth open and tongue out, looking up toward the sky.",
+            "description": "A golden retriever lies in long grass in front of dark green foliage. Its head is raised and turned to the side, with its mouth open and pink tongue showing, suggesting a relaxed, happy moment outdoors.",
+            "tags": [
+                "dog",
+                "golden retriever",
+                "grass",
+                "outdoors",
+                "pet",
+                "summer",
+                "nature",
+                "resting",
+                "green",
+                "fur"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 3594,
+            "output_tokens": 319
+        }
+    },
+    "base_name": "aYbVcLQuoQnU9Gln.jpg"
+}

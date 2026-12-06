@@ -1,0 +1,79 @@
+{
+    "id": "31",
+    "model": "claude-haiku-5-5",
+    "seconds": 6.25,
+    "cost": 0.0007607,
+    "ai": {
+        "classify": {
+            "label": "identity document"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The document is an identity card, not a driver licence, so this check does not match the image.",
+            "checks": [
+                {
+                    "claim": "an identity card",
+                    "passed": true,
+                    "reason": "The image clearly shows a Kingdom of the Netherlands identity card, marked as a specimen."
+                },
+                {
+                    "claim": "a driver licence",
+                    "passed": false,
+                    "reason": "The document is an identity card, not a driver licence, so this check does not match the image."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "De Bruijn": true,
+                "Willeke": true,
+                "Jansen": false
+            }
+        },
+        "expiry": {
+            "passed": false,
+            "expires": "2024-03-09"
+        },
+        "extract": {
+            "holder surname": "De Bruijn",
+            "document number": "SPECI2014",
+            "expiry date": "2024-03-09"
+        },
+        "name": {
+            "suggested": "specimen-dutch-identity-card"
+        },
+        "describe": {
+            "alt": "Specimen Dutch identity card showing a short-haired woman's portrait, name, dates and a signature, marked SPECIMEN.",
+            "description": "A specimen Kingdom of the Netherlands identity card in Dutch, English and French. It shows a portrait photo, a small second portrait, the holder's personal fields, issue and expiry dates, and a handwritten signature.",
+            "tags": [
+                "identity card",
+                "netherlands",
+                "specimen",
+                "document",
+                "portrait",
+                "signature",
+                "id card",
+                "blue",
+                "white"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 3977,
+            "output_tokens": 726
+        }
+    },
+    "base_name": "specimen-dutch-identity-card-0bsmfn.jpg"
+}

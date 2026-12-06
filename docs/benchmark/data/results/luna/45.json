@@ -1,0 +1,42 @@
+{
+    "id": "45",
+    "model": "gpt-6-luna",
+    "seconds": 3.6,
+    "cost": 0.0003241,
+    "ai": {
+        "classify": {
+            "label": "sign"
+        },
+        "readable": {
+            "passed": false,
+            "problems": [
+                "too_dark"
+            ],
+            "reason": "Please brighten the image so the sign and surrounding details are easier to see."
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "describe": {
+            "alt": "A dark street scene with a sign reading “Philippine-Schick-Allee” mounted among trees.",
+            "description": "A street-name sign reading “Philippine-Schick-Allee” is attached to a pole above smaller signs. Trees and a building are faintly visible in the very dark surroundings.",
+            "tags": [
+                "street sign",
+                "philippine-schick-allee",
+                "trees",
+                "building",
+                "night",
+                "blue sky"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 1956,
+            "output_tokens": 257
+        }
+    },
+    "base_name": "edwDBlm2tfKsuDpF.jpg"
+}

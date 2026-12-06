@@ -1,0 +1,60 @@
+{
+    "id": "14",
+    "model": "claude-haiku-5-5",
+    "seconds": 3.73,
+    "cost": 0.0005384000000000001,
+    "ai": {
+        "classify": {
+            "label": "vehicle"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "No bus is visible in the image; the vehicle shown is a red streetcar.",
+            "checks": [
+                {
+                    "claim": "a tram or trolley",
+                    "passed": true,
+                    "reason": "The image clearly shows a red tram labelled Hollywood on an electric overhead line, which is a trolley."
+                },
+                {
+                    "claim": "a bus",
+                    "passed": false,
+                    "reason": "No bus is visible in the image; the vehicle shown is a red streetcar."
+                }
+            ]
+        },
+        "describe": {
+            "alt": "Red vintage Pacific Electric streetcar labelled Hollywood on an overhead wire line, beside a Spanish-style station with palm",
+            "description": "A red and yellow vintage streetcar marked Hollywood and Pacific Electric stands on a brick track beside a Red Car Trolley stop. Two uniformed conductors stand nearby, and palm trees and terracotta-roofed buildings sit in the background under a clear blue sky.",
+            "tags": [
+                "streetcar",
+                "trolley",
+                "red car",
+                "hollywood",
+                "tram",
+                "overhead wire",
+                "palm trees",
+                "brick street",
+                "vintage",
+                "blue sky"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 3539,
+            "output_tokens": 369
+        }
+    },
+    "base_name": "prFlH0Wa9cdQRf3P.jpg"
+}

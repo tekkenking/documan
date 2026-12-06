@@ -1,0 +1,72 @@
+{
+    "id": "30",
+    "model": "claude-haiku-5-5",
+    "seconds": 6.08,
+    "cost": 0.0006929000000000001,
+    "ai": {
+        "classify": {
+            "label": "identity document"
+        },
+        "readable": {
+            "passed": false,
+            "problems": [
+                "blurry",
+                "too_small"
+            ],
+            "reason": "Please upload a sharper, larger image so all the text on the licence can be read."
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image shows a driving licence, not a passport.",
+            "checks": [
+                {
+                    "claim": "a driver licence",
+                    "passed": true,
+                    "reason": "The image shows a Greek driving licence (ΑΔΕΙΑ ΟΔΗΓΗΣΗΣ) with the EU-style layout."
+                },
+                {
+                    "claim": "a passport",
+                    "passed": false,
+                    "reason": "The image shows a driving licence, not a passport."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Driving Licence": true,
+                "Nordmann": false
+            }
+        },
+        "expiry": {
+            "passed": false,
+            "expires": null
+        },
+        "describe": {
+            "alt": "Specimen Greek driving licence showing the GR emblem, EU stars and the title ΑΔΕΙΑ ΟΔΗΓΗΣΗΣ across its pages.",
+            "description": "A pink-toned Greek driving licence specimen with two inside pages and a front cover. The cover shows the Hellenic Republic ministry heading, a circle of EU stars around GR, and translations of the title in several languages. The inside pages hold blank fields for additional details and change of address.",
+            "tags": [
+                "driving licence",
+                "identification",
+                "greece",
+                "document",
+                "eu stars",
+                "pink",
+                "form",
+                "official"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 2664,
+            "output_tokens": 853
+        }
+    },
+    "base_name": "WJQ553xYM0IOVszQ.jpg"
+}

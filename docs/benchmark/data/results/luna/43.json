@@ -1,0 +1,42 @@
+{
+    "id": "43",
+    "model": "gpt-6-luna",
+    "seconds": 3.56,
+    "cost": 0.0003306,
+    "ai": {
+        "classify": {
+            "label": "identity document"
+        },
+        "readable": {
+            "passed": false,
+            "problems": [
+                "blurry"
+            ],
+            "reason": "Please upload a sharper image so all text on the document is legible."
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "describe": {
+            "alt": "A blurred identity card with a portrait, printed details, and security markings.",
+            "description": "A pale pink identity card fills most of the frame. It has a large portrait on the left, lines of printed information, and small security markings, but the text is too blurred to read.",
+            "tags": [
+                "identity card",
+                "document",
+                "portrait",
+                "printed text",
+                "security markings",
+                "pink"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 1956,
+            "output_tokens": 270
+        }
+    },
+    "base_name": "9pnOYECMZkcvUT0L.jpg"
+}

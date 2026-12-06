@@ -1,0 +1,57 @@
+{
+    "id": "07",
+    "model": "gpt-6-luna",
+    "seconds": 3.73,
+    "cost": 0.0004171,
+    "ai": {
+        "classify": {
+            "label": "food or drink"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image does not show a pizza.",
+            "checks": [
+                {
+                    "claim": "a bowl of fruit",
+                    "passed": true,
+                    "reason": "The bowl clearly contains several pieces of fruit."
+                },
+                {
+                    "claim": "a pizza",
+                    "passed": false,
+                    "reason": "The image does not show a pizza."
+                }
+            ]
+        },
+        "describe": {
+            "alt": "A bowl filled with oranges, limes, lemons, and an apple on a wooden table.",
+            "description": "A white bowl holds assorted citrus fruits and an apple. The bowl sits on a dark wooden table.",
+            "tags": [
+                "fruit",
+                "bowl",
+                "orange",
+                "lime",
+                "lemon",
+                "apple",
+                "wooden table"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 3136,
+            "output_tokens": 207
+        }
+    },
+    "base_name": "KDDKGwLnm1NwWslf.jpg"
+}

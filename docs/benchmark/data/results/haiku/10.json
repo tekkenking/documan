@@ -1,0 +1,60 @@
+{
+    "id": "10",
+    "model": "claude-haiku-5-5",
+    "seconds": 2.9,
+    "cost": 0.0004884,
+    "ai": {
+        "classify": {
+            "label": "object"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "No bicycle is visible in the image.",
+            "checks": [
+                {
+                    "claim": "a laptop",
+                    "passed": true,
+                    "reason": "An open silver laptop is clearly visible on the desk."
+                },
+                {
+                    "claim": "a bicycle",
+                    "passed": false,
+                    "reason": "No bicycle is visible in the image."
+                }
+            ]
+        },
+        "describe": {
+            "alt": "Open silver laptop and an Apple desktop monitor on a light wooden desk beside a small potted plant and a white desk lamp.",
+            "description": "A tidy home workspace with a silver laptop with a dark screen sitting on a light wooden desk. An Apple all-in-one monitor stands at the right, and a small green potted plant and a white desk lamp are near a window with beige curtains.",
+            "tags": [
+                "laptop",
+                "desk",
+                "workspace",
+                "monitor",
+                "plant",
+                "lamp",
+                "wooden desk",
+                "home office",
+                "curtains",
+                "window"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 3354,
+            "output_tokens": 306
+        }
+    },
+    "base_name": "lcE0DiKtmqItzuzy.jpg"
+}

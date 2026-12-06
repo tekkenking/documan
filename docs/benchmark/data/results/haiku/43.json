@@ -1,0 +1,44 @@
+{
+    "id": "43",
+    "model": "claude-haiku-5-5",
+    "seconds": 2.84,
+    "cost": 0.000422,
+    "ai": {
+        "classify": {
+            "label": "identity document"
+        },
+        "readable": {
+            "passed": false,
+            "problems": [
+                "blurry",
+                "too_small"
+            ],
+            "reason": "The image is very blurry, so the card's text and details cannot be read. Please upload a sharper, higher-resolution photo with the card fully in focus."
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "describe": {
+            "alt": "Blurred pink identity card with a faint portrait photo on the left and unreadable printed text fields on the right.",
+            "description": "A pink card resembling an identity document is shown heavily blurred. A grey silhouette of a portrait sits on the left, a circular emblem appears at the top left, and rows of text fields run across the centre, none of them legible.",
+            "tags": [
+                "identity card",
+                "pink",
+                "blurred",
+                "document",
+                "portrait",
+                "text fields",
+                "card"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 2900,
+            "output_tokens": 264
+        }
+    },
+    "base_name": "deBxKMFqV2k2anlA.jpg"
+}

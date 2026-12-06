@@ -1,0 +1,66 @@
+{
+    "id": "23",
+    "model": "gpt-6-luna",
+    "seconds": 5.46,
+    "cost": 0.0004725,
+    "ai": {
+        "classify": {
+            "label": "sign"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "This image shows a parking sign, not a menu.",
+            "checks": [
+                {
+                    "claim": "a parking sign",
+                    "passed": true,
+                    "reason": "The sign clearly shows parking restrictions."
+                },
+                {
+                    "claim": "a menu",
+                    "passed": false,
+                    "reason": "This image shows a parking sign, not a menu."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "No Parking": true,
+                "Sunday": false
+            }
+        },
+        "ask": {
+            "Until what time on Saturdays is parking not allowed?": "11AM"
+        },
+        "describe": {
+            "alt": "A parking sign says no parking on Saturdays from 6AM to 11AM.",
+            "description": "A weathered sign mounted on a pink brick wall lists parking restrictions. It prohibits parking from 6AM to 11AM on Saturdays and from 6AM to 3PM Monday through Friday.",
+            "tags": [
+                "parking sign",
+                "no parking",
+                "street sign",
+                "brick wall",
+                "pink wall",
+                "parking restrictions"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 2290,
+            "output_tokens": 487
+        }
+    },
+    "base_name": "vHwxVuMQGGoehtrH.jpg"
+}

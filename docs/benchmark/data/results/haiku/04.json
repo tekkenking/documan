@@ -1,0 +1,60 @@
+{
+    "id": "04",
+    "model": "claude-haiku-5-5",
+    "seconds": 4.38,
+    "cost": 0.0005124000000000001,
+    "ai": {
+        "classify": {
+            "label": "food or drink"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image shows a pizza, not a receipt.",
+            "checks": [
+                {
+                    "claim": "food",
+                    "passed": true,
+                    "reason": "The image clearly shows slices of pizza with tomato, cheese and basil on a plate."
+                },
+                {
+                    "claim": "a receipt",
+                    "passed": false,
+                    "reason": "The image shows a pizza, not a receipt."
+                }
+            ]
+        },
+        "describe": {
+            "alt": "Two slices of tomato and cheese pizza topped with fresh basil leaves on a white plate, on a wooden table.",
+            "description": "Two slices of pizza with a golden, blistered crust, melted cheese, chunks of tomato and herbs sit on a white plate. Fresh green basil leaves are scattered across the top, and the plate rests on a woven wooden mat.",
+            "tags": [
+                "pizza",
+                "basil",
+                "tomato",
+                "cheese",
+                "plate",
+                "food",
+                "wooden table",
+                "slice",
+                "italian food",
+                "herbs"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 3534,
+            "output_tokens": 318
+        }
+    },
+    "base_name": "hzyAYssah7au41My.jpg"
+}

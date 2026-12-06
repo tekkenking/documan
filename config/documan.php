@@ -96,7 +96,7 @@ return [
             'claude' => [
                 'driver' => 'anthropic',             // composer require anthropic-ai/sdk
                 'api_key' => env('ANTHROPIC_API_KEY'),
-                'model' => env('DOCUMAN_CLAUDE_MODEL', 'claude-opus-5-5'),
+                'model' => env('DOCUMAN_CLAUDE_MODEL', 'claude-haiku-5-5'),
                 'effort' => 'low',                   // low, medium or high
                 'timeout' => 30,
             ],

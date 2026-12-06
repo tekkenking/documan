@@ -1,0 +1,62 @@
+{
+    "id": "03",
+    "model": "claude-haiku-5-5",
+    "seconds": 4.18,
+    "cost": 0.0006385,
+    "ai": {
+        "classify": {
+            "label": "vehicle"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "No car is visible in the image.",
+            "checks": [
+                {
+                    "claim": "a bicycle",
+                    "passed": true,
+                    "reason": "A black bicycle is clearly visible, locked to a red-brown pillar with its rear wheel and red reflector shown."
+                },
+                {
+                    "claim": "a car",
+                    "passed": false,
+                    "reason": "No car is visible in the image."
+                }
+            ]
+        },
+        "ask": {
+            "How many bicycles are in the picture?": null
+        },
+        "describe": {
+            "alt": "Black bicycle locked with a chain to a rusty red-brown cast iron pillar on a brick paved street in bright sunlight.",
+            "description": "A black bicycle with a red rear reflector is locked by a chain to a cast iron pillar marked Bietter. Its long shadow falls across the patterned brick pavement, and a kickstand is visible near the base.",
+            "tags": [
+                "bicycle",
+                "pillar",
+                "brick pavement",
+                "shadow",
+                "sunlight",
+                "street",
+                "chain lock",
+                "cast iron",
+                "bike stand"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 4665,
+            "output_tokens": 344
+        }
+    },
+    "base_name": "uQCo1WkMqxIJUoOP.jpg"
+}

@@ -1,0 +1,65 @@
+{
+    "id": "17",
+    "model": "gpt-6-luna",
+    "seconds": 9.34,
+    "cost": 0.0008927000000000001,
+    "ai": {
+        "classify": {
+            "label": "receipt"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "This is a receipt, not a bank statement.",
+            "checks": [
+                {
+                    "claim": "a receipt",
+                    "passed": true,
+                    "reason": "The image clearly shows a supermarket receipt."
+                },
+                {
+                    "claim": "a bank statement",
+                    "passed": false,
+                    "reason": "This is a receipt, not a bank statement."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Bon Bini": true,
+                "Walmart": false
+            }
+        },
+        "describe": {
+            "alt": "A Bon Bini Supermarket receipt lists baby wipes, a total of 7.24, and the transaction date.",
+            "description": "A long receipt from Bon Bini Supermarket rests on a dark background. It lists two packages of Panolini baby wipes and shows a total of 7.24, paid in cash.",
+            "tags": [
+                "receipt",
+                "supermarket",
+                "bon bini",
+                "baby wipes",
+                "shopping",
+                "cash",
+                "invoice",
+                "black background"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 2637,
+            "output_tokens": 1258
+        }
+    },
+    "base_name": "ZBK30zGIWfFKTgvM.jpg"
+}

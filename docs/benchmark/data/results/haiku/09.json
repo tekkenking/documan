@@ -1,0 +1,63 @@
+{
+    "id": "09",
+    "model": "claude-haiku-5-5",
+    "seconds": 4.22,
+    "cost": 0.0005466000000000001,
+    "ai": {
+        "classify": {
+            "label": "food or drink"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image shows coffee, not beer, so this statement cannot be confirmed.",
+            "checks": [
+                {
+                    "claim": "a cup of coffee",
+                    "passed": true,
+                    "reason": "The image clearly shows a white cup filled with black coffee topped with foam bubbles."
+                },
+                {
+                    "claim": "a glass of beer",
+                    "passed": false,
+                    "reason": "The image shows coffee, not beer, so this statement cannot be confirmed."
+                }
+            ]
+        },
+        "ask": {
+            "Is the cup standing on a saucer?": true
+        },
+        "describe": {
+            "alt": "White cup of black coffee with foamy bubbles on a white saucer, resting on a marble table.",
+            "description": "A white ceramic cup filled with black coffee, its surface covered in small foam bubbles, sits on a matching white saucer. The cup and saucer are placed on a glossy grey and white marble surface with reflections of light.",
+            "tags": [
+                "coffee",
+                "cup",
+                "saucer",
+                "white ceramic",
+                "espresso",
+                "foam",
+                "marble",
+                "drink",
+                "table",
+                "black coffee"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 3791,
+            "output_tokens": 335
+        }
+    },
+    "base_name": "noTvXErNWnPqOs6g.jpg"
+}

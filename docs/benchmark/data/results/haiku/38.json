@@ -1,0 +1,66 @@
+{
+    "id": "38",
+    "model": "claude-haiku-5-5",
+    "seconds": 3.76,
+    "cost": 0.0005504,
+    "ai": {
+        "classify": {
+            "label": "identity document"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "This is a US passport card, not a driver licence.",
+            "checks": [
+                {
+                    "claim": "a driver licence",
+                    "passed": false,
+                    "reason": "This is a US passport card, not a driver licence."
+                },
+                {
+                    "claim": "a card issued by the US Department of State",
+                    "passed": true,
+                    "reason": "The card shows the United States Department of State seal and name, so it appears to be issued by the State Department."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Department of State": true,
+                "C03005988": true,
+                "Texas": false
+            }
+        },
+        "describe": {
+            "alt": "US Passport Card showing the State Department seal, card number C03005988, and a machine-readable zone at the bottom.",
+            "description": "The back of a United States Passport Card with a teal and blue security pattern, the Department of State seal, and a barcode. The lower white panel shows the machine-readable zone with a traveler name line.",
+            "tags": [
+                "passport card",
+                "united states",
+                "department of state",
+                "identification",
+                "travel document",
+                "seal",
+                "barcode",
+                "security pattern"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 2959,
+            "output_tokens": 509
+        }
+    },
+    "base_name": "7hbqX4PL0aJSoXea.jpg"
+}

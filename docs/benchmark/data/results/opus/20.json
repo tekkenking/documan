@@ -1,0 +1,67 @@
+{
+    "id": "20",
+    "model": "claude-opus-5-5",
+    "seconds": 7.19,
+    "cost": 0.0264,
+    "ai": {
+        "classify": {
+            "label": "street scene"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image shows a shop on a city street, not an empty field.",
+            "checks": [
+                {
+                    "claim": "a shop front",
+                    "passed": true,
+                    "reason": "The image clearly shows a shop front with neon signs and open doors."
+                },
+                {
+                    "claim": "an empty field",
+                    "passed": false,
+                    "reason": "The image shows a shop on a city street, not an empty field."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Jazz Gumbo": true,
+                "Pizza Hut": false
+            }
+        },
+        "describe": {
+            "alt": "New Orleans souvenir shop front with colourful neon signs for jazz, gumbo, voodoo and gifts, people walking past",
+            "description": "A brick-fronted souvenir shop with glowing neon signs reading Cajun, CD's & Tapes, Jazz Gumbo and Cookin' New Orleans Style, with a stuffed alligator and T-shirts visible inside. Two people in jackets walk along the brick sidewalk past newspaper boxes and a white fire hydrant, while a yellow sign advertises dresses 50% off.",
+            "tags": [
+                "shop front",
+                "neon signs",
+                "new orleans",
+                "souvenirs",
+                "alligator",
+                "brick",
+                "sidewalk",
+                "fire hydrant",
+                "t-shirts",
+                "street"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-opus-5-5",
+        "usage": {
+            "input_tokens": 3465,
+            "output_tokens": 627
+        }
+    },
+    "base_name": "YDXWHE12ZODcW1Ey.jpg"
+}

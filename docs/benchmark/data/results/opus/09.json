@@ -1,0 +1,63 @@
+{
+    "id": "09",
+    "model": "claude-opus-5-5",
+    "seconds": 4.57,
+    "cost": 0.021584,
+    "ai": {
+        "classify": {
+            "label": "food or drink"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image shows a cup of coffee, not a glass of beer.",
+            "checks": [
+                {
+                    "claim": "a cup of coffee",
+                    "passed": true,
+                    "reason": "The image clearly shows a white cup filled with black coffee."
+                },
+                {
+                    "claim": "a glass of beer",
+                    "passed": false,
+                    "reason": "The image shows a cup of coffee, not a glass of beer."
+                }
+            ]
+        },
+        "ask": {
+            "Is the cup standing on a saucer?": true
+        },
+        "describe": {
+            "alt": "White cup of black coffee with bubbles on the surface, sitting on a white saucer on a marble table.",
+            "description": "A white ceramic cup filled with black coffee, its surface covered in small bubbles, rests on a matching white saucer. The cup sits on a glossy white-and-grey marble tabletop that reflects overhead lights.",
+            "tags": [
+                "coffee",
+                "black coffee",
+                "cup",
+                "saucer",
+                "white",
+                "marble",
+                "table",
+                "bubbles",
+                "drink",
+                "cafe"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-opus-5-5",
+        "usage": {
+            "input_tokens": 3791,
+            "output_tokens": 321
+        }
+    },
+    "base_name": "DD8EuNVBlG86P4Yp.jpg"
+}

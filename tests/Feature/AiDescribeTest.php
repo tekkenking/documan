@@ -43,7 +43,7 @@ it('describes every image upload while AI is on', function () {
 
     expect($result['ai']['describe'])->toBe(['alt' => 'A dog catching a frisbee', 'description' => 'A dog on a beach.', 'tags' => ['dog', 'beach']])
         ->and($result['ai']['connection'])->toBe('claude')
-        ->and($result['ai']['model'])->toBe('claude-opus-5-5');
+        ->and($result['ai']['model'])->toBe('claude-haiku-5-5');
     $ai->assertSentCount(1);
 });
 

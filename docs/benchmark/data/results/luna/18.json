@@ -1,0 +1,71 @@
+{
+    "id": "18",
+    "model": "gpt-6-luna",
+    "seconds": 6.86,
+    "cost": 0.0006142999999999999,
+    "ai": {
+        "classify": {
+            "label": "menu or timetable"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image shows a menu board, not a receipt.",
+            "checks": [
+                {
+                    "claim": "a restaurant menu",
+                    "passed": true,
+                    "reason": "The image clearly shows a restaurant menu."
+                },
+                {
+                    "claim": "a receipt",
+                    "passed": false,
+                    "reason": "The image shows a menu board, not a receipt."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Boom burger": true,
+                "Goulash": true,
+                "Pizza Margherita": false
+            }
+        },
+        "ask": {
+            "How much does the goulash soup cost?": "6,6€"
+        },
+        "describe": {
+            "alt": "A restaurant menu board lists dishes and prices, including goulash soup for 6,6€.",
+            "description": "A handwritten chalkboard menu stands outside a restaurant beneath a canopy. It lists burgers, salad, goulash soup, salmon, steak, beef tenderloin, and layered pancake with their prices.",
+            "tags": [
+                "restaurant",
+                "menu",
+                "chalkboard",
+                "goulash soup",
+                "burger",
+                "salad",
+                "salmon",
+                "steak",
+                "pancake",
+                "outdoor dining"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 2338,
+            "output_tokens": 761
+        }
+    },
+    "base_name": "PqCyr3R4IA3FNrhR.jpg"
+}

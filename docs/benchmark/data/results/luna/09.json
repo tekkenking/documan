@@ -1,0 +1,59 @@
+{
+    "id": "09",
+    "model": "gpt-6-luna",
+    "seconds": 3.61,
+    "cost": 0.00037380000000000003,
+    "ai": {
+        "classify": {
+            "label": "food or drink"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image shows coffee in a cup, not beer in a glass.",
+            "checks": [
+                {
+                    "claim": "a cup of coffee",
+                    "passed": true,
+                    "reason": "The cup clearly contains coffee."
+                },
+                {
+                    "claim": "a glass of beer",
+                    "passed": false,
+                    "reason": "The image shows coffee in a cup, not beer in a glass."
+                }
+            ]
+        },
+        "ask": {
+            "Is the cup standing on a saucer?": true
+        },
+        "describe": {
+            "alt": "A white cup of black coffee sits on a matching saucer on a pale marble tabletop.",
+            "description": "A white ceramic cup filled with bubbling black coffee rests on a matching saucer. The cup and saucer are on a pale marble surface.",
+            "tags": [
+                "coffee",
+                "cup",
+                "saucer",
+                "black coffee",
+                "marble",
+                "white ceramic"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 2393,
+            "output_tokens": 269
+        }
+    },
+    "base_name": "VFUJbv1LY54OfRPL.jpg"
+}

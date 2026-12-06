@@ -1,0 +1,63 @@
+{
+    "id": "21",
+    "model": "gpt-6-luna",
+    "seconds": 7.35,
+    "cost": 0.000649,
+    "ai": {
+        "classify": {
+            "label": "sign"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "This image does not show a shop receipt.",
+            "checks": [
+                {
+                    "claim": "a street name sign",
+                    "passed": true,
+                    "reason": "The image clearly shows a street name sign."
+                },
+                {
+                    "claim": "a shop receipt",
+                    "passed": false,
+                    "reason": "This image does not show a shop receipt."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Philippine-Schick-Allee": true,
+                "Hauptstrasse": false
+            }
+        },
+        "describe": {
+            "alt": "A blue Philippine-Schick-Allee street sign stands among autumn trees.",
+            "description": "A blue street name sign reading “Philippine-Schick-Allee” is mounted on a pole with several smaller numbered plaques. Autumn foliage and a pale sky fill the background.",
+            "tags": [
+                "street sign",
+                "street name",
+                "autumn",
+                "trees",
+                "blue sign",
+                "outdoors"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 2195,
+            "output_tokens": 859
+        }
+    },
+    "base_name": "YJQrtadVO7SxWhMC.jpg"
+}

@@ -1,0 +1,78 @@
+{
+    "id": "34",
+    "model": "claude-haiku-5-5",
+    "seconds": 8.55,
+    "cost": 0.0013120999999999999,
+    "ai": {
+        "classify": {
+            "label": "identity document"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "This is a passport, not a driver licence, so this check cannot be confirmed from the image.",
+            "checks": [
+                {
+                    "claim": "a passport",
+                    "passed": true,
+                    "reason": "The image shows a Luxembourg passport data page with the passport type and MRZ lines."
+                },
+                {
+                    "claim": "a driver licence",
+                    "passed": false,
+                    "reason": "This is a passport, not a driver licence, so this check cannot be confirmed from the image."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Maus": true,
+                "Ketty": true,
+                "Schmit": false
+            }
+        },
+        "expiry": {
+            "passed": true,
+            "expires": "2036-02-16"
+        },
+        "extract": {
+            "holder surname": "Maus",
+            "document number": "12345",
+            "expiry date": "2036-02-16"
+        },
+        "name": {
+            "suggested": "luxembourg-passport-data-page"
+        },
+        "describe": {
+            "alt": "Luxembourg passport data page showing a photo, holder details, issue date and expiry date.",
+            "description": "A Luxembourg passport data page with a portrait photo on the left and printed fields for name, nationality, sex, height, dates and authority. A handwritten signature and machine-readable zone appear at the bottom.",
+            "tags": [
+                "passport",
+                "identity document",
+                "luxembourg",
+                "photo page",
+                "machine readable zone",
+                "official document",
+                "blue",
+                "red"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 3746,
+            "output_tokens": 1875
+        }
+    },
+    "base_name": "luxembourg-passport-data-page-gsqc3x.jpg"
+}

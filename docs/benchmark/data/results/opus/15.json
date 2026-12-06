@@ -1,0 +1,60 @@
+{
+    "id": "15",
+    "model": "claude-opus-5-5",
+    "seconds": 5.41,
+    "cost": 0.02002,
+    "ai": {
+        "classify": {
+            "label": "street scene"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image shows an outdoor street scene, not an indoor office.",
+            "checks": [
+                {
+                    "claim": "a crowd of people outdoors",
+                    "passed": true,
+                    "reason": "The image clearly shows many people gathered on an outdoor street."
+                },
+                {
+                    "claim": "an indoor office",
+                    "passed": false,
+                    "reason": "The image shows an outdoor street scene, not an indoor office."
+                }
+            ]
+        },
+        "describe": {
+            "alt": "Busy dirt street with people walking past mud-brick shops and market stalls, green hills behind",
+            "description": "A crowded unpaved street lined with mud-brick and concrete buildings, small shops and stalls selling colourful plastic containers. People in casual clothing and patterned wraps walk and stand along the road, one carrying a woven bag. Utility poles and wires run toward a tree-covered mountain in the background.",
+            "tags": [
+                "street",
+                "market",
+                "crowd",
+                "dirt road",
+                "mud houses",
+                "mountain",
+                "stalls",
+                "utility poles",
+                "town",
+                "plastic goods"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-opus-5-5",
+        "usage": {
+            "input_tokens": 3360,
+            "output_tokens": 329
+        }
+    },
+    "base_name": "rsbnSJvsnBZY4uIf.jpg"
+}

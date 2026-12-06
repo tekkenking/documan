@@ -1,0 +1,40 @@
+{
+    "id": "42",
+    "model": "gpt-6-luna",
+    "seconds": 3.28,
+    "cost": 0.000349,
+    "ai": {
+        "classify": {
+            "label": "receipt"
+        },
+        "readable": {
+            "passed": false,
+            "problems": [
+                "blurry"
+            ],
+            "reason": "Please retake the photo in focus so all of the receipt text is legible."
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "describe": {
+            "alt": "A printed receipt lies on a dark surface, but its text is too blurred to read.",
+            "description": "A long, light-colored receipt with several blocks of printed text rests on a dark surface. The writing is too blurred to make out.",
+            "tags": [
+                "receipt",
+                "paper",
+                "printed text",
+                "dark surface"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 2400,
+            "output_tokens": 218
+        }
+    },
+    "base_name": "Tg3Iz2YIlvxn7KUT.jpg"
+}

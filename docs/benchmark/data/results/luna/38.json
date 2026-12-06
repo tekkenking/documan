@@ -1,0 +1,65 @@
+{
+    "id": "38",
+    "model": "gpt-6-luna",
+    "seconds": 9.27,
+    "cost": 0.000753,
+    "ai": {
+        "classify": {
+            "label": "identity document"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "This appears to be a passport card, not a driver licence.",
+            "checks": [
+                {
+                    "claim": "a driver licence",
+                    "passed": false,
+                    "reason": "This appears to be a passport card, not a driver licence."
+                },
+                {
+                    "claim": "a card issued by the US Department of State",
+                    "passed": true,
+                    "reason": "The card clearly identifies the U.S. Department of State as its issuer."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Department of State": true,
+                "C03005988": true,
+                "Texas": false
+            }
+        },
+        "describe": {
+            "alt": "A United States passport card with travel instructions, a barcode, and machine-readable text.",
+            "description": "A turquoise United States passport card displays the Department of State name, an eagle emblem, travel instructions, a barcode, and three machine-readable lines. The card says it is valid for certain land and sea travel.",
+            "tags": [
+                "passport card",
+                "united states",
+                "department of state",
+                "travel document",
+                "turquoise",
+                "barcode",
+                "eagle emblem"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 1735,
+            "output_tokens": 1159
+        }
+    },
+    "base_name": "sCQ9oeepN1c74wYc.jpg"
+}

@@ -1,0 +1,60 @@
+{
+    "id": "48",
+    "model": "claude-haiku-5-5",
+    "seconds": 3.24,
+    "cost": 0.0004888000000000001,
+    "ai": {
+        "classify": {
+            "label": "ticket or business card"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image shows a small printed card with a signature and company details, not a driver licence.",
+            "checks": [
+                {
+                    "claim": "a driver licence",
+                    "passed": false,
+                    "reason": "The image shows a small printed card with a signature and company details, not a driver licence."
+                },
+                {
+                    "claim": "a business card",
+                    "passed": true,
+                    "reason": "The image clearly shows a business card with a handwritten name, director title, company name and address."
+                }
+            ]
+        },
+        "describe": {
+            "alt": "Beige business card with handwritten signature W. M. Wilson and printed text: Director, C. M. Wilson & Co. Pty. Ltd., 10",
+            "description": "A worn, cream-coloured card with a cursive handwritten name at the centre. Below, printed black capitals list the title Director, the company C. M. Wilson & Co. Pty. Ltd., and an address in West Perth. The card sits on a plain white background.",
+            "tags": [
+                "business card",
+                "director",
+                "signature",
+                "company",
+                "address",
+                "west perth",
+                "vintage",
+                "cream paper",
+                "printed text",
+                "stationery"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 3123,
+            "output_tokens": 353
+        }
+    },
+    "base_name": "g8p08tCiG5FIxHpJ.jpg"
+}

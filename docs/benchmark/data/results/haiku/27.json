@@ -1,0 +1,68 @@
+{
+    "id": "27",
+    "model": "claude-haiku-5-5",
+    "seconds": 4.21,
+    "cost": 0.0006471000000000001,
+    "ai": {
+        "classify": {
+            "label": "street scene"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "No bus is visible in the image.",
+            "checks": [
+                {
+                    "claim": "a shop front",
+                    "passed": true,
+                    "reason": "The image shows a shop front with orange-framed glass windows, double doors and a hanging sign for Euphoria Chocolate Company."
+                },
+                {
+                    "claim": "a bus",
+                    "passed": false,
+                    "reason": "No bus is visible in the image."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Euphoria": true,
+                "Chocolate": true,
+                "Starbucks": false
+            }
+        },
+        "describe": {
+            "alt": "Storefront of Euphoria Chocolate Company with orange-framed windows, a for lease sign and a hanging oval sign.",
+            "description": "The shop front has large glass windows framed in orange, with the Euphoria Chocolate Company logo painted on the glass. A 'For Lease' sign is posted in the window and on the double doors, and a hanging oval sign reads Euphoria Chocolate Company above the entrance on a sunlit street.",
+            "tags": [
+                "storefront",
+                "chocolate shop",
+                "for lease",
+                "orange windows",
+                "street",
+                "sidewalk",
+                "sign",
+                "building",
+                "glass",
+                "entrance"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 3556,
+            "output_tokens": 583
+        }
+    },
+    "base_name": "aPPORaNJRmLlFmMS.jpg"
+}

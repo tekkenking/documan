@@ -1,0 +1,78 @@
+{
+    "id": "32",
+    "model": "claude-haiku-5-5",
+    "seconds": 4.14,
+    "cost": 0.000664,
+    "ai": {
+        "classify": {
+            "label": "identity document"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "This is an identity card, not a driver licence, so this check does not pass.",
+            "checks": [
+                {
+                    "claim": "an identity card",
+                    "passed": true,
+                    "reason": "The image clearly shows a Luxembourg identity card, marked as a specimen."
+                },
+                {
+                    "claim": "a driver licence",
+                    "passed": false,
+                    "reason": "This is an identity card, not a driver licence, so this check does not pass."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Jeanne": true,
+                "SPEC07347": true,
+                "Muller": false
+            }
+        },
+        "expiry": {
+            "passed": true,
+            "expires": "2031-07-15"
+        },
+        "extract": {
+            "holder surname": "Spécimen",
+            "document number": "SPEC07347",
+            "expiry date": "2031-07-15"
+        },
+        "name": {
+            "suggested": "luxembourg-specimen-identity-card"
+        },
+        "describe": {
+            "alt": "Specimen Luxembourg identity card with a portrait photo, holder details, and a SPECIMEN watermark across the front.",
+            "description": "A specimen Luxembourg identity card showing the national coat of arms, the EU flag, and multilingual headings. It includes a portrait photo, a holder name and given name, sex, nationality, date of birth, card number, and a validity date of 15.07.2031. A large SPECIMEN watermark runs diagonally across the card.",
+            "tags": [
+                "identity card",
+                "luxembourg",
+                "specimen",
+                "document",
+                "id card",
+                "coat of arms",
+                "portrait",
+                "card"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 2905,
+            "output_tokens": 747
+        }
+    },
+    "base_name": "luxembourg-specimen-identity-card-nxxqqd.jpg"
+}

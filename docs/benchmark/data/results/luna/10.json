@@ -1,0 +1,58 @@
+{
+    "id": "10",
+    "model": "gpt-6-luna",
+    "seconds": 3.49,
+    "cost": 0.0003385,
+    "ai": {
+        "classify": {
+            "label": "object"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "A bicycle is not visible.",
+            "checks": [
+                {
+                    "claim": "a laptop",
+                    "passed": true,
+                    "reason": "The laptop is clearly visible."
+                },
+                {
+                    "claim": "a bicycle",
+                    "passed": false,
+                    "reason": "A bicycle is not visible."
+                }
+            ]
+        },
+        "describe": {
+            "alt": "An open laptop sits on a desk beside a desktop computer, with a plant and lamp nearby.",
+            "description": "An open silver laptop rests on a light wood desk in a bright workspace. A desktop computer, desk lamp, and small potted plant are nearby.",
+            "tags": [
+                "laptop",
+                "desktop computer",
+                "desk",
+                "workspace",
+                "plant",
+                "lamp",
+                "window",
+                "wood"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 2150,
+            "output_tokens": 247
+        }
+    },
+    "base_name": "cEUpcLwh8PYiankE.jpg"
+}

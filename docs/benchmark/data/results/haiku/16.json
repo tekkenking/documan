@@ -1,0 +1,69 @@
+{
+    "id": "16",
+    "model": "claude-haiku-5-5",
+    "seconds": 4.65,
+    "cost": 0.0007745,
+    "ai": {
+        "classify": {
+            "label": "receipt"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image shows a receipt, not a restaurant menu.",
+            "checks": [
+                {
+                    "claim": "a receipt",
+                    "passed": true,
+                    "reason": "The image clearly shows a supermarket receipt titled Kassabon with items, totals and payment details."
+                },
+                {
+                    "claim": "a restaurant menu",
+                    "passed": false,
+                    "reason": "The image shows a receipt, not a restaurant menu."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Sahan": true,
+                "Rotterdam": true,
+                "Albert Heijn": false
+            }
+        },
+        "ask": {
+            "What is the total amount paid?": "14,21"
+        },
+        "describe": {
+            "alt": "Crumpled Dutch supermarket receipt from SAHAN Supermarkt lying on a grey textured surface, showing items and a total of",
+            "description": "A crumpled supermarket receipt titled Kassabon from SAHAN Supermarkt in Rotterdam, dated 26/01/2021. It lists five products, including olive oil, pumpkin seeds and simit bread, with a total paid of 14,21 by PIN.",
+            "tags": [
+                "receipt",
+                "supermarket",
+                "kassabon",
+                "grocery",
+                "shopping",
+                "paper",
+                "grey background",
+                "rotterdam"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 4195,
+            "output_tokens": 710
+        }
+    },
+    "base_name": "3VoZKJchRybxw9Te.jpg"
+}

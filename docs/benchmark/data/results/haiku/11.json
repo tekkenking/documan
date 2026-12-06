@@ -1,0 +1,70 @@
+{
+    "id": "11",
+    "model": "claude-haiku-5-5",
+    "seconds": 4.68,
+    "cost": 0.0005999000000000001,
+    "ai": {
+        "classify": {
+            "label": "vehicle"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "No train is visible in the image; it shows a bus on a city street.",
+            "checks": [
+                {
+                    "claim": "a bus",
+                    "passed": true,
+                    "reason": "The image clearly shows a red and cream double-decker Lothian bus."
+                },
+                {
+                    "claim": "a train",
+                    "passed": false,
+                    "reason": "No train is visible in the image; it shows a bus on a city street."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Lothian": true,
+                "Stagecoach": false
+            }
+        },
+        "ask": {
+            "What route number is shown on the bus?": "7"
+        },
+        "describe": {
+            "alt": "Red and cream Lothian double-decker bus showing route 7 to Newhaven, lit up on a city street at dusk with passengers aboard.",
+            "description": "A Lothian double-decker bus with its destination display reading Newhaven 7 drives along a city street at dusk. Passengers sit in the lit upper and lower decks, and the side advertisement reads Dive into Summer.",
+            "tags": [
+                "bus",
+                "double-decker",
+                "lothian",
+                "street",
+                "dusk",
+                "city",
+                "passengers",
+                "red",
+                "cream",
+                "road"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 3889,
+            "output_tokens": 422
+        }
+    },
+    "base_name": "LcqSYs4hvdwxq3nS.jpg"
+}

@@ -1,0 +1,77 @@
+{
+    "id": "31",
+    "model": "gpt-6-luna",
+    "seconds": 6.71,
+    "cost": 0.0006807,
+    "ai": {
+        "classify": {
+            "label": "identity document"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "This appears to be an identity card, not a driver licence.",
+            "checks": [
+                {
+                    "claim": "an identity card",
+                    "passed": true,
+                    "reason": "The image clearly shows an identity card."
+                },
+                {
+                    "claim": "a driver licence",
+                    "passed": false,
+                    "reason": "This appears to be an identity card, not a driver licence."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "De Bruijn": true,
+                "Willeke": true,
+                "Jansen": false
+            }
+        },
+        "expiry": {
+            "passed": false,
+            "expires": "2024-03-09"
+        },
+        "extract": {
+            "holder surname": "De Bruijn",
+            "document number": "SPEC12014",
+            "expiry date": "2024-03-09"
+        },
+        "name": {
+            "suggested": "netherlands-identity-card-specimen"
+        },
+        "describe": {
+            "alt": "Specimen Netherlands identity card showing a portrait, printed details, signature, and expiry date.",
+            "description": "A Netherlands identity card specimen with a portrait and printed personal details. The card includes a signature and an expiry date of 9 March 2024.",
+            "tags": [
+                "identity card",
+                "netherlands",
+                "specimen",
+                "document",
+                "portrait",
+                "signature",
+                "security features"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 2447,
+            "output_tokens": 872
+        }
+    },
+    "base_name": "netherlands-identity-card-specimen-cpydcp.jpg"
+}

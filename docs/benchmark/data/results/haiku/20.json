@@ -1,0 +1,67 @@
+{
+    "id": "20",
+    "model": "claude-haiku-5-5",
+    "seconds": 4.77,
+    "cost": 0.00064,
+    "ai": {
+        "classify": {
+            "label": "street scene"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image shows a busy street with a shop and people, not an empty field.",
+            "checks": [
+                {
+                    "claim": "a shop front",
+                    "passed": true,
+                    "reason": "The image clearly shows a shop front with neon signs, merchandise on display and an open entrance."
+                },
+                {
+                    "claim": "an empty field",
+                    "passed": false,
+                    "reason": "The image shows a busy street with a shop and people, not an empty field."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Jazz Gumbo": true,
+                "Pizza Hut": false
+            }
+        },
+        "describe": {
+            "alt": "Busy New Orleans-style souvenir shop front with neon signs for Jazz Gumbo, CDs and tapes, and clothing on mannequins.",
+            "description": "A brick storefront in a city street lit by neon signs reading Jazz Gumbo, Cookin' New Orleans Style and Souvenirs. Mannequins display T-shirts and hoodies, and a stuffed alligator hangs above the shop floor. Two pedestrians walk past on the paved sidewalk.",
+            "tags": [
+                "shop front",
+                "neon signs",
+                "souvenirs",
+                "new orleans",
+                "street",
+                "clothing",
+                "alligator",
+                "storefront",
+                "pedestrians",
+                "brick"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 3465,
+            "output_tokens": 587
+        }
+    },
+    "base_name": "QsTyR959aZKrw1ie.jpg"
+}

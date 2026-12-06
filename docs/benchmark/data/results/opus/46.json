@@ -1,0 +1,44 @@
+{
+    "id": "46",
+    "model": "claude-opus-5-5",
+    "seconds": 4.97,
+    "cost": 0.017196,
+    "ai": {
+        "classify": {
+            "label": "identity document"
+        },
+        "readable": {
+            "passed": false,
+            "problems": [
+                "too_dark"
+            ],
+            "reason": "The card is very dark and some small text is hard to read; please retake the photo in better lighting."
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "describe": {
+            "alt": "Dutch identity card specimen with photo, name De Bruijn, birth date and expiry date, shown very dark",
+            "description": "A specimen Netherlands identity card (Koninkrijk der Nederlanden) with a portrait photo of a person with short hair, a signature, and fields showing surname De Bruijn, given names Willeke Liselotte, nationality Nederlandse, and document number SPECI2014. The image is heavily underexposed, making small labels hard to read.",
+            "tags": [
+                "identity card",
+                "netherlands",
+                "specimen",
+                "document",
+                "portrait",
+                "signature",
+                "dark",
+                "id"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-opus-5-5",
+        "usage": {
+            "input_tokens": 2854,
+            "output_tokens": 289
+        }
+    },
+    "base_name": "f0XmBt2USRN7sl2C.jpg"
+}

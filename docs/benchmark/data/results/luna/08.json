@@ -1,0 +1,60 @@
+{
+    "id": "08",
+    "model": "gpt-6-luna",
+    "seconds": 3.49,
+    "cost": 0.0003411,
+    "ai": {
+        "classify": {
+            "label": "animal"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image does not show a dog.",
+            "checks": [
+                {
+                    "claim": "a bird",
+                    "passed": true,
+                    "reason": "The image clearly shows a bird."
+                },
+                {
+                    "claim": "a dog",
+                    "passed": false,
+                    "reason": "The image does not show a dog."
+                }
+            ]
+        },
+        "ask": {
+            "What kind of bird is this?": "European robin"
+        },
+        "describe": {
+            "alt": "A European robin with an orange breast perches on a bare branch against a blue sky.",
+            "description": "A European robin perches on a bare branch, its orange breast and face standing out against a softly blurred blue sky. Its beak is open as if it is calling.",
+            "tags": [
+                "robin",
+                "bird",
+                "orange breast",
+                "branch",
+                "blue sky",
+                "wildlife",
+                "songbird"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 2241,
+            "output_tokens": 234
+        }
+    },
+    "base_name": "x0syL9FW0LUQPGDQ.jpg"
+}

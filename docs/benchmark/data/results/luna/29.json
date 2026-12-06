@@ -1,0 +1,79 @@
+{
+    "id": "29",
+    "model": "gpt-6-luna",
+    "seconds": 11.86,
+    "cost": 0.001087,
+    "ai": {
+        "classify": {
+            "label": "identity document"
+        },
+        "readable": {
+            "passed": false,
+            "problems": [
+                "blurry",
+                "covered"
+            ],
+            "reason": "Please upload a sharper image without the stamp obscuring the document text."
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "This does not appear to be a passport.",
+            "checks": [
+                {
+                    "claim": "a driver licence",
+                    "passed": true,
+                    "reason": "This clearly appears to be a driver licence."
+                },
+                {
+                    "claim": "a passport",
+                    "passed": false,
+                    "reason": "This does not appear to be a passport."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Ellinida": true,
+                "Georgia": true,
+                "Papadopoulos": false
+            }
+        },
+        "expiry": {
+            "passed": true,
+            "expires": "2028-03-23"
+        },
+        "extract": {
+            "holder surname": "ΕΛΛΗΝΙΔΑ",
+            "document number": "000000003",
+            "expiry date": "2028-03-23"
+        },
+        "name": {
+            "suggested": "greek-driving-licence-with-cancellation-stamp"
+        },
+        "describe": {
+            "alt": "Greek driving licence with a portrait and a red cancellation stamp across the card.",
+            "description": "A pink Greek driving licence card shows printed Greek and Latin text, a portrait and a signature. A large red cancellation stamp crosses the card.",
+            "tags": [
+                "greek",
+                "driving licence",
+                "identity document",
+                "cancellation stamp",
+                "portrait",
+                "pink card"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 1630,
+            "output_tokens": 1848
+        }
+    },
+    "base_name": "greek-driving-licence-with-cancellation-stamp-uswwwj.jpg"
+}

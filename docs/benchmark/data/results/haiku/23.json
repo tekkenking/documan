@@ -1,0 +1,70 @@
+{
+    "id": "23",
+    "model": "claude-haiku-5-5",
+    "seconds": 3.7,
+    "cost": 0.0005827,
+    "ai": {
+        "classify": {
+            "label": "sign"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image shows a parking sign, not a menu.",
+            "checks": [
+                {
+                    "claim": "a parking sign",
+                    "passed": true,
+                    "reason": "The image clearly shows a no parking sign mounted on a brick wall."
+                },
+                {
+                    "claim": "a menu",
+                    "passed": false,
+                    "reason": "The image shows a parking sign, not a menu."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "No Parking": true,
+                "Sunday": false
+            }
+        },
+        "ask": {
+            "Until what time on Saturdays is parking not allowed?": "11AM"
+        },
+        "describe": {
+            "alt": "Red-lettered no parking sign on a pink brick wall, showing restricted hours Monday to Friday 6AM to 3PM and Saturday 6AM to",
+            "description": "A grey metal no parking sign is bolted to a pink brick wall. Red hand-painted lettering reads NO PARKING, with hours 6AM to 3PM Monday to Friday and 6AM to 11AM on Saturday, plus an arrow pointing left.",
+            "tags": [
+                "no parking",
+                "sign",
+                "brick wall",
+                "pink",
+                "red lettering",
+                "parking hours",
+                "arrow",
+                "metal sign",
+                "street",
+                "outdoors"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 3722,
+            "output_tokens": 421
+        }
+    },
+    "base_name": "QyW4ufBI5Ch7jFOk.jpg"
+}

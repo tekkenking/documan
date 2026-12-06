@@ -1,0 +1,59 @@
+{
+    "id": "14",
+    "model": "gpt-6-luna",
+    "seconds": 4.36,
+    "cost": 0.00038110000000000005,
+    "ai": {
+        "classify": {
+            "label": "vehicle"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image does not clearly show a bus.",
+            "checks": [
+                {
+                    "claim": "a tram or trolley",
+                    "passed": true,
+                    "reason": "The image clearly shows a red trolley."
+                },
+                {
+                    "claim": "a bus",
+                    "passed": false,
+                    "reason": "The image does not clearly show a bus."
+                }
+            ]
+        },
+        "describe": {
+            "alt": "A red trolley travels along tracks beneath overhead wires on a sunny street.",
+            "description": "A bright red trolley with a “HOLLYWOOD” sign is stopped beside a Spanish-style building. Overhead wires, pedestrians, palm trees, and street signs are visible.",
+            "tags": [
+                "trolley",
+                "streetcar",
+                "red vehicle",
+                "tracks",
+                "overhead wires",
+                "hollywood",
+                "street scene",
+                "palm trees",
+                "pedestrians"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 2296,
+            "output_tokens": 303
+        }
+    },
+    "base_name": "J8sxKmGUUDelCSzm.jpg"
+}

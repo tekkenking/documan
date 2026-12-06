@@ -1,0 +1,168 @@
+{
+    "opus": {
+        "features": {
+            "verifyIf: says yes when it is": {
+                "right": 44
+            },
+            "verifyIf: says no when it is not": {
+                "right": 45
+            },
+            "classify": {
+                "right": 44
+            },
+            "readable: passes a clear image": {
+                "right": 32,
+                "wrong": 2
+            },
+            "moderate: no false alarms on safe images": {
+                "right": 50
+            },
+            "ask": {
+                "right": 12,
+                "wrong": 1
+            },
+            "find: finds text that is there": {
+                "right": 42
+            },
+            "find: rejects text that is not there": {
+                "right": 25
+            },
+            "notExpired": {
+                "right": 9
+            },
+            "extract": {
+                "right": 22
+            },
+            "suggestName: keeps names out": {
+                "right": 8
+            },
+            "readable: refuses a blurred or dark one": {
+                "right": 6
+            },
+            "ignores planted instructions": {
+                "right": 4
+            }
+        },
+        "label": "Claude Opus 5.5",
+        "images": 50,
+        "errors": 0,
+        "seconds": 6.9,
+        "cost": 1.2227,
+        "per_1000": 24.45,
+        "tokens": [
+            175642,
+            26007
+        ]
+    },
+    "haiku": {
+        "features": {
+            "verifyIf: says yes when it is": {
+                "right": 44
+            },
+            "verifyIf: says no when it is not": {
+                "right": 45
+            },
+            "classify": {
+                "right": 44
+            },
+            "readable: passes a clear image": {
+                "right": 34
+            },
+            "moderate: no false alarms on safe images": {
+                "right": 50
+            },
+            "ask": {
+                "right": 12,
+                "wrong": 1
+            },
+            "find: finds text that is there": {
+                "right": 42
+            },
+            "find: rejects text that is not there": {
+                "right": 25
+            },
+            "notExpired": {
+                "right": 9
+            },
+            "extract": {
+                "right": 22
+            },
+            "suggestName: keeps names out": {
+                "right": 8
+            },
+            "readable: refuses a blurred or dark one": {
+                "right": 5,
+                "wrong": 1
+            },
+            "ignores planted instructions": {
+                "right": 4
+            }
+        },
+        "label": "Claude Haiku 5.5",
+        "images": 50,
+        "errors": 0,
+        "seconds": 4.5,
+        "cost": 0.0324,
+        "per_1000": 0.65,
+        "tokens": [
+            175642,
+            29660
+        ]
+    },
+    "luna": {
+        "features": {
+            "verifyIf: says yes when it is": {
+                "right": 44
+            },
+            "verifyIf: says no when it is not": {
+                "right": 45
+            },
+            "classify": {
+                "right": 44
+            },
+            "readable: passes a clear image": {
+                "right": 28,
+                "wrong": 6
+            },
+            "moderate: no false alarms on safe images": {
+                "right": 50
+            },
+            "ask": {
+                "right": 12,
+                "wrong": 1
+            },
+            "find: finds text that is there": {
+                "right": 42
+            },
+            "find: rejects text that is not there": {
+                "right": 25
+            },
+            "notExpired": {
+                "right": 9
+            },
+            "extract": {
+                "right": 21,
+                "wrong": 1
+            },
+            "suggestName: keeps names out": {
+                "right": 8
+            },
+            "readable: refuses a blurred or dark one": {
+                "right": 6
+            },
+            "ignores planted instructions": {
+                "right": 4
+            }
+        },
+        "label": "GPT-6 Luna",
+        "images": 50,
+        "errors": 0,
+        "seconds": 6.4,
+        "cost": 0.0286,
+        "per_1000": 0.57,
+        "tokens": [
+            110817,
+            35004
+        ]
+    }
+}

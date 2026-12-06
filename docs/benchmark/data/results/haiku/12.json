@@ -1,0 +1,63 @@
+{
+    "id": "12",
+    "model": "claude-haiku-5-5",
+    "seconds": 5.03,
+    "cost": 0.0005553,
+    "ai": {
+        "classify": {
+            "label": "animal"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image shows three dogs, not two.",
+            "checks": [
+                {
+                    "claim": "three dogs",
+                    "passed": true,
+                    "reason": "Three dogs are clearly visible sitting side by side in front of a graffiti wall."
+                },
+                {
+                    "claim": "two dogs",
+                    "passed": false,
+                    "reason": "The image shows three dogs, not two."
+                }
+            ]
+        },
+        "ask": {
+            "How many dogs are in the picture?": 3
+        },
+        "describe": {
+            "alt": "Three dogs sit on pavement in front of a colourful graffiti wall: a black and tan Doberman, a white dog, and a cream Afghan",
+            "description": "A black and tan Doberman with a blue studded collar sits on the left, a white shepherd-type dog with its tongue out sits in the middle, and a cream-coloured Afghan hound sits on the right. They are posed on a concrete surface in bright sunlight, with a vivid graffiti mural behind them.",
+            "tags": [
+                "dogs",
+                "doberman",
+                "afghan hound",
+                "white dog",
+                "graffiti",
+                "street",
+                "concrete",
+                "sunlight",
+                "pets",
+                "colourful"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 3688,
+            "output_tokens": 373
+        }
+    },
+    "base_name": "bEZFT4eTfsavl0PR.jpg"
+}

@@ -1,0 +1,80 @@
+{
+    "id": "28",
+    "model": "claude-haiku-5-5",
+    "seconds": 8.93,
+    "cost": 0.0011077,
+    "ai": {
+        "classify": {
+            "label": "identity document"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image shows a driving licence, not a passport, so this check does not pass.",
+            "checks": [
+                {
+                    "claim": "a driver licence",
+                    "passed": true,
+                    "reason": "The image shows a Norwegian driving licence card, marked FØRERKORT and SPECIMEN."
+                },
+                {
+                    "claim": "a passport",
+                    "passed": false,
+                    "reason": "The image shows a driving licence, not a passport, so this check does not pass."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Nordmann": true,
+                "Kari": true,
+                "Hansen": false
+            }
+        },
+        "expiry": {
+            "passed": true,
+            "expires": "2033-09-01"
+        },
+        "extract": {
+            "holder surname": "NORDMANN",
+            "document number": "05 18 123456 1",
+            "expiry date": "2033-09-01"
+        },
+        "name": {
+            "suggested": "specimen-norwegian-driving-licence-card"
+        },
+        "describe": {
+            "alt": "Specimen Norwegian driving licence card with a portrait photo, name fields, and a red SPECIMEN watermark across the front.",
+            "description": "A pale pink Norwegian driving licence card marked SPECIMEN. It shows a portrait photo of a woman on the left, a small ghost image on the right, a signature, and fields for name, birth date, issue and expiry dates, and category codes. The card is printed in Norwegian and multilingual text.",
+            "tags": [
+                "driving licence",
+                "identity card",
+                "specimen",
+                "norway",
+                "document",
+                "card",
+                "signature",
+                "portrait",
+                "pink",
+                "official"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 4022,
+            "output_tokens": 1411
+        }
+    },
+    "base_name": "specimen-norwegian-driving-licence-card-hnwmga.jpg"
+}

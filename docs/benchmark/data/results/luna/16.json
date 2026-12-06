@@ -1,0 +1,73 @@
+{
+    "id": "16",
+    "model": "gpt-6-luna",
+    "seconds": 10.54,
+    "cost": 0.0009182999999999999,
+    "ai": {
+        "classify": {
+            "label": "receipt"
+        },
+        "readable": {
+            "passed": false,
+            "problems": [
+                "covered"
+            ],
+            "reason": "Please retake the photo so the crease-obscured text near the bottom is fully visible."
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image shows a receipt, not a restaurant menu.",
+            "checks": [
+                {
+                    "claim": "a receipt",
+                    "passed": true,
+                    "reason": "The image clearly shows a receipt."
+                },
+                {
+                    "claim": "a restaurant menu",
+                    "passed": false,
+                    "reason": "The image shows a receipt, not a restaurant menu."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Sahan": true,
+                "Rotterdam": true,
+                "Albert Heijn": false
+            }
+        },
+        "ask": {
+            "What is the total amount paid?": "14,21"
+        },
+        "describe": {
+            "alt": "A supermarket receipt shows groceries purchased and a total paid of 14,21.",
+            "description": "A crumpled receipt from SAHAN Supermarkt in Rotterdam lists grocery items and payment details. The total is 14,21, paid by PIN.",
+            "tags": [
+                "receipt",
+                "supermarket",
+                "groceries",
+                "rotterdam",
+                "food",
+                "olive oil",
+                "pumpkin seeds",
+                "bread",
+                "payment",
+                "dutch"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 2728,
+            "output_tokens": 1291
+        }
+    },
+    "base_name": "uNaJ7w41RZXF2R4U.jpg"
+}

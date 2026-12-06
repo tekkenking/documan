@@ -1,0 +1,47 @@
+{
+    "id": "44",
+    "model": "claude-haiku-5-5",
+    "seconds": 3.19,
+    "cost": 0.0004601,
+    "ai": {
+        "classify": {
+            "label": "menu or timetable"
+        },
+        "readable": {
+            "passed": false,
+            "problems": [
+                "too_dark",
+                "blurry"
+            ],
+            "reason": "The image is very dark, so the chalkboard menu text is hard to read. Please upload a brighter photo with more light on the board."
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "describe": {
+            "alt": "Dark photo of a chalkboard menu outside a restaurant listing dishes such as burgers, salads, soup, steak and pancakes with",
+            "description": "A framed chalkboard sign stands outside a restaurant under an awning, with handwritten menu items and prices in euros. Items include Boom burger with fries, Caesar salad with chicken, goulash soup, salmon steak, foie gras steak and layered pancake with punch sauce. The image is very dark, making the handwriting hard to read.",
+            "tags": [
+                "chalkboard",
+                "menu",
+                "restaurant",
+                "outdoor",
+                "sign",
+                "food",
+                "prices",
+                "awning",
+                "frame",
+                "dark"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 2946,
+            "output_tokens": 331
+        }
+    },
+    "base_name": "u1mDlOhRASrfh12l.jpg"
+}

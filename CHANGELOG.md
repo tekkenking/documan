@@ -20,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Blacked-out copies.** `->redact(['card number', 'faces'])` also stores `redacted_{base_name}`, upright, with no hidden data and every area found covered. The model is asked twice by default, and `delete()` removes the copy too.
 - **AI in the background.** `->inBackground($context)`, or `ai.background`, stores the upload straight away and asks the AI on the queue. The answer arrives as a `FileAnalyzed` event, followed by `FileFailedCheck` for a failed check, or `FileAnalysisFailed` when every try fails. Checks that refuse uploads still run in the foreground.
 - **The `laravel-ai` driver.** Use any provider the Laravel AI SDK supports, such as Gemini or a local Ollama model (`composer require laravel/ai`, PHP 8.3+). Fake it in tests with `DocumanAgent::fake()`.
-
+- **A benchmark** of the AI features on 50 images with Claude Haiku, Claude Opus and GPT-6 Luna, in `docs/benchmark.md`, with the answer key and every raw answer.
 - **Token usage.** `$result['ai']['usage']` shows the input and output tokens each request used, from the Claude and GPT connections, so you can see what each file cost.
 
 ### Changed

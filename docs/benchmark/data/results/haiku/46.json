@@ -1,0 +1,43 @@
+{
+    "id": "46",
+    "model": "claude-haiku-5-5",
+    "seconds": 4.24,
+    "cost": 0.0005609000000000001,
+    "ai": {
+        "classify": {
+            "label": "identity document"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "describe": {
+            "alt": "Specimen Dutch identity card with a portrait photo, printed personal details, dates of issue and expiry, and a handwritten",
+            "description": "This is a dimmed specimen of a Dutch identity card labelled Koninkrijk der Nederlanden. It shows a portrait photo on the left, a signature below it, and fields for name, given names, nationality, date of birth, issue date and expiry date. A small photo and the word SPECIMEN appear on the right side of the card.",
+            "tags": [
+                "identity card",
+                "document",
+                "netherlands",
+                "specimen",
+                "portrait photo",
+                "signature",
+                "dutch id",
+                "card design",
+                "text"
+            ]
+        },
+        "connection": "claude",
+        "model": "claude-haiku-5-5",
+        "usage": {
+            "input_tokens": 2854,
+            "output_tokens": 551
+        }
+    },
+    "base_name": "rpShYQJ96uAr5NXD.jpg"
+}

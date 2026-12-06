@@ -1,0 +1,58 @@
+{
+    "id": "06",
+    "model": "gpt-6-luna",
+    "seconds": 4.24,
+    "cost": 0.00033830000000000004,
+    "ai": {
+        "classify": {
+            "label": "street scene"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The street is occupied by pedestrians and vehicles.",
+            "checks": [
+                {
+                    "claim": "people walking on a street",
+                    "passed": true,
+                    "reason": "People are clearly walking along the street."
+                },
+                {
+                    "claim": "an empty street",
+                    "passed": false,
+                    "reason": "The street is occupied by pedestrians and vehicles."
+                }
+            ]
+        },
+        "describe": {
+            "alt": "Pedestrians walk through a busy street lined with shops, buildings, and vehicles.",
+            "description": "Several pedestrians walk along a busy urban street, with cars and storefronts around them. Buildings, overhead wires, and a wooded hillside fill the background.",
+            "tags": [
+                "street",
+                "pedestrians",
+                "walking",
+                "shops",
+                "buildings",
+                "cars",
+                "urban",
+                "hill"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 2298,
+            "output_tokens": 217
+        }
+    },
+    "base_name": "TuLmcistphNdNdwk.jpg"
+}

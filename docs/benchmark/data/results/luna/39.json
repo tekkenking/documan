@@ -1,0 +1,65 @@
+{
+    "id": "39",
+    "model": "gpt-6-luna",
+    "seconds": 4.56,
+    "cost": 0.00040570000000000005,
+    "ai": {
+        "classify": {
+            "label": "ticket or business card"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "This does not appear to be a driver licence.",
+            "checks": [
+                {
+                    "claim": "a driver licence",
+                    "passed": false,
+                    "reason": "This does not appear to be a driver licence."
+                },
+                {
+                    "claim": "a business card",
+                    "passed": true,
+                    "reason": "The image clearly shows a business card."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Wilson": true,
+                "Troode Street": true,
+                "Smith": false
+            }
+        },
+        "describe": {
+            "alt": "A vintage business card for C. M. Wilson & Co. Pty. Ltd., listing a director and a West Perth address.",
+            "description": "A tan, aged business card bears the handwritten name “W. M. Wilson” and identifies the person as a director of C. M. Wilson & Co. Pty. Ltd. It lists an address on Troode Street in West Perth.",
+            "tags": [
+                "business card",
+                "vintage",
+                "tan",
+                "handwriting",
+                "company",
+                "west perth",
+                "address"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 2002,
+            "output_tokens": 411
+        }
+    },
+    "base_name": "YBnvb6b5OpZt70h7.png"
+}

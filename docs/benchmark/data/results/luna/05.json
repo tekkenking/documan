@@ -1,0 +1,60 @@
+{
+    "id": "05",
+    "model": "gpt-6-luna",
+    "seconds": 5.41,
+    "cost": 0.00034260000000000003,
+    "ai": {
+        "classify": {
+            "label": "food or drink"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "I can't confirm a beach from this scene.",
+            "checks": [
+                {
+                    "claim": "fruit for sale",
+                    "passed": true,
+                    "reason": "The fruit is clearly displayed for sale."
+                },
+                {
+                    "claim": "a beach",
+                    "passed": false,
+                    "reason": "I can't confirm a beach from this scene."
+                }
+            ]
+        },
+        "describe": {
+            "alt": "A market stall displays abundant fresh fruit and vegetables, with a shopper selecting produce.",
+            "description": "Rows of colorful fruit and vegetables fill a market stall, including pumpkins, apples, citrus, pears, and leafy greens. A shopper bends over the display while other vendors and customers are visible in the background.",
+            "tags": [
+                "fruit market",
+                "fresh produce",
+                "fruit",
+                "vegetables",
+                "pumpkins",
+                "apples",
+                "citrus",
+                "shopping",
+                "market stall",
+                "colorful"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 2151,
+            "output_tokens": 255
+        }
+    },
+    "base_name": "XHUcxhrHig4tSGiv.jpg"
+}

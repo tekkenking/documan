@@ -1,0 +1,66 @@
+{
+    "id": "37",
+    "model": "gpt-6-luna",
+    "seconds": 4.51,
+    "cost": 0.0003935,
+    "ai": {
+        "classify": {
+            "label": "ticket or business card"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "This does not appear to be a driver licence.",
+            "checks": [
+                {
+                    "claim": "a driver licence",
+                    "passed": false,
+                    "reason": "This does not appear to be a driver licence."
+                },
+                {
+                    "claim": "a business card",
+                    "passed": true,
+                    "reason": "The image clearly shows a business card."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Kentucky Fried Chicken": true,
+                "Harland Sanders": true,
+                "McDonald": false
+            }
+        },
+        "describe": {
+            "alt": "A business card for Kentucky Fried Chicken with a portrait and contact details.",
+            "description": "The black-and-white card features the Kentucky Fried Chicken logo and a portrait of a man wearing glasses and a suit. It lists Col. Harland Sanders, Corbin, Ky., and phone number 1580.",
+            "tags": [
+                "business card",
+                "kentucky fried chicken",
+                "restaurant",
+                "portrait",
+                "logo",
+                "black and white",
+                "phone number",
+                "corbin"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 2050,
+            "output_tokens": 377
+        }
+    },
+    "base_name": "zOeCQUwzmozHXyQr.jpg"
+}

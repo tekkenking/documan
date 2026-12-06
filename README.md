@@ -51,6 +51,7 @@ echo $user->avatar->medium();
   - **Reading** — `extract(['name', 'expiry date'])` off images and PDFs, and your own questions with `ask()`
   - **Shaping** — smart crop around the subject, readable file names, and copies with private details blacked out
   - **No waiting** — run it all on your queue with `inBackground()`
+  - **Measured** — 99.4% of 346 checks right on [a 50-image benchmark](docs/benchmark.md), for $0.65 per 1,000 images with Claude Haiku
 
 ## Contents
 
@@ -82,6 +83,7 @@ echo $user->avatar->medium();
   - [Running in the background](#running-in-the-background)
   - [Connections and models](#connections-and-models)
   - [Cost and speed](#cost-and-speed)
+  - [How accurate is it?](docs/benchmark.md)
   - [Testing](#testing)
 - [External Adapter](#external-adapter)
 - [Global Helper Functions](#global-helper-functions)
@@ -614,6 +616,8 @@ Good for the same receipt claimed twice, or the same listing photo posted again.
 
 Documan can ask an AI model about each image or PDF you upload. It is **off until you turn it on**, works with **Claude, GPT, or any provider the Laravel AI SDK supports**, and asks everything in **one request per file**, however many features you use.
 
+**How accurate is it?** We tested Claude Haiku, Claude Opus and GPT-6 Luna on 50 images: photos, receipts, signs, specimen ID cards, look-alikes, blurred copies and images with instructions printed on them. All three got over 97% of 346 checks right, and none accepted the wrong document or obeyed a printed instruction. Read the [benchmark](docs/benchmark.md), with every mistake shown.
+
 | What you want | Method | What you get in `$result['ai']` |
 | --- | --- | --- |
 | Alt text, a description and tags | `describe()` (automatic) | `['describe']['alt']` |
@@ -869,8 +873,8 @@ Connections are named, like database connections. documan comes with `claude` an
 
 ```php
 'connections' => [
-    'claude'       => ['driver' => 'anthropic', 'api_key' => env('ANTHROPIC_API_KEY'), 'model' => 'claude-opus-5-5', 'effort' => 'low'],
-    'claude-cheap' => ['driver' => 'anthropic', 'api_key' => env('ANTHROPIC_API_KEY'), 'model' => 'claude-haiku-5-5'],
+    'claude'       => ['driver' => 'anthropic', 'api_key' => env('ANTHROPIC_API_KEY'), 'model' => 'claude-haiku-5-5', 'effort' => 'low'],
+    'claude-opus'  => ['driver' => 'anthropic', 'api_key' => env('ANTHROPIC_API_KEY'), 'model' => 'claude-opus-5-5'],
     'gpt'          => ['driver' => 'openai', 'api_key' => env('OPENAI_API_KEY'), 'model' => 'gpt-6-luna'],
     'gemini'       => ['driver' => 'laravel-ai', 'provider' => 'gemini'],
     'mine'         => ['driver' => \App\Documan\MyDriver::class, 'model' => 'my-model'],
@@ -881,7 +885,7 @@ Connections are named, like database connections. documan comes with `claude` an
 
 ```php
 documan('photos')->usingAi('claude')->upload($request, 'photo');             // another connection for one call
-documan('photos')->usingModel('claude-haiku-5-5')->upload($request, 'photo'); // another model for one call
+documan('photos')->usingModel('claude-opus-5-5')->upload($request, 'photo');  // another model for one call
 ```
 
 **Any other provider, through the Laravel AI SDK.** The `laravel-ai` driver sends requests through [Laravel's AI SDK](https://laravel.com/docs/ai-sdk), so you can use Gemini, Mistral, xAI, a local Ollama model, or any provider it supports, with the keys already in its `config/ai.php`. It needs PHP 8.3 and Laravel 12.62 or later:
@@ -898,13 +902,15 @@ composer require laravel/ai
 
 **One file is one request,** whatever features you ask for. `redact()` adds one request per extra pass.
 
-| Model | About per image | About how long |
-| --- | --- | --- |
-| `gpt-6-luna` (the `gpt` default) | OpenAI's lower-cost model; see their prices | 2 to 4 seconds in our tests |
-| `claude-haiku-5-5` | 0.03 cents | a few seconds |
-| `claude-opus-5-5` (the `claude` default) | 1 cent | a few seconds |
+Measured in [our 50-image benchmark](docs/benchmark.md), with up to ten features asked at once:
 
-The image is sent at the `medium` size (800 px, set by `ai.send_size`), or `big` (1600 px) when text must be read. Smaller is cheaper and faster. Check your provider's current prices.
+| Model | Checks right | Per 1,000 images | Seconds per image |
+| --- | --- | --- | --- |
+| `claude-haiku-5-5` (the `claude` default) | 99.4% | $0.65 | 4.5 |
+| `gpt-6-luna` (the `gpt` default) | 97.7% | $0.57 | 6.4 |
+| `claude-opus-5-5` | 99.1% | $24.45 | 6.9 |
+
+A request that only describes the image costs less. The image is sent at the `medium` size (800 px, set by `ai.send_size`), or `big` (1600 px) when text must be read. Smaller is cheaper and faster. Check your provider's current prices.
 
 To see what each file cost, `$result['ai']['usage']` holds the tokens the request used, such as `['input_tokens' => 2243, 'output_tokens' => 309]`, from the `claude` and `gpt` connections. Multiply by your provider's price per token.
 

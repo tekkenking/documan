@@ -1,0 +1,58 @@
+{
+    "id": "15",
+    "model": "gpt-6-luna",
+    "seconds": 4.59,
+    "cost": 0.0003634,
+    "ai": {
+        "classify": {
+            "label": "street scene"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image does not show an indoor office.",
+            "checks": [
+                {
+                    "claim": "a crowd of people outdoors",
+                    "passed": true,
+                    "reason": "The image clearly shows a crowd of people outdoors."
+                },
+                {
+                    "claim": "an indoor office",
+                    "passed": false,
+                    "reason": "The image does not show an indoor office."
+                }
+            ]
+        },
+        "describe": {
+            "alt": "A crowded market street with people walking between stalls, with mountains rising in the background.",
+            "description": "People move through a busy street market lined with small shops and stalls. Green mountains rise behind the settlement.",
+            "tags": [
+                "street market",
+                "crowd",
+                "market stalls",
+                "shops",
+                "mountains",
+                "rural town",
+                "walking",
+                "outdoors"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 2154,
+            "output_tokens": 296
+        }
+    },
+    "base_name": "3xOklc8tnYJPwiYt.jpg"
+}

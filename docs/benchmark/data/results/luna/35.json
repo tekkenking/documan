@@ -1,0 +1,78 @@
+{
+    "id": "35",
+    "model": "gpt-6-luna",
+    "seconds": 10.31,
+    "cost": 0.0009211,
+    "ai": {
+        "classify": {
+            "label": "identity document"
+        },
+        "readable": {
+            "passed": true,
+            "problems": [],
+            "reason": ""
+        },
+        "moderate": {
+            "safe": true,
+            "flags": [],
+            "reason": ""
+        },
+        "verify": {
+            "passed": false,
+            "reason": "The image shows a passport, not a driver licence.",
+            "checks": [
+                {
+                    "claim": "a passport",
+                    "passed": true,
+                    "reason": "The image clearly shows a passport."
+                },
+                {
+                    "claim": "a driver licence",
+                    "passed": false,
+                    "reason": "The image shows a passport, not a driver licence."
+                }
+            ]
+        },
+        "find": {
+            "passed": false,
+            "found": {
+                "Mehmet": true,
+                "U12345678": true,
+                "Yilmaz": false
+            }
+        },
+        "expiry": {
+            "passed": true,
+            "expires": "2032-09-15"
+        },
+        "extract": {
+            "holder surname": "ÖRNEK",
+            "document number": "U12345678",
+            "expiry date": "2032-09-15"
+        },
+        "name": {
+            "suggested": "turkish-passport-sample-document"
+        },
+        "describe": {
+            "alt": "Turkish passport showing a portrait, printed personal details, security features, and machine-readable lines.",
+            "description": "A Turkish passport is shown open to its identity page, with a portrait, printed fields, a signature, and machine-readable text. The document is marked as a sample.",
+            "tags": [
+                "passport",
+                "turkey",
+                "turkish",
+                "identity document",
+                "document",
+                "portrait",
+                "security features",
+                "machine-readable text"
+            ]
+        },
+        "connection": "gpt",
+        "model": "gpt-6-luna",
+        "usage": {
+            "input_tokens": 1486,
+            "output_tokens": 1545
+        }
+    },
+    "base_name": "turkish-passport-sample-document-rztjfe.jpg"
+}
