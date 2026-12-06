@@ -7,49 +7,53 @@ namespace Tekkenking\Documan\Rules;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Http\UploadedFile;
+use Tekkenking\Documan\FileTypes;
 
 /**
- * Validates that an uploaded file's MIME type is in the list of allowed
- * Documan extension groups (image, pdf, document, excel, powerpoint).
+ * Validates that an uploaded file is of a kind documan accepts, judged by
+ * its content: image, pdf, document, excel or powerpoint. Only the types
+ * listed in the config's allowedFileExtensions pass, so a file this rule
+ * accepts is one upload() will store. extensions() replaces that list for
+ * one rule; give the upload the same list.
  *
  * Usage:
- *   'avatar' => ['required', new DocumanFile('image')],
- *   'report' => ['required', new DocumanFile(['pdf', 'document'])],
- *   'any'    => ['required', new DocumanFile()],
+ *   'avatar' => ['required', Documan::fileType('image')],
+ *   'report' => ['required', Documan::fileType('pdf', 'document')],
+ *   'any'    => ['required', Documan::fileType()],
+ *   'photo'  => ['required', Documan::fileType('image')->extensions('jpg', 'png', 'avif')],
  */
 class DocumanFile implements ValidationRule
 {
-    /** MIME type → extension group */
-    private const MIME_TO_GROUP = [
-        'image/jpeg'          => 'image',
-        'image/png'           => 'image',
-        'image/gif'           => 'image',
-        'image/webp'          => 'image',
-        'image/avif'          => 'image',
-        'application/vnd.ms-excel'                                                       => 'excel',
-        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'              => 'excel',
-        'text/csv'                                                                       => 'excel',
-        'application/msword'                                                             => 'document',
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document'       => 'document',
-        'application/vnd.ms-powerpoint'                                                  => 'powerpoint',
-        'application/vnd.openxmlformats-officedocument.presentationml.presentation'     => 'powerpoint',
-        'application/pdf'                                                                => 'pdf',
-    ];
+    /** The kinds documan recognises by content. */
+    private const GROUPS = ['image', 'excel', 'document', 'powerpoint', 'pdf'];
 
-    /** @var array<string> */
-    private array $allowedGroups;
+    /** @var list<string>|null The kinds asked for, or null for every kind the config allows. */
+    private ?array $groups;
+
+    /** @var array<string, list<string>>|null Set by extensions(), in place of the config's list. */
+    private ?array $extensions = null;
 
     /**
      * @param string|array<string>|null $groups  Restrict to specific groups (e.g. 'image', ['pdf', 'document']).
-     *                                           Pass null/empty to allow all Documan-supported groups.
+     *                                           Pass null/empty to allow every group in the config.
      */
     public function __construct(string|array|null $groups = null)
     {
-        if (is_null($groups) || $groups === []) {
-            $this->allowedGroups = array_unique(array_values(self::MIME_TO_GROUP));
-        } else {
-            $this->allowedGroups = (array) $groups;
-        }
+        $this->groups = $groups === null || $groups === [] ? null : array_values((array) $groups);
+    }
+
+    /**
+     * Allow these extensions instead of the config's allowedFileExtensions,
+     * for this rule only: ->extensions('jpg', 'png', 'avif'). The file's
+     * content must still match.
+     *
+     * @param string|array<int, string> ...$extensions
+     */
+    public function extensions(string|array ...$extensions): static
+    {
+        $this->extensions = FileTypes::grouped($extensions);
+
+        return $this;
     }
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
@@ -59,12 +63,27 @@ class DocumanFile implements ValidationRule
             return;
         }
 
-        $mimeType = $value->getMimeType();
-        $group    = self::MIME_TO_GROUP[$mimeType] ?? null;
+        $mimeType = (string) $value->getMimeType();
+        $group = documan_mime_group($mimeType);
+        $allowed = $this->allowedExtensions();
+        $groups = $this->groups ?? array_values(array_intersect(self::GROUPS, array_keys($allowed)));
+        $listed = array_intersect(documan_extensions_for_mime($mimeType), $allowed[$group] ?? []) !== [];
 
-        if ($group === null || !in_array($group, $this->allowedGroups, true)) {
-            $allowed = implode(', ', $this->allowedGroups);
-            $fail("The :attribute must be a valid file type. Allowed types: {$allowed}.");
+        if ($group === null || !in_array($group, $groups, true) || !$listed) {
+            $fail('The :attribute must be a valid file type. Allowed types: '.implode(', ', $groups).'.');
         }
+    }
+
+    /**
+     * The list from extensions(), else the config's allowedFileExtensions,
+     * else the package's own when the app's config has none.
+     *
+     * @return array<string, list<string>>
+     */
+    private function allowedExtensions(): array
+    {
+        $allowed = $this->extensions ?? config('documan.allowedFileExtensions');
+
+        return is_array($allowed) ? $allowed : FileTypes::all();
     }
 }

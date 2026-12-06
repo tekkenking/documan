@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`extensions()` sets the allowed types at run time,** in place of the config's `allowedFileExtensions`, on the file-type rule (`Documan::fileType('image')->extensions('jpg', 'png', 'avif')`) and on an upload (`documan()->extensions('jpg', 'png', 'avif')->upload(...)`). The file's content must still match. A type documan can't recognise by content, such as `zip`, throws a `DocumanException` that points to `addExtension()`.
+
+### Fixed
+
+- **`Documan::fileType()` follows `allowedFileExtensions`.** It had its own list of types, so it could pass a file that `upload()` then refused: with a config published before 1.2, an AVIF passed the rule and the upload answered with a plain-text 422 instead of a form error. It now passes only the types in the config, and `fileType()` with no kind named allows only the kinds the config lists. With no `allowedFileExtensions` in the config, every type documan supports is allowed, as before.
+
 ## [1.2.0] - 2026-12-06
 
 AVIF throughout, links to WebP and AVIF copies that work for private files, and every validation rule from `Documan::`.
