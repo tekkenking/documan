@@ -208,7 +208,7 @@ class Documan implements \JsonSerializable, \Stringable
      *   $name             — the original (no prefix)
      *   'original_'.$name — the original as older versions stored it
      *   '{size}_'.$name   — each resized variant
-     *   the same with .webp — the copy made when outputWebp is on
+     *   the same with .webp and .avif — the copies made when outputWebp or outputAvif is on
      *
      * @return array<int, string>
      */
@@ -229,8 +229,8 @@ class Documan implements \JsonSerializable, \Stringable
 
             $variant = $size . '_' . $name;
             $candidates[] = $variant;
-            //The original never has a .webp copy, only the variants do.
-            $candidates[] = preg_replace('/\.\w+$/', '.webp', $variant) ?? $variant;
+            //The original never has a .webp or .avif copy, only the variants do.
+            array_push($candidates, ...ImageResizer::possibleCopies($variant));
         }
 
         return array_values(array_unique($candidates));

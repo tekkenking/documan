@@ -291,14 +291,14 @@ trait WriteDocuman
     }
 
     /**
-     * A variant and, when WebP copies are on, its .webp twin.
+     * A variant and, when WebP or AVIF copies are on, its .webp and .avif twins.
      */
     private function rememberVariant(string $fileName): void
     {
         $this->writtenFiles[] = $fileName;
 
-        if ($this->config['outputWebp'] ?? false) {
-            $this->writtenFiles[] = preg_replace('/\.\w+$/', '.webp', $fileName) ?? $fileName;
+        foreach (ImageResizer::copiesSwitchedOn($fileName, $this->config) as $copy) {
+            $this->writtenFiles[] = $copy;
         }
     }
 

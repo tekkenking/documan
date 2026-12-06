@@ -9,6 +9,9 @@ use Illuminate\Support\Facades\Storage;
 
 class ImageResizer
 {
+    /** The extra copies of a resized image documan can save, and the setting that switches each on. */
+    public const COPY_SETTINGS = ['webp' => 'outputWebp', 'avif' => 'outputAvif'];
+
     protected bool $useImagick;
 
     /** @var array{0: float, 1: float}|null Where to centre a crop, as fractions of the width and height. */
@@ -144,7 +147,7 @@ class ImageResizer
     }
 
     /**
-     * Write the resized image, and its WebP copy when that is switched on.
+     * Write the resized image, and its WebP and AVIF copies when those are switched on.
      */
     protected function storeImagickImage(\Imagick $imagick, string $fileNameWithPath): void
     {
@@ -159,25 +162,76 @@ class ImageResizer
             @unlink($primaryTmp);
         }
 
-        $webpPath = preg_replace('/\.\w+$/', '.webp', $fileNameWithPath);
+        foreach (self::copiesSwitchedOn($fileNameWithPath) as $format => $copyPath) {
+            if (\Imagick::queryFormats(strtoupper($format)) === []) {
+                $this->warnCannotWrite($format, 'Imagick');
+                continue;
+            }
 
-        if (!config('documan.outputWebp', false) || $webpPath === null || $webpPath === $fileNameWithPath) {
-            return;
+            $copy = clone $imagick;
+            $copyTmp = $this->createImageTempFile($copyPath);
+
+            try {
+                $copy->setImageFormat($format);
+                //AVIF reads the quality from the wand, not the image; set both.
+                $copy->setImageCompressionQuality(self::copyQuality($format, $quality));
+                $copy->setCompressionQuality(self::copyQuality($format, $quality));
+                $copy->writeImage($copyTmp);
+                $this->putTempFile($copyTmp, $copyPath);
+            } finally {
+                @unlink($copyTmp);
+                $copy->clear();
+                $copy->destroy();
+            }
+        }
+    }
+
+    /**
+     * The extra copies switched on for a resized image: format => its name.
+     * A copy in the image's own format is skipped.
+     *
+     * @return array<string, string>
+     */
+    public static function copiesSwitchedOn(string $fileName, ?array $config = null): array
+    {
+        $copies = [];
+        foreach (self::COPY_SETTINGS as $format => $setting) {
+            $on = $config !== null ? ($config[$setting] ?? false) : config('documan.'.$setting, false);
+            $copyName = self::copyName($fileName, $format);
+            if ($on && $copyName !== $fileName) {
+                $copies[$format] = $copyName;
+            }
         }
 
-        $webp = clone $imagick;
-        $webpTmp = $this->createImageTempFile($webpPath);
+        return $copies;
+    }
 
-        try {
-            $webp->setImageFormat('webp');
-            $webp->setImageCompressionQuality($quality);
-            $webp->writeImage($webpTmp);
-            $this->putTempFile($webpTmp, $webpPath);
-        } finally {
-            @unlink($webpTmp);
-            $webp->clear();
-            $webp->destroy();
-        }
+    /**
+     * Every extra copy a resized image may have, switched on or not.
+     *
+     * @return list<string>
+     */
+    public static function possibleCopies(string $fileName): array
+    {
+        return array_map(fn (string $format) => self::copyName($fileName, $format), array_keys(self::COPY_SETTINGS));
+    }
+
+    private static function copyName(string $fileName, string $format): string
+    {
+        return preg_replace('/\.\w+$/', '.'.$format, $fileName) ?? $fileName;
+    }
+
+    /**
+     * AVIF has its own quality: at the JPEG number it comes out as big as the JPEG.
+     */
+    private static function copyQuality(string $format, int $quality): int
+    {
+        return $format === 'avif' ? (int) config('documan.avifQuality', 70) : $quality;
+    }
+
+    private function warnCannotWrite(string $format, string $engine): void
+    {
+        logger()->warning("Documan: {$engine} on this server cannot write ".strtoupper($format).', so no .'.$format.' copy was made.');
     }
 
     protected function addWatermarkImagick(\Imagick $imagick, string $watermarkPath): void
@@ -397,7 +451,7 @@ class ImageResizer
     }
 
     /**
-     * Write the resized image, and its WebP copy when that is switched on.
+     * Write the resized image, and its WebP and AVIF copies when those are switched on.
      *
      * @param \GdImage $dstImage
      */
@@ -413,19 +467,26 @@ class ImageResizer
             @unlink($primaryTmp);
         }
 
-        $webpPath = preg_replace('/\.\w+$/', '.webp', $fileNameWithPath);
+        foreach (self::copiesSwitchedOn($fileNameWithPath) as $format => $copyPath) {
+            $canWrite = $format === 'webp' ? function_exists('imagewebp') : function_exists('imageavif') && (imagetypes() & IMG_AVIF);
+            if (!$canWrite) {
+                //GD built without WebP has always skipped quietly; AVIF is often missing, so say so.
+                if ($format !== 'webp') {
+                    $this->warnCannotWrite($format, 'GD');
+                }
+                continue;
+            }
 
-        if (!config('documan.outputWebp', false) || !function_exists('imagewebp') || $webpPath === null || $webpPath === $fileNameWithPath) {
-            return;
-        }
+            $copyTmp = $this->createImageTempFile($copyPath);
 
-        $webpTmp = $this->createImageTempFile($webpPath);
-
-        try {
-            imagewebp($dstImage, $webpTmp, 85);
-            $this->putTempFile($webpTmp, $webpPath);
-        } finally {
-            @unlink($webpTmp);
+            try {
+                $format === 'webp'
+                    ? imagewebp($dstImage, $copyTmp, 85)
+                    : imageavif($dstImage, $copyTmp, self::copyQuality($format, $quality));
+                $this->putTempFile($copyTmp, $copyPath);
+            } finally {
+                @unlink($copyTmp);
+            }
         }
     }
 
