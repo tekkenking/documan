@@ -204,3 +204,16 @@ it('reports a GPT refusal as declined', function () {
 
     expect($result['ai']['error'])->toContain('declined to analyse the image');
 });
+
+it('reports the tokens each request used, so you can see what it cost', function () {
+    config()->set('documan.ai.default', 'gpt');
+    config()->set('documan.ai.connections.gpt.api_key', 'test-key');
+    $answer = json_encode(['describe' => ['alt' => 'A red square', 'description' => 'Red.', 'tags' => ['red']]]);
+    Http::fake(['api.openai.com/*' => Http::response(['status' => 'completed', 'usage' => ['input_tokens' => 1234, 'output_tokens' => 56], 'output' => [
+        ['type' => 'message', 'content' => [['type' => 'output_text', 'text' => $answer]]],
+    ]])]);
+
+    $result = (new Documan('testing'))->upload_without_request(photoUpload());
+
+    expect($result['ai']['usage'])->toBe(['input_tokens' => 1234, 'output_tokens' => 56]);
+});

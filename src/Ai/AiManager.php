@@ -38,8 +38,10 @@ final class AiManager
         foreach ($attempts as [$name, $override]) {
             try {
                 $chosen = $override ?? $this->model($name);
+                $driver = $this->driver($name);
+                $data = $driver->analyze($prompt, $chosen);
 
-                return new AiAnswer($this->driver($name)->analyze($prompt, $chosen), $name, $chosen);
+                return new AiAnswer($data, $name, $chosen, $driver instanceof ReportsUsage ? $driver->lastUsage() : null);
             } catch (\Throwable $e) {
                 $failure = $e;
             }

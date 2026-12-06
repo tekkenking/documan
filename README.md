@@ -906,6 +906,8 @@ composer require laravel/ai
 
 The image is sent at the `medium` size (800 px, set by `ai.send_size`), or `big` (1600 px) when text must be read. Smaller is cheaper and faster. Check your provider's current prices.
 
+To see what each file cost, `$result['ai']['usage']` holds the tokens the request used, such as `['input_tokens' => 2243, 'output_tokens' => 309]`, from the `claude` and `gpt` connections. Multiply by your provider's price per token.
+
 ### When the AI fails
 
 By default the upload still succeeds, and `$result['ai']` holds `['error' => '…']`, which is also logged. Set `ai.on_failure` to `'throw'` to stop the upload instead; any files already stored are removed. A file with a check is always refused when the AI fails, as described above.

@@ -9,13 +9,17 @@ use Illuminate\Support\Facades\Http;
 use Tekkenking\Documan\Ai\AiDriver;
 use Tekkenking\Documan\Ai\AiPrompt;
 use Tekkenking\Documan\Ai\DocumanAiException;
+use Tekkenking\Documan\Ai\ReportsUsage;
 
 /**
  * GPT, through OpenAI's Responses API and Laravel's HTTP client, so it
  * needs no extra package and tests can fake it with Http::fake().
  */
-final class OpenAiDriver implements AiDriver
+final class OpenAiDriver implements AiDriver, ReportsUsage
 {
+    /** @var array{input_tokens: int, output_tokens: int}|null */
+    private ?array $usage = null;
+
     private const URL = 'https://api.openai.com/v1/responses';
 
     /**
@@ -39,8 +43,16 @@ final class OpenAiDriver implements AiDriver
         if ($response->failed()) {
             throw new DocumanAiException("documan: the {$this->connection} AI connection returned HTTP {$response->status()}.");
         }
+        $this->usage = is_array($response->json('usage'))
+            ? ['input_tokens' => (int) $response->json('usage.input_tokens', 0), 'output_tokens' => (int) $response->json('usage.output_tokens', 0)]
+            : null;
 
         return $this->answer($response);
+    }
+
+    public function lastUsage(): ?array
+    {
+        return $this->usage;
     }
 
     /**

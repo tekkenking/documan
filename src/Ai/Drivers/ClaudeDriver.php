@@ -15,12 +15,16 @@ use Anthropic\RequestOptions;
 use Tekkenking\Documan\Ai\AiDriver;
 use Tekkenking\Documan\Ai\AiPrompt;
 use Tekkenking\Documan\Ai\DocumanAiException;
+use Tekkenking\Documan\Ai\ReportsUsage;
 
 /**
  * Claude, through Anthropic's official PHP SDK (composer require anthropic-ai/sdk).
  */
-final class ClaudeDriver implements AiDriver
+final class ClaudeDriver implements AiDriver, ReportsUsage
 {
+    /** @var array{input_tokens: int, output_tokens: int}|null */
+    private ?array $usage = null;
+
     /**
      * @param array<string, mixed> $settings The connection's settings.
      */
@@ -47,7 +51,14 @@ final class ClaudeDriver implements AiDriver
             requestOptions: RequestOptions::with(timeout: (float) ($this->settings['timeout'] ?? 30)),
         );
 
+        $this->usage = ['input_tokens' => $message->usage->inputTokens, 'output_tokens' => $message->usage->outputTokens];
+
         return $this->answer($message);
+    }
+
+    public function lastUsage(): ?array
+    {
+        return $this->usage;
     }
 
     private function fileBlock(AiPrompt $prompt): ImageBlockParam|DocumentBlockParam

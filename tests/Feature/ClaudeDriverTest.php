@@ -58,7 +58,8 @@ it('sends the image, the rules and the JSON schema in the shape the API expects'
         ->and($sent['messages'][0]['content'][1])->toMatchArray(['type' => 'text', 'text' => 'describe the image'])
         ->and($sent['output_config']['effort'])->toBe('low')
         ->and($sent['output_config']['format']['type'])->toBe('json_schema')
-        ->and($sent['output_config']['format']['schema']['required'])->toBe(['describe']);
+        ->and($sent['output_config']['format']['schema']['required'])->toBe(['describe'])
+        ->and($driver->lastUsage())->toBe(['input_tokens' => 1200, 'output_tokens' => 60]);
 });
 
 it('sends a PDF as a document block', function () {

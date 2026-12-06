@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **AI in the background.** `->inBackground($context)`, or `ai.background`, stores the upload straight away and asks the AI on the queue. The answer arrives as a `FileAnalyzed` event, followed by `FileFailedCheck` for a failed check, or `FileAnalysisFailed` when every try fails. Checks that refuse uploads still run in the foreground.
 - **The `laravel-ai` driver.** Use any provider the Laravel AI SDK supports, such as Gemini or a local Ollama model (`composer require laravel/ai`, PHP 8.3+). Fake it in tests with `DocumanAgent::fake()`.
 
+- **Token usage.** `$result['ai']['usage']` shows the input and output tokens each request used, from the Claude and GPT connections, so you can see what each file cost.
+
 ### Changed
 
 - **A config published before 1.1 now removes the GPS position from new image uploads** (`'location'` mode). Set `'strip_metadata' => false` to keep storing images exactly as uploaded.

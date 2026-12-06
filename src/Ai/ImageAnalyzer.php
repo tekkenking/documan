@@ -36,12 +36,13 @@ final class ImageAnalyzer
             $result[$name] = $task->result((array) ($answer->data[$name] ?? []));
         }
 
+        $usage = $answer->usage;
         $redact = $tasks['redact'] ?? null;
         if ($redact instanceof Redact) {
-            $result['redact'] = $this->morePasses($imagePath, $redact, (array) $result['redact'], $answer->connection, $answer->model);
+            [$result['redact'], $usage] = $this->morePasses($imagePath, $redact, (array) $result['redact'], $answer, $usage);
         }
 
-        return $result + ['connection' => $answer->connection, 'model' => $answer->model];
+        return $result + array_filter(['connection' => $answer->connection, 'model' => $answer->model, 'usage' => $usage], fn ($value) => $value !== null);
     }
 
     /**
@@ -49,19 +50,23 @@ final class ImageAnalyzer
      * answer found, since one missed area is a leak.
      *
      * @param array<string, mixed> $first
-     * @return array<string, mixed>
+     * @param array{input_tokens: int, output_tokens: int}|null $usage
+     * @return array{0: array<string, mixed>, 1: array{input_tokens: int, output_tokens: int}|null} The areas, and the tokens used in all.
      */
-    private function morePasses(string $path, Redact $redact, array $first, string $connection, string $model): array
+    private function morePasses(string $path, Redact $redact, array $first, AiAnswer $firstAnswer, ?array $usage): array
     {
         $areas = (array) ($first['areas'] ?? []);
         $passes = max(1, (int) ($this->settings['features']['redact']['passes'] ?? 2));
 
         for ($pass = 2; $pass <= $passes; $pass++) {
-            $answer = (new AiManager($this->settings))->analyze($this->prompt($path, ['redact' => $redact]), $connection, $model);
+            $answer = (new AiManager($this->settings))->analyze($this->prompt($path, ['redact' => $redact]), $firstAnswer->connection, $firstAnswer->model);
             $areas = array_merge($areas, (array) ($redact->result((array) ($answer->data['redact'] ?? []))['areas'] ?? []));
+            if ($usage !== null && $answer->usage !== null) {
+                $usage = ['input_tokens' => $usage['input_tokens'] + $answer->usage['input_tokens'], 'output_tokens' => $usage['output_tokens'] + $answer->usage['output_tokens']];
+            }
         }
 
-        return ['areas' => $areas];
+        return [['areas' => $areas], $usage];
     }
 
     /**
