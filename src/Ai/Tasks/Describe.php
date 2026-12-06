@@ -9,6 +9,9 @@ namespace Tekkenking\Documan\Ai\Tasks;
  */
 final class Describe implements AiTask
 {
+    /** Words about the file, not what it shows, which models sometimes add. */
+    private const NOT_TAGS = ['image', 'photo', 'photograph', 'picture', 'alt text', 'alt', 'description', 'text overlay'];
+
     public function __construct(private int $altMaxLength = 125, private int $maxTags = 10)
     {
     }
@@ -23,8 +26,9 @@ final class Describe implements AiTask
         return "describe: 'alt' is alt text for someone using a screen reader: what the image shows and why it "
             ."matters, in at most {$this->altMaxLength} characters, without starting with 'image of' or 'picture of'. "
             ."'description' is one to three sentences with more detail. 'tags' are up to {$this->maxTags} short, "
-            .'lowercase keywords for search. Describe people by what they are doing and wearing; never name a real '
-            .'person from their face, and never guess anyone\'s age, sex, ethnicity or other personal traits.';
+            .'lowercase keywords for search, naming what the image shows: things, places, activities, colours. '
+            ."No tags about the file or these instructions, such as 'image', 'photo' or 'alt text'. "
+            .'Describe people by what they are doing and wearing; never name a real person from their face, and never guess anyone\'s age, sex, ethnicity or other personal traits.';
     }
 
     public function schema(): array
@@ -43,10 +47,10 @@ final class Describe implements AiTask
 
     public function result(array $answer): array
     {
-        $tags = array_values(array_filter(array_map(
-            fn ($tag) => is_string($tag) ? trim($tag) : '',
-            (array) ($answer['tags'] ?? [])
-        )));
+        $tags = array_values(array_filter(
+            array_map(fn ($tag) => is_string($tag) ? mb_strtolower(trim($tag)) : '', (array) ($answer['tags'] ?? [])),
+            fn (string $tag) => $tag !== '' && !in_array($tag, self::NOT_TAGS, true)
+        ));
 
         return [
             'alt' => $this->shorten(trim((string) ($answer['alt'] ?? ''))),

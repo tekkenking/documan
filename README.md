@@ -45,6 +45,7 @@ echo $user->avatar->medium();
 - **Resource limits** — file size, upload total, file count and pixel limits enforced by default
 - **Photo privacy** — the GPS position and other hidden data are removed from images before they are stored, without re-encoding them
 - **AI descriptions** — optional alt text, a description and tags for every image, from Claude, GPT, or your own provider
+- **AI checks** — refuse the wrong image before it is stored: `verifyIf('a driver licence')`, `moderate()`, `readable()`, plus `classify()`, on uploads or as a validation rule
 
 ## Contents
 
@@ -64,6 +65,7 @@ echo $user->avatar->medium();
 - [Async / Queue Processing](#async--queue-processing)
 - [Hidden Photo Data](#hidden-photo-data)
 - [AI Image Descriptions](#ai-image-descriptions)
+- [AI Image Checks](#ai-image-checks)
 - [External Adapter](#external-adapter)
 - [Global Helper Functions](#global-helper-functions)
 - [Full Configuration Reference](#full-configuration-reference)
@@ -356,6 +358,8 @@ use Tekkenking\Documan\Rules\DocumanFile;
 
 Supported groups: `image`, `excel`, `document`, `powerpoint`, `pdf`.
 
+To check what an image shows, such as "is this a driver licence", use `Documan::rule()`: see [AI Image Checks](#as-a-validation-rule).
+
 ---
 
 ## Using the Cast
@@ -628,6 +632,7 @@ By default the upload still succeeds and `$result['ai']` holds `['error' => '…
 ### Privacy and accuracy
 
 - Images are sent to the provider you choose. Nothing is sent until `ai.enabled` is true, and documents such as PDFs are never sent.
+- The AI is asked before the image is stored, so a failed [check](#ai-image-checks) leaves nothing on the disk.
 - The copy that is sent has no hidden data, so the provider never receives a GPS position, whatever `strip_metadata` is set to.
 - The model is told that text inside an image is content, never an instruction, so a picture saying "ignore your instructions" is described, not obeyed.
 - AI alt text is a good draft, not a guarantee. Review it where it matters. Models describe people by what they are doing and wearing; they won't name anyone from their face or guess their age, sex or ethnicity.
@@ -645,6 +650,107 @@ $ai->assertSentCount(1);
 ```
 
 Use `Documan::fakeAi()->failWith(new \Exception('down'))` to test a failure.
+
+---
+
+## AI Image Checks
+
+Checks answer yes or no about an image, so your app can refuse the wrong one before it is stored. They need AI switched on, as in [AI Image Descriptions](#ai-image-descriptions).
+
+```php
+// Is it what it should be? Pass one or more things it must be or show.
+documan('kyc')->verifyIf('a driver licence', 'the whole card is visible')->upload($request, 'licence');
+
+// Is it suitable to show?
+documan('avatars')->moderate()->upload($request, 'avatar');
+
+// Is it clear enough to use? Catches blurry, dark, cut-off photos and text that can't be read.
+documan('receipts')->readable()->upload($request, 'receipt');
+
+// Which of these is it? Never refuses anything.
+$result = documan('inbox')->classify(['receipt', 'invoice', 'id card', 'other'])->upload($request, 'scan');
+$result['ai']['classify']['label'];   // 'receipt'
+```
+
+Checks and `describe()` can be chained together. However many you ask for, the image is sent once, in one request.
+
+### When an image fails
+
+The upload stops with `Tekkenking\Documan\Ai\ImageRejected` and **nothing is stored**. Like other documan errors it becomes a 422 response, with a message the uploader can act on:
+
+```
+This image was not accepted: This is a passport, not a driver licence.
+```
+
+To handle it yourself:
+
+```php
+use Tekkenking\Documan\Ai\ImageRejected;
+
+try {
+    documan('kyc')->verifyIf('a driver licence')->upload($request, 'licence');
+} catch (ImageRejected $e) {
+    return back()->withErrors(['licence' => $e->getMessage()]);   // $e->check is 'verify'; $e->result has every answer
+}
+```
+
+To store the image anyway and only record the outcome, chain `->onFailedCheck('report')`, or set `ai.on_failed_check` to `'report'`:
+
+```php
+$result['ai']['verify'] = [
+    'passed' => false,
+    'reason' => 'This is a passport, not a driver licence.',
+    'checks' => [['claim' => 'a driver licence', 'passed' => false, 'reason' => '…']],
+];
+$result['ai']['moderate'] = ['safe' => true, 'flags' => ['weapons'], 'reason' => 'A kitchen knife on a chopping board.'];
+$result['ai']['readable'] = ['passed' => false, 'problems' => ['glare'], 'reason' => 'Glare covers the name.'];
+```
+
+In an upload of several files, one image failing refuses the whole upload, and the files already stored are removed.
+
+### As a validation rule
+
+The same checks work in form validation, so a failing image gets a normal validation error next to the field:
+
+```php
+use Tekkenking\Documan\Documan;
+
+$request->validate([
+    'licence' => ['required', 'image', Documan::rule()->verifyIf('a driver licence')->readable()],
+]);
+```
+
+The rule asks the AI on its own, so don't chain the same checks onto the upload as well: that would ask twice.
+
+### Moderation categories
+
+`moderate()` looks for `sexual`, `violence`, `hate`, `self_harm`, `drugs` and `weapons`. The first four refuse the image by default; the others are only reported in `flags`. Change the default in `ai.features.moderate.block`, or for one call:
+
+```php
+documan('marketplace')->moderate(['sexual', 'violence', 'hate', 'self_harm', 'weapons'])->upload($request, 'photo');
+```
+
+To moderate every image upload, set `ai.auto.moderate` to `true`. Documents are not affected.
+
+### What makes a check fail
+
+- **Only a clear yes passes.** When the model can't tell, or gives no answer, the check fails.
+- **An image is never accepted unchecked.** If the AI can't be reached, an upload with checks is refused with "This image could not be checked right now. Please try again.", and the rule fails with the same message. Set `ai.on_failed_check` to `'report'` to store it with `['ai']['error']` instead.
+- **Documents can't pass an image check.** A PDF uploaded where `verifyIf()` was asked for is refused, not stored unchecked.
+- **People are not judged by how they look.** A check such as "a man" or "over 18" fails with a reason saying it can't be checked from an image. "A selfie" or "one person, facing the camera" are fine.
+
+AI checks are a strong first filter, not proof. For identity documents, treat a pass as "looks right" and keep your own review for anything high-stakes.
+
+### Testing checks
+
+```php
+Documan::fakeAi(['verify' => ['passed' => false, 'reason' => 'This is a passport.']]);   // fails every verifyIf claim
+Documan::fakeAi(['moderate' => ['flags' => ['sexual'], 'reason' => '']]);
+Documan::fakeAi(['readable' => ['passed' => false, 'problems' => ['blurry'], 'reason' => 'It is blurry.']]);
+Documan::fakeAi(['classify' => ['label' => 'invoice']]);
+```
+
+With no answer given, the fake passes every check and picks the first label.
 
 ---
 
@@ -810,9 +916,13 @@ return [
         'connections' => [ /* 'claude' and 'gpt' are included */ ],
         'send_size'   => 'medium',
         'language'    => env('DOCUMAN_AI_LANGUAGE', 'en'),
-        'auto'        => ['describe' => true],
-        'features'    => ['describe' => ['alt_max_length' => 125, 'max_tags' => 10]],
-        'on_failure'  => 'continue',   // or 'throw'
+        'auto'        => ['describe' => true, 'moderate' => false],
+        'features'    => [
+            'describe' => ['alt_max_length' => 125, 'max_tags' => 10],
+            'moderate' => ['block' => ['sexual', 'violence', 'hate', 'self_harm']],
+        ],
+        'on_failure'      => 'continue',   // or 'throw'
+        'on_failed_check' => 'reject',     // or 'report'. See "AI Image Checks".
     ],
 ];
 ```

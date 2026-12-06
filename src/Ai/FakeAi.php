@@ -42,11 +42,33 @@ final class FakeAi implements AiDriver
         }
 
         $answer = [];
-        foreach (array_keys($prompt->schema['properties'] ?? []) as $task) {
-            $answer[$task] = $this->answers[$task] ?? self::defaults()[$task] ?? [];
+        foreach ($prompt->schema['properties'] ?? [] as $task => $schema) {
+            $answer[$task] = $this->answerFor((string) $task, (array) $schema);
         }
 
         return $answer;
+    }
+
+    /**
+     * The answer given for the task, or one that passes. For verify, one
+     * ['passed' => ..., 'reason' => ...] answers every claim.
+     *
+     * @param array<string, mixed> $schema
+     * @return array<string, mixed>
+     */
+    private function answerFor(string $task, array $schema): array
+    {
+        $given = $this->answers[$task] ?? null;
+        if ($task === 'verify' && (!is_array($given) || array_key_exists('passed', $given))) {
+            $each = is_array($given) ? $given + ['reason' => ''] : ['passed' => true, 'reason' => 'It matches.'];
+
+            return array_fill_keys(array_keys($schema['properties'] ?? []), $each);
+        }
+        if ($task === 'classify' && $given === null) {
+            return ['label' => $schema['properties']['label']['enum'][0] ?? null];
+        }
+
+        return is_array($given) ? $given : (self::defaults()[$task] ?? []);
     }
 
     /**
@@ -72,6 +94,10 @@ final class FakeAi implements AiDriver
      */
     private static function defaults(): array
     {
-        return ['describe' => ['alt' => 'A test image', 'description' => 'A test image.', 'tags' => ['test']]];
+        return [
+            'describe' => ['alt' => 'A test image', 'description' => 'A test image.', 'tags' => ['test']],
+            'moderate' => ['flags' => [], 'reason' => ''],
+            'readable' => ['passed' => true, 'problems' => [], 'reason' => ''],
+        ];
     }
 }

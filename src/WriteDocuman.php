@@ -431,6 +431,7 @@ trait WriteDocuman
 
     private function _processOtherDocs($extnGroup): array
     {
+        $this->assertNoChecksForDocument();
         $fileNameInSizes['fileType'] = $extnGroup;
         $fileNameInSizes['base_name'] = $this->filename;
 
@@ -496,10 +497,12 @@ trait WriteDocuman
             //Cleaned once, so the original and every size come from a
             //copy without the hidden data, such as the GPS position.
             [$cleanPath, $isCleanTemp] = (new MetadataStripper)->strip($localSourcePath, $this->metadataMode());
+
+            //Asked first, so an image that fails a check is never stored.
+            $ai = $this->aiResultFor($cleanPath);
             $this->putFileFromPath($cleanPath, $baseFileName);
 
             $result = $this->storeSizes($fileNameInSizes, $cleanPath, $fileName, $extension);
-            $ai = $this->aiResultFor($cleanPath);
 
             return $ai === null ? $result : $result + ['ai' => $ai];
         } finally {

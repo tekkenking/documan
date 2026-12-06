@@ -106,15 +106,29 @@ return [
         // call with ->withoutAi().
         'auto' => [
             'describe' => true,
+            'moderate' => false,   // true refuses unsuitable images on every upload
         ],
 
         'features' => [
             'describe' => ['alt_max_length' => 125, 'max_tags' => 10],
+
+            // The categories that fail ->moderate(). The others found are
+            // only reported. All of them: sexual, violence, hate,
+            // self_harm, drugs, weapons.
+            'moderate' => ['block' => ['sexual', 'violence', 'hate', 'self_harm']],
         ],
 
         // 'continue' keeps the upload when the AI fails and puts the reason
         // in ['ai']['error']; 'throw' stops the upload with an exception.
+        // An upload with a check (verifyIf, moderate, readable) is refused
+        // when the AI fails, unless on_failed_check is 'report'.
         'on_failure' => 'continue',
+
+        // What a failed check does: 'reject' stops the upload with an
+        // ImageRejected exception (a 422 with a reason the uploader can
+        // read) and stores nothing; 'report' stores the file and puts the
+        // outcome in ['ai']. Override per call with ->onFailedCheck().
+        'on_failed_check' => 'reject',
     ],
 
     /**

@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Photo privacy.** The GPS position and other hidden data are removed from images before they are stored, from the original and every size. The pixels are never re-encoded. `strip_metadata` chooses `'all'` (the new default), `'location'` (GPS only) or `false`; `->stripMetadata()` and `->keepMetadata()` set it for one upload. JPEG (including the extra images iPhones embed), PNG and WebP are cleaned.
 - **AI image descriptions.** With `ai.enabled` on, every image upload gets alt text, a description and tags in `$result['ai']`. Works with Claude (through Anthropic's SDK) and GPT (through OpenAI's Responses API), or a driver of your own, with named connections, a fallback connection, and per-call `->usingAi()`, `->usingModel()` and `->withoutAi()`. `->describe($baseName)` describes a stored file. `Documan::fakeAi()` replaces the provider in tests.
 
+- **AI image checks.** `->verifyIf('a driver licence')`, `->moderate()` and `->readable()` refuse an image that fails, before anything is stored, with an `ImageRejected` exception (a 422 with a reason the uploader can read). `->classify([...])` picks a label. All of them and `describe()` share one request. `Documan::rule()` runs the same checks as a validation rule. `ai.on_failed_check` (or `->onFailedCheck('report')`) stores the image and records the outcome instead; `ai.auto.moderate` moderates every image upload. When the AI can't be reached, an image with checks is refused rather than accepted unchecked.
+
 ### Changed
 
 - **A config published before 1.1 now removes the GPS position from new image uploads** (`'location'` mode). Set `'strip_metadata' => false` to keep storing images exactly as uploaded.
