@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-06
+
+`Documan::fileType()` now agrees with `upload()`, and the allowed file types can be set at run time.
+
 ### Added
 
 - **`extensions()` sets the allowed types at run time,** in place of the config's `allowedFileExtensions`, on the file-type rule (`Documan::fileType('image')->extensions('jpg', 'png', 'avif')`) and on an upload (`documan()->extensions('jpg', 'png', 'avif')->upload(...)`). The file's content must still match. A type documan can't recognise by content, such as `zip`, throws a `DocumanException` that points to `addExtension()`.
