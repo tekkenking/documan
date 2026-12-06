@@ -44,8 +44,13 @@ echo $user->avatar->medium();
 - **WebP output** — an optional `.webp` companion for every variant
 - **Resource limits** — file size, upload total, file count and pixel limits enforced by default
 - **Photo privacy** — the GPS position and other hidden data are removed from images before they are stored, without re-encoding them
-- **AI descriptions** — optional alt text, a description and tags for every image, from Claude, GPT, or your own provider
-- **AI checks** — refuse the wrong image or PDF before it is stored: `verifyIf('a driver licence')`, `moderate()`, `readable()`, `find('Temitayo')`, `notExpired()`, plus `classify()` and `extract()`, on uploads or as a validation rule
+- **Duplicate detection** — every image gets a fingerprint, so the same picture uploaded twice can be refused, with no AI
+- **AI features** (optional, Claude, GPT, or any provider through the Laravel AI SDK):
+  - **Alt text** — a description and tags for every image
+  - **Checks** — refuse the wrong file before it is stored: `verifyIf('a driver licence')`, `moderate()`, `readable()`, `find('Temitayo')`, `notExpired()`, also as a validation rule
+  - **Reading** — `extract(['name', 'expiry date'])` off images and PDFs, and your own questions with `ask()`
+  - **Shaping** — smart crop around the subject, readable file names, and copies with private details blacked out
+  - **No waiting** — run it all on your queue with `inBackground()`
 
 ## Contents
 
@@ -64,9 +69,20 @@ echo $user->avatar->medium();
 - [Storing on S3 and S3-Compatible Disks](#storing-on-s3-and-s3-compatible-disks)
 - [Async / Queue Processing](#async--queue-processing)
 - [Hidden Photo Data](#hidden-photo-data)
-- [AI Image Descriptions](#ai-image-descriptions)
-- [AI Image Checks](#ai-image-checks)
-- [Reading Text and PDFs](#reading-text-and-pdfs)
+- [Spotting Duplicate Images](#spotting-duplicate-images)
+- [AI Features](#ai-features)
+  - [Setting up in 3 steps](#setting-up-in-3-steps)
+  - [Describing images](#describing-images)
+  - [Checking uploads](#checking-uploads)
+  - [Reading text, and PDFs](#reading-text-and-pdfs)
+  - [Smart crop](#smart-crop)
+  - [Readable file names](#readable-file-names)
+  - [Your own questions](#your-own-questions)
+  - [Blacking out private details](#blacking-out-private-details)
+  - [Running in the background](#running-in-the-background)
+  - [Connections and models](#connections-and-models)
+  - [Cost and speed](#cost-and-speed)
+  - [Testing](#testing)
 - [External Adapter](#external-adapter)
 - [Global Helper Functions](#global-helper-functions)
 - [Full Configuration Reference](#full-configuration-reference)
@@ -144,6 +160,7 @@ public function store(Request $request)
         'thumbnail' => 'https://example.com/storage/my_disk/thumbnail_AbCdEfGhIj.jpg',
         'medium'    => 'https://example.com/storage/my_disk/medium_AbCdEfGhIj.jpg',
     ],
+    'fingerprint' => 'c3e1f0a8b4d29e07',         // images only; see "Spotting Duplicate Images"
 ]
 ```
 
@@ -328,6 +345,8 @@ All sizes can be overridden in `config/documan.php` under `defaultImageSizes`, o
 
 A size is a box the image is fitted **inside**. The picture keeps its shape and is never enlarged: a 1600×900 photo asked for at `medium` (800×800) is stored at 800×450, and a 300×200 image stays 300×200. Photos carrying a rotation note from a phone camera are turned upright first.
 
+To **fill** the box instead, cutting off what doesn't fit, add `'crop' => true`: `->medium(['width' => 400, 'height' => 400, 'crop' => true])`. With AI on, the crop is cut around the picture's subject; see [Smart crop](#smart-crop).
+
 For a fully ad-hoc size, use `custom()`:
 
 ```php
@@ -359,7 +378,7 @@ use Tekkenking\Documan\Rules\DocumanFile;
 
 Supported groups: `image`, `excel`, `document`, `powerpoint`, `pdf`.
 
-To check what an image shows, such as "is this a driver licence", use `Documan::rule()`: see [AI Image Checks](#as-a-validation-rule).
+To check what an image or PDF shows, such as "is this a driver licence", use `Documan::rule()`: see [As a validation rule](#as-a-validation-rule).
 
 ---
 
@@ -557,115 +576,119 @@ documan('archive')->keepMetadata()->upload($request, 'scan');
 
 ---
 
-## AI Image Descriptions
+## Spotting Duplicate Images
 
-Documan can ask an AI model to describe each image: **alt text** for screen readers, a longer **description**, and **tags** for search. It is off until you turn it on, and works with Claude, GPT, or a provider of your own.
+Every image upload gets a **fingerprint**: 16 characters describing what the picture looks like. A copy that was resized or re-saved gets the same fingerprint, near enough. No AI is involved, and it costs nothing.
 
-### Setting it up
+```php
+$result = documan('receipts')->upload($request, 'receipt');
 
-Turn it on and add a key for the provider you use:
+$result['fingerprint'];   // 'c3e1f0a8b4d29e07' — keep it with your record
+```
+
+To refuse an image you already have, pass the fingerprints you kept:
+
+```php
+$known = Receipt::where('user_id', $user->id)->pluck('fingerprint');
+
+documan('receipts')->rejectDuplicateOf($known)->upload($request, 'receipt');
+// refused with "This image has already been uploaded." before anything is stored
+```
+
+Or compare two yourself:
+
+```php
+Documan::isDuplicate($a, $b);   // true or false
+```
+
+Good for the same receipt claimed twice, or the same listing photo posted again.
+
+- **What it catches:** the same picture resized, re-compressed, converted (JPEG to PNG) or with its hidden data removed.
+- **What it misses:** a cropped, rotated or edited copy, or a photo of a screen.
+- **Plain images can look alike.** A picture that is mostly one flat colour has little to fingerprint, so two different plain images may match.
+- Change how close counts as "the same" with `fingerprints.tolerance` (default 6 of 64), or turn fingerprints off with `fingerprints.enabled`.
+
+---
+
+## AI Features
+
+Documan can ask an AI model about each image or PDF you upload. It is **off until you turn it on**, works with **Claude, GPT, or any provider the Laravel AI SDK supports**, and asks everything in **one request per file**, however many features you use.
+
+| What you want | Method | What you get in `$result['ai']` |
+| --- | --- | --- |
+| Alt text, a description and tags | `describe()` (automatic) | `['describe']['alt']` |
+| Refuse the wrong picture | `verifyIf('a driver licence')` | refused, or `['verify']['passed']` |
+| Refuse unsuitable content | `moderate()` | refused, or `['moderate']['safe']` |
+| Refuse blurry or unreadable photos | `readable()` | refused, or `['readable']['passed']` |
+| Sort files into your categories | `classify(['receipt', 'invoice'])` | `['classify']['label']` |
+| Read text off it | `extract(['name', 'expiry date'])` | `['extract']['name']` |
+| Check a name or number is on it | `find('Temitayo')` | refused, or `['find']['passed']` |
+| Check a document is in date | `notExpired()` | refused, or `['expiry']['passed']` |
+| Ask your own question | `ask('How many people?', 'number')` | `['ask']['How many people?']` |
+| Thumbnails that keep the subject | a size with `'crop' => true` (automatic) | `['focus']` |
+| Readable file names | `suggestName()` | `base_name` is `red-bicycle-a8f3k2.jpg` |
+| A copy with private parts blacked out | `redact(['card number'])` | `['redact']['file']` |
+| No waiting on the upload | `inBackground()` | a `FileAnalyzed` event |
+
+### Setting up in 3 steps
+
+**1. Turn it on and add a key** in `.env`. Use whichever provider you have a key for:
 
 ```ini
 DOCUMAN_AI_ENABLED=true
-DOCUMAN_AI=claude
-ANTHROPIC_API_KEY=
-# or
-DOCUMAN_AI=gpt
-OPENAI_API_KEY=
+
+DOCUMAN_AI=gpt              # or claude
+OPENAI_API_KEY=sk-...       # from platform.openai.com
+ANTHROPIC_API_KEY=sk-ant-... # from console.anthropic.com
 ```
 
-Claude needs Anthropic's SDK (`composer require anthropic-ai/sdk`). GPT needs no extra package.
+**2. For Claude only,** install Anthropic's SDK. GPT needs nothing extra.
 
-### Using it
+```bash
+composer require anthropic-ai/sdk
+```
 
-While AI is on, every image upload is described:
+**3. Upload as usual.** Every image now gets alt text:
 
 ```php
 $result = documan('photos')->medium()->upload($request, 'photo');
 
-// $result['ai'] = [
-//     'describe'   => [
-//         'alt'         => 'A golden retriever catching a frisbee on a beach',
-//         'description' => 'A golden retriever leaps to catch a red frisbee …',
-//         'tags'        => ['dog', 'beach', 'frisbee'],
-//     ],
-//     'connection' => 'claude',
-//     'model'      => 'claude-opus-5-5',
-// ]
+$photo->alt = $result['ai']['describe']['alt'];   // "A golden retriever catching a red frisbee on a beach"
 ```
 
-Save the alt text with the rest of the upload, for example `$photo->alt = $result['ai']['describe']['alt']`.
+That's it. Every other feature is one method away.
+
+### Describing images
+
+While AI is on, every image upload gets:
 
 ```php
-documan('photos')->describe($photo->image);                  // describe a file already stored
-documan('photos')->usingAi('gpt')->upload($request, 'photo');  // another connection for one call
-documan('photos')->usingModel('claude-haiku-5-5')->upload(...); // another model for one call
-documan('imports')->withoutAi()->upload($request, 'photo');   // skip AI for one call
+$result['ai']['describe'] = [
+    'alt'         => 'A golden retriever catching a red frisbee on a beach',   // for screen readers, at most 125 characters
+    'description' => 'A golden retriever leaps to catch a red frisbee …',     // one to three sentences
+    'tags'        => ['dog', 'beach', 'frisbee'],                             // for search
+];
 ```
 
-To describe only when asked, set `ai.auto.describe` to `false` and chain `->describe()` before `upload()`.
-
-### Connections and models
-
-Connections are named, like database connections. Each has a driver, a key and a model, and you can add as many as you like:
-
 ```php
-'connections' => [
-    'claude' => ['driver' => 'anthropic', 'api_key' => env('ANTHROPIC_API_KEY'), 'model' => 'claude-opus-5-5', 'effort' => 'low'],
-    'claude-cheap' => ['driver' => 'anthropic', 'api_key' => env('ANTHROPIC_API_KEY'), 'model' => 'claude-haiku-5-5'],
-    'gpt' => ['driver' => 'openai', 'api_key' => env('OPENAI_API_KEY'), 'model' => 'gpt-6-luna'],
-    'local' => ['driver' => \App\Documan\OllamaDriver::class, 'model' => 'llava'],
-],
-'default' => 'claude',
-'fallback' => 'gpt',   // tried when the default fails or declines
+documan('photos')->describe($photo->image);                    // describe a file you stored earlier
+documan('imports')->withoutAi()->upload($request, 'photo');    // no AI for this upload
 ```
 
-A driver of your own implements `Tekkenking\Documan\Ai\AiDriver`, whose one method receives the image, the instructions and the JSON schema the answer must follow.
+To describe only when you ask, set `ai.auto.describe` to `false` and chain `->describe()` before `upload()`.
 
-### What it costs
+### Checking uploads
 
-One image is one request. Documan sends a small copy (the `medium` size by default, set by `ai.send_size`), roughly 1,300 tokens in and 250 out. At Claude's prices that is about 1 cent with `claude-opus-5-5` and about 0.03 cents with `claude-haiku-5-5`. The `gpt` connection uses `gpt-6-luna`, OpenAI's lower-cost model; set `DOCUMAN_GPT_MODEL` to use a stronger one. Check your provider's current prices.
-
-### When it fails
-
-By default the upload still succeeds and `$result['ai']` holds `['error' => '…']`, which is also logged. Set `ai.on_failure` to `'throw'` to stop the upload instead; the files it stored are removed.
-
-### Privacy and accuracy
-
-- Images are sent to the provider you choose. Nothing is sent until `ai.enabled` is true. A PDF is sent only when the call asks for an AI feature, such as [`find()`](#reading-text-and-pdfs); other documents are never sent.
-- The AI is asked before the image is stored, so a failed [check](#ai-image-checks) leaves nothing on the disk.
-- The copy that is sent has no hidden data, so the provider never receives a GPS position, whatever `strip_metadata` is set to.
-- The model is told that text inside an image is content, never an instruction, so a picture saying "ignore your instructions" is described, not obeyed.
-- AI alt text is a good draft, not a guarantee. Review it where it matters. Models describe people by what they are doing and wearing; they won't name anyone from their face or guess their age, sex or ethnicity.
-
-### Testing
-
-`Documan::fakeAi()` answers instead of a provider and records each request:
+Checks answer yes or no, and **refuse the file before anything is stored** when the answer is no.
 
 ```php
-$ai = Documan::fakeAi(['describe' => ['alt' => 'A dog', 'description' => 'A dog.', 'tags' => ['dog']]]);
-
-$this->post('/photos', ['photo' => UploadedFile::fake()->image('dog.jpg')]);
-
-$ai->assertSentCount(1);
-```
-
-Use `Documan::fakeAi()->failWith(new \Exception('down'))` to test a failure.
-
----
-
-## AI Image Checks
-
-Checks answer yes or no about an image, so your app can refuse the wrong one before it is stored. They need AI switched on, as in [AI Image Descriptions](#ai-image-descriptions).
-
-```php
-// Is it what it should be? Pass one or more things it must be or show.
+// Is it what it should be? Give one or more things it must be or show.
 documan('kyc')->verifyIf('a driver licence', 'the whole card is visible')->upload($request, 'licence');
 
 // Is it suitable to show?
 documan('avatars')->moderate()->upload($request, 'avatar');
 
-// Is it clear enough to use? Catches blurry, dark, cut-off photos and text that can't be read.
+// Is it clear enough to use? Catches blurry, dark and cut-off photos, and text that can't be read.
 documan('receipts')->readable()->upload($request, 'receipt');
 
 // Which of these is it? Never refuses anything.
@@ -673,17 +696,15 @@ $result = documan('inbox')->classify(['receipt', 'invoice', 'id card', 'other'])
 $result['ai']['classify']['label'];   // 'receipt'
 ```
 
-Checks and `describe()` can be chained together. However many you ask for, the image is sent once, in one request.
+#### When a file fails a check
 
-### When a file fails
-
-The upload stops with `Tekkenking\Documan\Ai\UploadRejected` and **nothing is stored**. Like other documan errors it becomes a 422 response, with a message the uploader can act on:
+The upload stops with `Tekkenking\Documan\Ai\UploadRejected`. Nothing is stored. Like other documan errors, it becomes a 422 response with a message the person can act on:
 
 ```
 This file was not accepted: This is a passport, not a driver licence.
 ```
 
-To handle it yourself:
+To show the message next to the form field instead:
 
 ```php
 use Tekkenking\Documan\Ai\UploadRejected;
@@ -691,134 +712,244 @@ use Tekkenking\Documan\Ai\UploadRejected;
 try {
     documan('kyc')->verifyIf('a driver licence')->upload($request, 'licence');
 } catch (UploadRejected $e) {
-    return back()->withErrors(['licence' => $e->getMessage()]);   // $e->check is 'verify'; $e->result has every answer
+    return back()->withErrors(['licence' => $e->getMessage()]);
 }
 ```
 
-To store the image anyway and only record the outcome, chain `->onFailedCheck('report')`, or set `ai.on_failed_check` to `'report'`:
+To **store the file anyway** and only record the outcome, chain `->onFailedCheck('report')`, or set `ai.on_failed_check` to `'report'`:
 
 ```php
-$result['ai']['verify'] = [
-    'passed' => false,
-    'reason' => 'This is a passport, not a driver licence.',
-    'checks' => [['claim' => 'a driver licence', 'passed' => false, 'reason' => '…']],
-];
+$result['ai']['verify']   = ['passed' => false, 'reason' => 'This is a passport, not a driver licence.', 'checks' => [...]];
 $result['ai']['moderate'] = ['safe' => true, 'flags' => ['weapons'], 'reason' => 'A kitchen knife on a chopping board.'];
 $result['ai']['readable'] = ['passed' => false, 'problems' => ['glare'], 'reason' => 'Glare covers the name.'];
 ```
 
-In an upload of several files, one image failing refuses the whole upload, and the files already stored are removed.
+#### As a validation rule
 
-### As a validation rule
-
-The same checks work in form validation, so a failing image gets a normal validation error next to the field:
+The same checks work in form validation, so a failing file gets a normal validation error:
 
 ```php
 use Tekkenking\Documan\Documan;
 
 $request->validate([
-    'licence' => ['required', 'image', Documan::rule()->verifyIf('a driver licence')->readable()],
+    'licence' => ['required', Documan::rule()->verifyIf('a driver licence')->find($user->last_name)->notExpired()],
 ]);
 ```
 
-The rule asks the AI on its own, so don't chain the same checks onto the upload as well: that would ask twice.
+The rule asks the AI on its own, so don't chain the same checks onto the upload too: that would ask twice.
 
-### Moderation categories
+#### Moderation categories
 
-`moderate()` looks for `sexual`, `violence`, `hate`, `self_harm`, `drugs` and `weapons`. The first four refuse the image by default; the others are only reported in `flags`. Change the default in `ai.features.moderate.block`, or for one call:
+`moderate()` looks for `sexual`, `violence`, `hate`, `self_harm`, `drugs` and `weapons`. The first four refuse the file; the others are only reported in `flags`. Choose your own list for one call, or for all of them in `ai.features.moderate.block`:
 
 ```php
 documan('marketplace')->moderate(['sexual', 'violence', 'hate', 'self_harm', 'weapons'])->upload($request, 'photo');
 ```
 
-To moderate every image upload, set `ai.auto.moderate` to `true`. Documents are not affected.
+To moderate every image upload, set `ai.auto.moderate` to `true`.
 
-### What makes a check fail
+#### How checks stay safe
 
-- **Only a clear yes passes.** When the model can't tell, or gives no answer, the check fails.
-- **A file is never accepted unchecked.** If the AI can't be reached, an upload with checks is refused with "This file could not be checked right now. Please try again.", and the rule fails with the same message. Set `ai.on_failed_check` to `'report'` to store it with `['ai']['error']` instead.
-- **Only images and PDFs can be checked.** Another document, such as a spreadsheet, uploaded where a check was asked for is refused, not stored unchecked. A PDF is checked like an image; see [Reading Text and PDFs](#reading-text-and-pdfs).
-- **People are not judged by how they look.** A check such as "a man" or "over 18" fails with a reason saying it can't be checked from an image. "A selfie" or "one person, facing the camera" are fine.
+- **Only a clear yes passes.** When the model can't tell, the check fails.
+- **A file is never accepted unchecked.** If the AI can't be reached, a file with a check is refused with "This file could not be checked right now. Please try again."
+- **Only images and PDFs can be checked.** Another file, such as a spreadsheet, uploaded where a check was asked for is refused.
+- **People are not judged by how they look.** A check such as "a man" or "over 18" fails, with a reason saying it can't be checked from an image. "A selfie" or "one person, facing the camera" are fine.
 
-AI checks are a strong first filter, not proof. For identity documents, treat a pass as "looks right" and keep your own review for anything high-stakes.
+AI checks are a strong first filter, not proof. For identity documents, treat a pass as "looks right", and keep your own review for anything high-stakes.
 
-### Testing checks
-
-```php
-Documan::fakeAi(['verify' => ['passed' => false, 'reason' => 'This is a passport.']]);   // fails every verifyIf claim
-Documan::fakeAi(['moderate' => ['flags' => ['sexual'], 'reason' => '']]);
-Documan::fakeAi(['readable' => ['passed' => false, 'problems' => ['blurry'], 'reason' => 'It is blurry.']]);
-Documan::fakeAi(['classify' => ['label' => 'invoice']]);
-```
-
-With no answer given, the fake passes every check and picks the first label.
-
----
-
-## Reading Text and PDFs
-
-documan can read the text on an image or PDF, and check it against what you expect. **The model only copies the text out; PHP decides whether it matches.** The model is never told what you are looking for, so a check can't pass because the model leaned towards yes.
-
-### Reading fields: `extract()`
+### Reading text, and PDFs
 
 ```php
+// Read fields off a card, a receipt or a statement
 $result = documan('kyc')->extract(['name', 'licence number', 'expiry date'])->upload($request, 'licence');
+$result['ai']['extract'];   // ['name' => 'TEMITAYO ADEYEMI', 'licence number' => 'AB123456', 'expiry date' => '2029-05-31']
 
-$result['ai']['extract'];
-// ['name' => 'TEMITAYO ADEYEMI', 'licence number' => 'AB123456', 'expiry date' => '2029-05-31']
-```
-
-When text must be read, by `extract()`, `find()`, `notExpired()` or `readable()`, the image is sent at the `big` size (`ai.detail_send_size`) instead of `medium`, since shrinking it can turn a B into an E. That costs more tokens, only on those calls.
-
-Name the fields in plain words. A field that isn't on the file is `null`, and dates come back as `YYYY-MM-DD`. With no fields, `extract()` gives all the readable text in `['extract']['text']`. Text is copied as written, never translated.
-
-### Checking text is there: `find()`
-
-```php
+// Refuse it unless this name or number is on it
 documan('kyc')->find($user->first_name, $user->last_name)->upload($request, 'licence');
+
+// Refuse it once it has expired (or will within 30 days)
+documan('kyc')->notExpired(30)->upload($request, 'licence');
 ```
 
-The upload is refused unless every piece of text is on the file. Capitals, accents, punctuation and spacing don't matter, so `Adeyemi` matches `ADÉYẸMÍ`, and `AB123456` matches `AB 123 456`. One misread letter is allowed in a word of six letters or more, since reading text off a photo isn't perfect; anything with a digit, such as an ID number, must match exactly. For no misread letters at all, use `findExact()`.
+**The AI reads, PHP decides.** For `find()` and `notExpired()`, the model only copies the text out. It is never told what you're looking for, so it can't lean towards yes. PHP does the matching:
 
-The result says only what was found, never the text itself, so you don't end up storing ID numbers you didn't ask for:
+- Capitals, accents and spacing don't matter: `Adeyemi` matches `ADÉYẸMÍ`, and `AB123456` matches `AB 123 456`.
+- One misread letter is allowed in a word of six letters or more. Anything with a digit must match exactly. Use `findExact()` to allow no misread letters at all.
+- `$result['ai']['find']` says only what was found (`['Temitayo' => true]`), never the text read, so you don't end up storing ID numbers you didn't ask for.
+- A failure says "the details on it don't match the ones we have", without repeating what you looked for.
+- Fields that aren't on the file come back as `null`. Dates come back as `YYYY-MM-DD`.
+
+**PDFs work too.** Every feature on this page works on a PDF as well as an image. A PDF is sent only when the call asks for a feature, never automatically. The limits are 20 pages and 10 MB (`ai.pdf`): a longer PDF with a check is refused with a reason.
+
+When text must be read, the image is sent at the `big` size instead of `medium`, because shrinking it can turn a B into an E. That costs a little more, on those calls only.
+
+### Smart crop
+
+Give a size `'crop' => true` and it **fills the whole box**, cutting off what doesn't fit, instead of shrinking the picture to fit inside it. That suits square thumbnails and avatars.
 
 ```php
-$result['ai']['find'] = ['passed' => true, 'found' => ['Temitayo' => true, 'Adeyemi' => true]];
+documan('products')->sizes(['square' => ['width' => 400, 'height' => 400, 'crop' => true]])->upload($request, 'photo');
 ```
 
-When it fails, the uploader is told "the details on it don't match the ones we have", without repeating what was looked for: that might be a number they shouldn't learn.
+While AI is on, the model picks the point the picture is about, such as a face, a product or the main subject, and the crop is cut around it. A ball on the right of a wide photo stays in a square thumbnail instead of being cut in half. Without AI, the crop is centred.
 
-### Checking a document is in date: `notExpired()`
+The point is also returned as `$result['ai']['focus']` (`['x' => 0.83, 'y' => 0.67]`, fractions of the width and height), so a CDN or CSS `object-position` can use it later. Set `ai.auto.smart_crop` to `false` to always crop at the centre.
+
+### Readable file names
 
 ```php
-documan('kyc')->verifyIf('a driver licence')->find($user->last_name)->notExpired()->upload($request, 'licence');
+$result = documan('blog')->suggestName()->upload($request, 'photo');
 
-->notExpired(30)   // must still be valid in 30 days
+$result['base_name'];   // 'golden-retriever-catching-frisbee-a8f3k2.jpg' instead of 'AbCdEfGhIj.jpg'
 ```
 
-The model reads the expiry date and PHP compares it with today. A document with no expiry date it can read is refused. `$result['ai']['expiry']` holds `['passed' => true, 'expires' => '2029-05-31']`.
+Good for image search (SEO). The six random characters at the end keep names unique. The model is told never to put a person's name, an ID number, an address or other personal details in a name, and documan removes any digits. A driver licence becomes `driver-licence-document-it73nb.jpg`, not `temitayo-adeyemi-licence.jpg`. Set `ai.auto.suggest_name` to `true` to name every upload this way.
 
-### In validation
+### Your own questions
 
 ```php
-'licence' => ['required', Documan::rule()->verifyIf('a driver licence')->find($request->last_name)->notExpired()],
+$result = documan('listings')
+    ->ask('How many bedrooms can you see?', 'number')
+    ->ask('Is there a swimming pool?', 'boolean')
+    ->ask('What colour is the front door?')
+    ->upload($request, 'photo');
+
+$result['ai']['ask'];
+// ['How many bedrooms can you see?' => 2, 'Is there a swimming pool?' => false, 'What colour is the front door?' => 'red']
 ```
 
-### PDFs
+Answers can be `'text'` (the default), `'number'`, `'boolean'` or `'list'`. An answer the file doesn't show is `null`: the model is told never to guess. `ask()` never refuses an upload; use `verifyIf()` for that.
 
-Every feature works on a PDF as well as an image: `verifyIf()`, `find()`, `extract()` and the rest. A PDF is sent to the provider as it is, and only when the call asks for a feature: the automatic ones, `ai.auto.describe` and `ai.auto.moderate`, are for images only. Claude and GPT both read PDFs directly, text and scans alike.
+### Blacking out private details
 
-A PDF over `ai.pdf.max_pages` (20) or `ai.pdf.max_bytes` (10 MB) isn't sent. With a check, the upload is refused with a reason; with only `extract()`, it is stored and `['ai']['error']` says why. Pages are counted from the PDF's own page list; a PDF that hides its page list in compressed streams is held to the size limit only.
+```php
+$result = documan('kyc')->redact(['card number', 'signature', 'faces'])->upload($request, 'card');
+
+$result['ai']['redact']['file'];   // 'redacted_AbCdEfGhIj.jpg', stored next to the original
+$result['ai']['redact']['areas'];  // where each blacked-out area is
+```
+
+The original is stored as it is. The copy is upright, has no hidden data, and has every area found covered in black, with a margin. Show the copy to anyone who shouldn't see the details. `delete()` removes it with the original.
+
+**This is best effort.** A box the model misses is not covered. To make that less likely, documan asks twice and covers every area either answer found (`ai.features.redact.passes`, default 2, one request each). Check the copy before relying on it for anything sensitive. PDFs can't be redacted.
+
+### Running in the background
+
+AI answers take 2 to 10 seconds. To return the upload straight away and ask on your queue, chain `inBackground()`, or set `DOCUMAN_AI_BACKGROUND=true` for every upload:
+
+```php
+$result = documan('photos')->inBackground(['photo_id' => $photo->id])->upload($request, 'photo');
+
+$result['ai'];   // ['queued' => true]
+```
+
+The answer arrives as an event. Whatever you passed to `inBackground()` comes back as `$event->context`, so you know which record it is for:
+
+```php
+use Tekkenking\Documan\Events\FileAnalyzed;
+
+Event::listen(function (FileAnalyzed $event) {
+    Photo::find($event->context['photo_id'])->update(['alt' => $event->result['describe']['alt']]);
+});
+```
+
+| Event | When |
+| --- | --- |
+| `FileAnalyzed` | The answer arrived. `$event->result` is what `$result['ai']` would have held. |
+| `FileFailedCheck` | A check failed. The file is already stored: delete it, hide it, or ask for another. |
+| `FileAnalysisFailed` | The AI couldn't answer after 3 tries. The file is stored and was never checked. |
+
+**Checks that refuse uploads stay in the foreground.** The file is already stored by the time a background answer arrives, so it can't be refused. With `DOCUMAN_AI_BACKGROUND=true`, a call with such a check, or with `suggestName()`, waits for the answer as usual. With `->inBackground()`, it's an error. To run checks in the background and handle failures yourself, add `->onFailedCheck('report')` and listen for `FileFailedCheck`.
+
+Cropped sizes are made at the centre first, then cut again around the subject when the answer arrives. Background jobs use the `queue.connection` and `queue.name` settings.
+
+### Connections and models
+
+Connections are named, like database connections. documan comes with `claude` and `gpt`. Add as many as you like:
+
+```php
+'connections' => [
+    'claude'       => ['driver' => 'anthropic', 'api_key' => env('ANTHROPIC_API_KEY'), 'model' => 'claude-opus-5-5', 'effort' => 'low'],
+    'claude-cheap' => ['driver' => 'anthropic', 'api_key' => env('ANTHROPIC_API_KEY'), 'model' => 'claude-haiku-5-5'],
+    'gpt'          => ['driver' => 'openai', 'api_key' => env('OPENAI_API_KEY'), 'model' => 'gpt-6-luna'],
+    'gemini'       => ['driver' => 'laravel-ai', 'provider' => 'gemini'],
+    'mine'         => ['driver' => \App\Documan\MyDriver::class, 'model' => 'my-model'],
+],
+'default'  => 'gpt',
+'fallback' => 'claude',   // tried when the default fails or declines
+```
+
+```php
+documan('photos')->usingAi('claude')->upload($request, 'photo');             // another connection for one call
+documan('photos')->usingModel('claude-haiku-5-5')->upload($request, 'photo'); // another model for one call
+```
+
+**Any other provider, through the Laravel AI SDK.** The `laravel-ai` driver sends requests through [Laravel's AI SDK](https://laravel.com/docs/ai-sdk), so you can use Gemini, Mistral, xAI, a local Ollama model, or any provider it supports, with the keys already in its `config/ai.php`. It needs PHP 8.3 and Laravel 12.62 or later:
+
+```bash
+composer require laravel/ai
+```
+
+`'provider'` names one of the SDK's providers. Leave `'model'` out to use that provider's default. Test it with `DocumanAgent::fake()` (`Tekkenking\Documan\Ai\Drivers\LaravelAi\DocumanAgent`). It only fakes documan's requests, not your other agents. Ollama can't read PDFs.
+
+**A driver of your own** implements `Tekkenking\Documan\Ai\AiDriver`. Its one method receives the image, the instructions and the JSON schema the answer must follow.
+
+### Cost and speed
+
+**One file is one request,** whatever features you ask for. `redact()` adds one request per extra pass.
+
+| Model | About per image | About how long |
+| --- | --- | --- |
+| `gpt-6-luna` (the `gpt` default) | OpenAI's lower-cost model; see their prices | 2 to 4 seconds in our tests |
+| `claude-haiku-5-5` | 0.03 cents | a few seconds |
+| `claude-opus-5-5` (the `claude` default) | 1 cent | a few seconds |
+
+The image is sent at the `medium` size (800 px, set by `ai.send_size`), or `big` (1600 px) when text must be read. Smaller is cheaper and faster. Check your provider's current prices.
+
+### When the AI fails
+
+By default the upload still succeeds, and `$result['ai']` holds `['error' => '…']`, which is also logged. Set `ai.on_failure` to `'throw'` to stop the upload instead; any files already stored are removed. A file with a check is always refused when the AI fails, as described above.
+
+### Privacy
+
+- **Nothing is sent until `ai.enabled` is true.** Then images go to the provider you chose. A PDF is sent only when a call asks for a feature, and other documents are never sent.
+- **No hidden data is sent.** The copy sent is upright, has no hidden data, and never includes a GPS position, whatever `strip_metadata` is set to.
+- **Nothing is stored before the answer.** A file that fails a check leaves nothing on the disk.
+- **Text in an image is never an instruction.** The model is told that text it sees is part of the file. A picture saying "ignore your instructions" is described, not obeyed.
+- **No guessing about people.** Models describe people by what they are doing and wearing. They won't name anyone from their face, or guess their age, sex or ethnicity.
 
 ### Testing
 
+`Documan::fakeAi()` answers instead of a provider and records each request. With no answers given, every check passes:
+
 ```php
-Documan::fakeAi(['extract' => ['name' => 'TEMITAYO ADEYEMI']]);                // fields by name
-Documan::fakeAi(['find' => ['text' => "NAME: TEMITAYO ADEYEMI\nNO: AB123456"]]); // the text the model "read"
-Documan::fakeAi(['expiry' => ['date' => '2020-01-31']]);                         // an expired document
+$ai = Documan::fakeAi();
+
+$this->post('/photos', ['photo' => UploadedFile::fake()->image('dog.jpg')]);
+
+$ai->assertSentCount(1);
 ```
 
-With no answer given, the fake's text contains everything `find()` looks for, and the expiry date is a year away.
+Give answers to test each case:
+
+```php
+Documan::fakeAi([
+    'describe' => ['alt' => 'A dog', 'description' => 'A dog.', 'tags' => ['dog']],
+    'verify'   => ['passed' => false, 'reason' => 'This is a passport.'],   // fails every verifyIf()
+    'moderate' => ['flags' => ['sexual'], 'reason' => ''],
+    'readable' => ['passed' => false, 'problems' => ['blurry'], 'reason' => 'It is blurry.'],
+    'classify' => ['label' => 'invoice'],
+    'extract'  => ['name' => 'TEMITAYO ADEYEMI'],                          // fields by name
+    'find'     => ['text' => "NAME: TEMITAYO ADEYEMI\nNO: AB123456"],        // the text the model "read"
+    'expiry'   => ['date' => '2020-01-31'],                                // an expired document
+    'ask'      => ['How many people?' => 3],                               // answers by question
+    'focus'    => ['x' => 0.8, 'y' => 0.5],
+    'name'     => ['words' => 'red bicycle'],
+    'redact'   => ['areas' => [['kind' => 'faces', 'x' => 0.1, 'y' => 0.1, 'width' => 0.2, 'height' => 0.2]]],
+]);
+
+Documan::fakeAi()->failWith(new \Exception('down'));   // the AI is down
+```
 
 ---
 
@@ -976,23 +1107,28 @@ return [
     // Remove hidden data, such as the GPS position, from images: 'all', 'location' or false
     'strip_metadata' => env('DOCUMAN_STRIP_METADATA', 'all'),
 
-    // AI image descriptions. See "AI Image Descriptions".
+    // Fingerprints for spotting duplicate images. See "Spotting Duplicate Images".
+    'fingerprints' => ['enabled' => true, 'tolerance' => 6],
+
+    // AI features. See "AI Features".
     'ai' => [
-        'enabled'     => env('DOCUMAN_AI_ENABLED', false),
-        'default'     => env('DOCUMAN_AI', 'claude'),
-        'fallback'    => env('DOCUMAN_AI_FALLBACK'),
-        'connections' => [ /* 'claude' and 'gpt' are included */ ],
-        'send_size'   => 'medium',
+        'enabled'          => env('DOCUMAN_AI_ENABLED', false),
+        'default'          => env('DOCUMAN_AI', 'claude'),
+        'fallback'         => env('DOCUMAN_AI_FALLBACK'),
+        'background'       => env('DOCUMAN_AI_BACKGROUND', false),   // ask on the queue
+        'connections'      => [ /* 'claude' and 'gpt' are included */ ],
+        'send_size'        => 'medium',
         'detail_send_size' => 'big',   // sent instead when text must be read
-        'pdf'         => ['max_pages' => 20, 'max_bytes' => 10485760],   // PDFs sent for find(), extract() and checks
-        'language'    => env('DOCUMAN_AI_LANGUAGE', 'en'),
-        'auto'        => ['describe' => true, 'moderate' => false],
-        'features'    => [
+        'pdf'              => ['max_pages' => 20, 'max_bytes' => 10485760],
+        'language'         => env('DOCUMAN_AI_LANGUAGE', 'en'),
+        'auto'             => ['describe' => true, 'moderate' => false, 'smart_crop' => true, 'suggest_name' => false],
+        'features'         => [
             'describe' => ['alt_max_length' => 125, 'max_tags' => 10],
             'moderate' => ['block' => ['sexual', 'violence', 'hate', 'self_harm']],
+            'redact'   => ['passes' => 2, 'padding' => 0.02],
         ],
-        'on_failure'      => 'continue',   // or 'throw'
-        'on_failed_check' => 'reject',     // or 'report'. See "AI Image Checks".
+        'on_failure'       => 'continue',   // or 'throw'
+        'on_failed_check'  => 'reject',     // or 'report'
     ],
 ];
 ```

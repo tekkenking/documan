@@ -71,7 +71,7 @@ documan('agent_photo')
 
 class Documan implements \JsonSerializable, \Stringable
 {
-    use ReadDocuman, WriteDocuman, ImageSizes, UsesAi;
+    use ReadDocuman, WriteDocuman, ImageSizes, UsesAi, Fingerprints;
 
     protected array $allowedFileExtensions = [];
 
@@ -176,7 +176,8 @@ class Documan implements \JsonSerializable, \Stringable
 
         $mode        = $this->config['delete']['mode'] ?? 'hard';
         $trashFolder = trim($this->config['delete']['trash_folder'] ?? 'trash', '/');
-        $sizes       = array_unique(array_merge(array_keys($this->defaultSizes), ['custom'], $additionalSizes));
+        //'redacted' is the blacked-out copy made by ->redact().
+        $sizes       = array_unique(array_merge(array_keys($this->defaultSizes), ['custom', 'redacted'], $additionalSizes));
 
         foreach (explode('/', $trashFolder) as $segment) {
             if ($segment === '' || $segment === '.' || $segment === '..' || str_contains($segment, '\\')) {

@@ -6,6 +6,7 @@ namespace Tekkenking\Documan\Ai;
 
 use Tekkenking\Documan\Ai\Tasks\AiTask;
 use Tekkenking\Documan\Ai\Tasks\NeedsDetail;
+use Tekkenking\Documan\Ai\Tasks\Redact;
 
 /**
  * Sends one image to the model with every task asked for, in a single
@@ -35,7 +36,32 @@ final class ImageAnalyzer
             $result[$name] = $task->result((array) ($answer->data[$name] ?? []));
         }
 
+        $redact = $tasks['redact'] ?? null;
+        if ($redact instanceof Redact) {
+            $result['redact'] = $this->morePasses($imagePath, $redact, (array) $result['redact'], $answer->connection, $answer->model);
+        }
+
         return $result + ['connection' => $answer->connection, 'model' => $answer->model];
+    }
+
+    /**
+     * Ask again for the areas to black out and keep every area either
+     * answer found, since one missed area is a leak.
+     *
+     * @param array<string, mixed> $first
+     * @return array<string, mixed>
+     */
+    private function morePasses(string $path, Redact $redact, array $first, string $connection, string $model): array
+    {
+        $areas = (array) ($first['areas'] ?? []);
+        $passes = max(1, (int) ($this->settings['features']['redact']['passes'] ?? 2));
+
+        for ($pass = 2; $pass <= $passes; $pass++) {
+            $answer = (new AiManager($this->settings))->analyze($this->prompt($path, ['redact' => $redact]), $connection, $model);
+            $areas = array_merge($areas, (array) ($redact->result((array) ($answer->data['redact'] ?? []))['areas'] ?? []));
+        }
+
+        return ['areas' => $areas];
     }
 
     /**

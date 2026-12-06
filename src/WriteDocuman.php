@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
+use Tekkenking\Documan\Ai\AiFollowUp;
 use Tekkenking\Documan\Metadata\MetadataStripper;
 
 trait WriteDocuman
@@ -431,12 +432,15 @@ trait WriteDocuman
 
     private function _processOtherDocs($extnGroup): array
     {
-        $fileNameInSizes['fileType'] = $extnGroup;
-        $fileNameInSizes['base_name'] = $this->filename;
+        $path = (string) $this->formFile->getRealPath();
+        $background = $extnGroup === 'pdf' && !$this->aiSkipped && $this->aiRunsInBackground($this->aiTasks);
 
         //Asked first, so a document that fails a check is never stored.
-        $ai = $this->aiResultForDocument((string) $this->formFile->getRealPath(), (string) $extnGroup);
-        $this->putFileFromPath($this->formFile->getRealPath(), $this->filename);
+        $ai = $background ? null : $this->aiResultForDocument($path, (string) $extnGroup);
+        $extension = pathinfo($this->filename, PATHINFO_EXTENSION);
+        $this->filename = $this->nameFromAi($ai, pathinfo($this->filename, PATHINFO_FILENAME)).'.'.$extension;
+        $fileNameInSizes = ['fileType' => $extnGroup, 'base_name' => $this->filename];
+        $this->putFileFromPath($path, $this->filename);
 
         if ($this->returnResultWithLinks) {
             $fileNameInSizes['link'] = $this->linkFor($this->filename);
@@ -446,6 +450,10 @@ trait WriteDocuman
             $fileNameInSizes['path'] = ($this->localPath)
                 ? $this->localPath.'/'.$this->filename
                 : null;
+        }
+
+        if ($background) {
+            $ai = $this->queueAi($this->filename, $this->aiTasks);
         }
 
         return $ai === null ? $fileNameInSizes : $fileNameInSizes + ['ai' => $ai];
@@ -482,13 +490,6 @@ trait WriteDocuman
 
     private function _processImage(string $extnGroup, string $fileName, string $extension): array
     {
-        $fileNameInSizes['fileType'] = $extnGroup;
-        $fileNameInSizes['base_name'] = $this->filename;
-
-        // The original is the base_name itself — no prefix.
-        // It is always stored synchronously so queue jobs have a source to read from.
-        $baseFileName = $fileName . '.' . $extension;   // == $this->filename at this point
-
         [$localSourcePath, $isTempSourcePath] = $this->resolveLocalImageSourcePath();
         [$cleanPath, $isCleanTemp] = [$localSourcePath, false];
 
@@ -499,13 +500,7 @@ trait WriteDocuman
             //copy without the hidden data, such as the GPS position.
             [$cleanPath, $isCleanTemp] = (new MetadataStripper)->strip($localSourcePath, $this->metadataMode());
 
-            //Asked first, so an image that fails a check is never stored.
-            $ai = $this->aiResultFor($cleanPath);
-            $this->putFileFromPath($cleanPath, $baseFileName);
-
-            $result = $this->storeSizes($fileNameInSizes, $cleanPath, $fileName, $extension);
-
-            return $ai === null ? $result : $result + ['ai' => $ai];
+            return $this->storeImage($cleanPath, $extnGroup, $fileName, $extension);
         } finally {
             if ($isCleanTemp) {
                 @unlink($cleanPath);
@@ -520,9 +515,62 @@ trait WriteDocuman
     }
 
     /**
-     * Make each chosen size from the cleaned image and record it in the result.
+     * Check for a duplicate, ask the AI, pick the name, then store the
+     * original and every size. Anything that can refuse the image runs
+     * before the first file is written.
      */
-    private function storeSizes(array $result, string $sourcePath, string $fileName, string $extension): array
+    private function storeImage(string $cleanPath, string $group, string $fileName, string $extension): array
+    {
+        $fingerprint = $this->fingerprintFor($cleanPath);
+        $tasks = $this->aiTasksToRun();
+        $background = $this->aiRunsInBackground($tasks);
+        $ai = $background ? null : $this->aiResultFor($cleanPath);
+
+        // The original is the base_name itself — no prefix. It is always
+        // stored synchronously so queue jobs have a source to read from.
+        $fileName = $this->nameFromAi($ai, $fileName);
+        $baseFileName = $fileName.'.'.$extension;
+        $this->putFileFromPath($cleanPath, $baseFileName);
+
+        $focus = is_array($ai['focus'] ?? null) ? $ai['focus'] : null;
+        $result = $this->storeSizes(['fileType' => $group, 'base_name' => $baseFileName], $cleanPath, $fileName, $extension, $focus);
+
+        if ($background) {
+            $ai = $this->queueAi($baseFileName, $tasks, $this->cropSizes($fileName, $extension));
+        } elseif ($ai !== null && !isset($ai['error'])) {
+            $ai = $this->followUpAi($ai, $cleanPath, $baseFileName);
+        }
+
+        return $result + array_filter(['fingerprint' => $fingerprint, 'ai' => $ai], fn ($value) => $value !== null);
+    }
+
+    /**
+     * Store the blacked-out copy for redact(), and give its link.
+     *
+     * @param array<string, mixed> $ai
+     * @return array<string, mixed>
+     */
+    private function followUpAi(array $ai, string $path, string $baseFileName): array
+    {
+        if (!isset($ai['redact'])) {
+            return $ai;
+        }
+
+        $this->writtenFiles[] = AiFollowUp::REDACTED_PREFIX.$baseFileName;
+        $ai = (new AiFollowUp((string) $this->getDisk(), $this->getVisibility()))->apply($ai, $path, $baseFileName);
+        if ($this->returnResultWithLinks && is_string($ai['redact']['file'] ?? null)) {
+            $ai['redact']['link'] = $this->linkFor($ai['redact']['file']);
+        }
+
+        return $ai;
+    }
+
+    /**
+     * Make each chosen size from the cleaned image and record it in the result.
+     *
+     * @param array{x: float, y: float}|null $focus Where a cropping size is centred.
+     */
+    private function storeSizes(array $result, string $sourcePath, string $fileName, string $extension, ?array $focus = null): array
     {
         $baseFileName = $fileName.'.'.$extension;
 
@@ -532,7 +580,7 @@ trait WriteDocuman
                 : $key.'_'.$fileName.'.'.$extension;
 
             if ($key !== 'original') {
-                $this->createVariant($sourcePath, $baseFileName, $this->filename, $size);
+                $this->createVariant($sourcePath, $baseFileName, $this->filename, $size, $focus);
             }
 
             $result = $this->addToResult($result, (string) $key, $this->filename);
@@ -610,17 +658,23 @@ trait WriteDocuman
 
     /**
      * Make one size now, or hand it to the queue when that is switched on.
+     * A cropping size is cut around $focus, or the centre without one.
      *
-     * @param array{width: int, height: int} $size
+     * @param array{width: int, height: int, crop?: bool} $size
+     * @param array{x: float, y: float}|null $focus
      */
-    private function createVariant(string $localSourcePath, string $baseFileName, string $target, array $size): void
+    private function createVariant(string $localSourcePath, string $baseFileName, string $target, array $size, ?array $focus = null): void
     {
+        $crop = ($size['crop'] ?? false) === true;
+        [$focusX, $focusY] = [(float) ($focus['x'] ?? 0.5), (float) ($focus['y'] ?? 0.5)];
+
         if (!($this->config['queue']['enabled'] ?? false)) {
             $this->rememberVariant($target);
-
-            (new ImageResizer($this->getDisk()))
-                ->setVisibility($this->getVisibility())
-                ->resizeAndPreserveExif($localSourcePath, $target, $size['width'], $size['height']);
+            $resizer = (new ImageResizer($this->getDisk()))->setVisibility($this->getVisibility());
+            if ($crop) {
+                $resizer->cropAround($focusX, $focusY);
+            }
+            $resizer->resizeAndPreserveExif($localSourcePath, $target, $size['width'], $size['height']);
 
             return;
         }
@@ -632,6 +686,7 @@ trait WriteDocuman
             width: $size['width'],
             height: $size['height'],
             visibility: $this->getVisibility(),
+            crop: $crop ? [$focusX, $focusY] : null,
         );
 
         if ($this->config['queue']['connection'] ?? null) {

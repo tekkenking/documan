@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tekkenking\Documan\Ai;
 
 use Tekkenking\Documan\Ai\Drivers\ClaudeDriver;
+use Tekkenking\Documan\Ai\Drivers\LaravelAiDriver;
 use Tekkenking\Documan\Ai\Drivers\OpenAiDriver;
 
 /**
@@ -61,8 +62,9 @@ final class AiManager
         return match (true) {
             $driver === 'anthropic' => new ClaudeDriver($settings, $name),
             $driver === 'openai' => new OpenAiDriver($settings, $name),
+            $driver === 'laravel-ai' => new LaravelAiDriver($settings, $name),
             is_string($driver) && is_subclass_of($driver, AiDriver::class) => new $driver($settings),
-            default => throw new DocumanAiException("documan: the {$name} AI connection has no known driver: use 'anthropic', 'openai', or a class implementing ".AiDriver::class.'.'),
+            default => throw new DocumanAiException("documan: the {$name} AI connection has no known driver: use 'anthropic', 'openai', 'laravel-ai', or a class implementing ".AiDriver::class.'.'),
         };
     }
 
@@ -73,6 +75,10 @@ final class AiManager
         }
 
         $model = $this->settings($name)['model'] ?? null;
+        if (($model === null || $model === '') && ($this->settings($name)['driver'] ?? null) === 'laravel-ai') {
+            //The Laravel AI SDK picks its provider's default model.
+            return LaravelAiDriver::DEFAULT_MODEL;
+        }
         if (!is_string($model) || $model === '') {
             throw new DocumanAiException("documan: set a model for the {$name} AI connection.");
         }

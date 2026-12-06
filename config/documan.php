@@ -64,6 +64,14 @@ return [
     'strip_metadata' => env('DOCUMAN_STRIP_METADATA', 'all'),
 
     /**
+     * Give every image upload a 'fingerprint' in its result: 16 characters
+     * that stay the same when the image is resized or re-saved. Keep it with
+     * your record, then refuse copies with ->rejectDuplicateOf($fingerprints).
+     * No AI needed. 'tolerance' is how many of 64 bits may differ (0-64).
+     */
+    'fingerprints' => ['enabled' => true, 'tolerance' => 6],
+
+    /**
      * AI image analysis. Nothing is sent to any AI service until 'enabled'
      * is true. Images are sent as a small copy with no hidden data.
      */
@@ -75,6 +83,11 @@ return [
 
         // Tried when the default connection fails or declines. null = don't.
         'fallback' => env('DOCUMAN_AI_FALLBACK'),
+
+        // true = store uploads straight away and ask the AI on the queue;
+        // the answer arrives as a FileAnalyzed event. Checks that refuse
+        // uploads, and suggestName(), still wait. Per call: ->inBackground().
+        'background' => env('DOCUMAN_AI_BACKGROUND', false),
 
         // Named connections. Add as many as you like, even two of the same
         // provider with different models. 'driver' is 'anthropic', 'openai',
@@ -114,7 +127,9 @@ return [
         // call with ->withoutAi().
         'auto' => [
             'describe' => true,
-            'moderate' => false,   // true refuses unsuitable images on every upload
+            'moderate' => false,      // true refuses unsuitable images on every upload
+            'smart_crop' => true,     // sizes with 'crop' => true are cut around the subject
+            'suggest_name' => false,  // true stores files under readable names
         ],
 
         'features' => [
@@ -124,6 +139,11 @@ return [
             // only reported. All of them: sexual, violence, hate,
             // self_harm, drugs, weapons.
             'moderate' => ['block' => ['sexual', 'violence', 'hate', 'self_harm']],
+
+            // How many times to ask where the areas to black out are (each
+            // pass is a request; every area found is covered), and the margin
+            // added around each, as a fraction of the image.
+            'redact' => ['passes' => 2, 'padding' => 0.02],
         ],
 
         // 'continue' keeps the upload when the AI fails and puts the reason

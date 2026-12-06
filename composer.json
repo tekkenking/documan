@@ -19,7 +19,8 @@
         "ext-imagick": "Preferred image engine. Without it, ext-gd is used.",
         "ext-gd": "Required for image variants when ext-imagick is not installed.",
         "ext-exif": "Lets the GD engine turn phone photos the right way up.",
-        "anthropic-ai/sdk": "Needed for the claude AI connection (AI image descriptions)."
+        "anthropic-ai/sdk": "Needed for the claude AI connection.",
+        "laravel/ai": "Needed for the laravel-ai AI connection: any provider the Laravel AI SDK supports (PHP 8.3+)."
     },
     "autoload": {
         "psr-4": {

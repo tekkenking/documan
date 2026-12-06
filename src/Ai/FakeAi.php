@@ -55,7 +55,8 @@ final class FakeAi implements AiDriver
     /**
      * A test's answer in the shape the model would give. For verify, one
      * ['passed' => ..., 'reason' => ...] answers every claim; for extract,
-     * values are given by field name.
+     * values are given by field name; for ask, answers by question, with
+     * null for one the file doesn't show.
      *
      * @param array<string, mixed> $given
      * @param array<string, mixed> $schema
@@ -67,13 +68,14 @@ final class FakeAi implements AiDriver
         if ($task === 'verify' && array_key_exists('passed', $given)) {
             return array_fill_keys(array_keys($properties), $given + ['reason' => '']);
         }
-        if ($task !== 'extract' || isset($properties['text'])) {
+        if (!in_array($task, ['extract', 'ask'], true) || isset($properties['text'])) {
             return $given;
         }
 
         $answer = [];
         foreach ($properties as $key => $property) {
-            $answer[$key] = $given[$property['description'] ?? $key] ?? '';
+            $value = $given[$property['description'] ?? $key] ?? null;
+            $answer[$key] = $task === 'ask' ? ['answer' => $value, 'known' => $value !== null] : ($value ?? '');
         }
 
         return $answer;

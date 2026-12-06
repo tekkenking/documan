@@ -6,3 +6,8 @@ parameters:
         # Adapters for tekkenking/tinypeexi, an optional package that is not
         # a dependency of this one.
         - src/ExternalProviders/TinyPeexi
+        # The laravel-ai driver, for laravel/ai, an optional package that
+        # needs PHP 8.3 and so can't be a dev dependency of this one. It is
+        # tested against the real package before each release.
+        - src/Ai/Drivers/LaravelAiDriver.php
+        - src/Ai/Drivers/LaravelAi/DocumanAgent.php

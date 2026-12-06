@@ -7,6 +7,8 @@ namespace Tekkenking\Documan\Ai;
 use Tekkenking\Documan\Ai\Tasks\AiCheck;
 use Tekkenking\Documan\Ai\Tasks\AiTask;
 use Tekkenking\Documan\Ai\Tasks\Describe;
+use Tekkenking\Documan\Ai\Tasks\Focus;
+use Tekkenking\Documan\Ai\Tasks\SuggestName;
 use Tekkenking\Documan\Ai\Tasks\Moderate;
 use Tekkenking\Documan\DocumanException;
 
@@ -16,7 +18,7 @@ use Tekkenking\Documan\DocumanException;
  */
 trait UsesAi
 {
-    use ChecksImages, ReadsText;
+    use ChecksImages, ReadsText, ShapesFiles, RunsInBackground;
 
     /** @var array<string, AiTask> */
     private array $aiTasks = [];
@@ -134,6 +136,12 @@ trait UsesAi
         if (($auto['moderate'] ?? false) && !isset($tasks['moderate'])) {
             $tasks['moderate'] = Moderate::forSettings($this->aiSettings());
         }
+        if (($auto['smart_crop'] ?? false) && $this->cropSizes() !== []) {
+            $tasks['focus'] = new Focus();
+        }
+        if (($auto['suggest_name'] ?? false) && !isset($tasks['name'])) {
+            $tasks['name'] = new SuggestName();
+        }
 
         return $tasks;
     }
@@ -202,6 +210,23 @@ trait UsesAi
                 throw new UploadRejected($message, $name, $result);
             }
         }
+    }
+
+    /**
+     * The chosen sizes that crop, by the name each is stored under.
+     *
+     * @return array<string, array{width: int, height: int, crop?: bool}>
+     */
+    private function cropSizes(string $fileName = '', string $extension = ''): array
+    {
+        $sizes = [];
+        foreach ($this->chosenSizes as $key => $size) {
+            if (is_array($size) && ($size['crop'] ?? false) === true && $key !== 'original') {
+                $sizes[$key.'_'.$fileName.'.'.$extension] = $size;
+            }
+        }
+
+        return $sizes;
     }
 
     private function describeTask(): Describe
