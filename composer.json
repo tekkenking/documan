@@ -12,12 +12,14 @@
     "require-dev": {
         "pestphp/pest": "^3.0|^4.0",
         "orchestra/testbench": "^10.0|^11.0",
-        "phpstan/phpstan": "^2.0"
+        "phpstan/phpstan": "^2.0",
+        "anthropic-ai/sdk": "^1.17"
     },
     "suggest": {
         "ext-imagick": "Preferred image engine. Without it, ext-gd is used.",
         "ext-gd": "Required for image variants when ext-imagick is not installed.",
-        "ext-exif": "Lets the GD engine turn phone photos the right way up."
+        "ext-exif": "Lets the GD engine turn phone photos the right way up.",
+        "anthropic-ai/sdk": "Needed for the claude AI connection (AI image descriptions)."
     },
     "autoload": {
         "psr-4": {

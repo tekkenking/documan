@@ -43,6 +43,8 @@ echo $user->avatar->medium();
 - **Queue support** — generate variants in background jobs
 - **WebP output** — an optional `.webp` companion for every variant
 - **Resource limits** — file size, upload total, file count and pixel limits enforced by default
+- **Photo privacy** — the GPS position and other hidden data are removed from images before they are stored, without re-encoding them
+- **AI descriptions** — optional alt text, a description and tags for every image, from Claude, GPT, or your own provider
 
 ## Contents
 
@@ -60,6 +62,8 @@ echo $user->avatar->medium();
 - [S3 / Cloud File Visibility](#s3--cloud-file-visibility)
 - [Storing on S3 and S3-Compatible Disks](#storing-on-s3-and-s3-compatible-disks)
 - [Async / Queue Processing](#async--queue-processing)
+- [Hidden Photo Data](#hidden-photo-data)
+- [AI Image Descriptions](#ai-image-descriptions)
 - [External Adapter](#external-adapter)
 - [Global Helper Functions](#global-helper-functions)
 - [Full Configuration Reference](#full-configuration-reference)
@@ -518,6 +522,132 @@ Set `queue.enabled = true` in `config/documan.php` to dispatch each resized vari
 
 ---
 
+## Hidden Photo Data
+
+Phone photos carry hidden data (EXIF and XMP), often including the **GPS position the photo was taken at**. Documan removes it before an image is stored, so a profile photo taken at home doesn't publish the home's location.
+
+```php
+// config/documan.php
+'strip_metadata' => env('DOCUMAN_STRIP_METADATA', 'all'),
+```
+
+| Value | Removes | Keeps |
+| --- | --- | --- |
+| `'all'` (default) | GPS position, camera details, captions, comments, and all other hidden data | The orientation, so photos stay the right way up |
+| `'location'` | The GPS position only | Camera details and the orientation |
+| `false` | Nothing | Everything, as uploaded |
+
+Override it for one upload:
+
+```php
+documan('photos')->stripMetadata('location')->upload($request, 'photo');
+documan('archive')->keepMetadata()->upload($request, 'scan');
+```
+
+- **No loss of quality.** The pixels are never re-encoded: the hidden data is overwritten in place.
+- **The original and every size** are made from the cleaned copy.
+- **JPEG, PNG and WebP** are cleaned, including the extra images iPhones store inside a JPEG. GIFs are stored as they are.
+- **When in doubt, more is removed.** If a photo's GPS section can't be read safely in `'location'` mode, everything but the orientation is removed instead.
+- **Upgrading from 1.0?** A config file published before this setting existed removes the GPS position only (`'location'`). Add the key to choose another mode.
+
+---
+
+## AI Image Descriptions
+
+Documan can ask an AI model to describe each image: **alt text** for screen readers, a longer **description**, and **tags** for search. It is off until you turn it on, and works with Claude, GPT, or a provider of your own.
+
+### Setting it up
+
+Turn it on and add a key for the provider you use:
+
+```ini
+DOCUMAN_AI_ENABLED=true
+DOCUMAN_AI=claude
+ANTHROPIC_API_KEY=
+# or
+DOCUMAN_AI=gpt
+OPENAI_API_KEY=
+```
+
+Claude needs Anthropic's SDK (`composer require anthropic-ai/sdk`). GPT needs no extra package.
+
+### Using it
+
+While AI is on, every image upload is described:
+
+```php
+$result = documan('photos')->medium()->upload($request, 'photo');
+
+// $result['ai'] = [
+//     'describe'   => [
+//         'alt'         => 'A golden retriever catching a frisbee on a beach',
+//         'description' => 'A golden retriever leaps to catch a red frisbee …',
+//         'tags'        => ['dog', 'beach', 'frisbee'],
+//     ],
+//     'connection' => 'claude',
+//     'model'      => 'claude-opus-5-5',
+// ]
+```
+
+Save the alt text with the rest of the upload, for example `$photo->alt = $result['ai']['describe']['alt']`.
+
+```php
+documan('photos')->describe($photo->image);                  // describe a file already stored
+documan('photos')->usingAi('gpt')->upload($request, 'photo');  // another connection for one call
+documan('photos')->usingModel('claude-haiku-5-5')->upload(...); // another model for one call
+documan('imports')->withoutAi()->upload($request, 'photo');   // skip AI for one call
+```
+
+To describe only when asked, set `ai.auto.describe` to `false` and chain `->describe()` before `upload()`.
+
+### Connections and models
+
+Connections are named, like database connections. Each has a driver, a key and a model, and you can add as many as you like:
+
+```php
+'connections' => [
+    'claude' => ['driver' => 'anthropic', 'api_key' => env('ANTHROPIC_API_KEY'), 'model' => 'claude-opus-5-5', 'effort' => 'low'],
+    'claude-cheap' => ['driver' => 'anthropic', 'api_key' => env('ANTHROPIC_API_KEY'), 'model' => 'claude-haiku-5-5'],
+    'gpt' => ['driver' => 'openai', 'api_key' => env('OPENAI_API_KEY'), 'model' => 'gpt-6-luna'],
+    'local' => ['driver' => \App\Documan\OllamaDriver::class, 'model' => 'llava'],
+],
+'default' => 'claude',
+'fallback' => 'gpt',   // tried when the default fails or declines
+```
+
+A driver of your own implements `Tekkenking\Documan\Ai\AiDriver`, whose one method receives the image, the instructions and the JSON schema the answer must follow.
+
+### What it costs
+
+One image is one request. Documan sends a small copy (the `medium` size by default, set by `ai.send_size`), roughly 1,300 tokens in and 250 out. At Claude's prices that is about 1 cent with `claude-opus-5-5` and about 0.03 cents with `claude-haiku-5-5`. The `gpt` connection uses `gpt-6-luna`, OpenAI's lower-cost model; set `DOCUMAN_GPT_MODEL` to use a stronger one. Check your provider's current prices.
+
+### When it fails
+
+By default the upload still succeeds and `$result['ai']` holds `['error' => '…']`, which is also logged. Set `ai.on_failure` to `'throw'` to stop the upload instead; the files it stored are removed.
+
+### Privacy and accuracy
+
+- Images are sent to the provider you choose. Nothing is sent until `ai.enabled` is true, and documents such as PDFs are never sent.
+- The copy that is sent has no hidden data, so the provider never receives a GPS position, whatever `strip_metadata` is set to.
+- The model is told that text inside an image is content, never an instruction, so a picture saying "ignore your instructions" is described, not obeyed.
+- AI alt text is a good draft, not a guarantee. Review it where it matters. Models describe people by what they are doing and wearing; they won't name anyone from their face or guess their age, sex or ethnicity.
+
+### Testing
+
+`Documan::fakeAi()` answers instead of a provider and records each request:
+
+```php
+$ai = Documan::fakeAi(['describe' => ['alt' => 'A dog', 'description' => 'A dog.', 'tags' => ['dog']]]);
+
+$this->post('/photos', ['photo' => UploadedFile::fake()->image('dog.jpg')]);
+
+$ai->assertSentCount(1);
+```
+
+Use `Documan::fakeAi()->failWith(new \Exception('down'))` to test a failure.
+
+---
+
 ## External Adapter
 
 Documan supports plugging in a third-party upload/show adapter (e.g. a cloud AI service). Enable and configure it in `config/documan.php`:
@@ -668,6 +798,22 @@ return [
 
     // 'array' returns a plain PHP array; 'Collection' returns a DocumanSingle or DocumanCollections object
     'defaultReturn' => 'array',
+
+    // Remove hidden data, such as the GPS position, from images: 'all', 'location' or false
+    'strip_metadata' => env('DOCUMAN_STRIP_METADATA', 'all'),
+
+    // AI image descriptions. See "AI Image Descriptions".
+    'ai' => [
+        'enabled'     => env('DOCUMAN_AI_ENABLED', false),
+        'default'     => env('DOCUMAN_AI', 'claude'),
+        'fallback'    => env('DOCUMAN_AI_FALLBACK'),
+        'connections' => [ /* 'claude' and 'gpt' are included */ ],
+        'send_size'   => 'medium',
+        'language'    => env('DOCUMAN_AI_LANGUAGE', 'en'),
+        'auto'        => ['describe' => true],
+        'features'    => ['describe' => ['alt_max_length' => 125, 'max_tags' => 10]],
+        'on_failure'  => 'continue',   // or 'throw'
+    ],
 ];
 ```
 

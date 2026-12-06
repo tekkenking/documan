@@ -50,6 +50,74 @@ return [
     ],
 
     /**
+     * Remove hidden data from images before they are stored. Phone photos
+     * often carry the GPS position they were taken at.
+     *
+     * 'all'      — remove everything but the orientation (default)
+     * 'location' — remove only the GPS position, keep camera details
+     * false      — store images exactly as uploaded
+     *
+     * Pixels are never re-encoded, so quality is unchanged. A config
+     * published before this setting existed removes only the GPS position.
+     * Override per call with ->stripMetadata('location') or ->keepMetadata().
+     */
+    'strip_metadata' => env('DOCUMAN_STRIP_METADATA', 'all'),
+
+    /**
+     * AI image analysis. Nothing is sent to any AI service until 'enabled'
+     * is true. Images are sent as a small copy with no hidden data.
+     */
+    'ai' => [
+        'enabled' => env('DOCUMAN_AI_ENABLED', false),
+
+        // The connection used when a call doesn't name one with ->usingAi().
+        'default' => env('DOCUMAN_AI', 'claude'),
+
+        // Tried when the default connection fails or declines. null = don't.
+        'fallback' => env('DOCUMAN_AI_FALLBACK'),
+
+        // Named connections. Add as many as you like, even two of the same
+        // provider with different models. 'driver' is 'anthropic', 'openai',
+        // or a class implementing \Tekkenking\Documan\Ai\AiDriver.
+        'connections' => [
+            'claude' => [
+                'driver' => 'anthropic',             // composer require anthropic-ai/sdk
+                'api_key' => env('ANTHROPIC_API_KEY'),
+                'model' => env('DOCUMAN_CLAUDE_MODEL', 'claude-opus-5-5'),
+                'effort' => 'low',                   // low, medium or high
+                'timeout' => 30,
+            ],
+            'gpt' => [
+                'driver' => 'openai',                // no extra package needed
+                'api_key' => env('OPENAI_API_KEY'),
+                'model' => env('DOCUMAN_GPT_MODEL', 'gpt-6-luna'),
+                'timeout' => 30,
+            ],
+        ],
+
+        // The size of the copy sent: a name from defaultImageSizes, or
+        // ['width' => 1024, 'height' => 1024]. Smaller is cheaper and faster.
+        'send_size' => 'medium',
+
+        // The language of descriptions and alt text.
+        'language' => env('DOCUMAN_AI_LANGUAGE', 'en'),
+
+        // Run on every image upload while AI is enabled. Skip it for one
+        // call with ->withoutAi().
+        'auto' => [
+            'describe' => true,
+        ],
+
+        'features' => [
+            'describe' => ['alt_max_length' => 125, 'max_tags' => 10],
+        ],
+
+        // 'continue' keeps the upload when the AI fails and puts the reason
+        // in ['ai']['error']; 'throw' stops the upload with an exception.
+        'on_failure' => 'continue',
+    ],
+
+    /**
      * JPEG/WebP output quality (1-100). Also used for PNG compression (scaled to 0-9).
      */
     'imageQuality' => 90,

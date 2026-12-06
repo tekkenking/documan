@@ -7,10 +7,17 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
+use Tekkenking\Documan\Metadata\MetadataStripper;
 
 trait WriteDocuman
 {
     public mixed $formFile = null;
+
+    /**
+     * The metadata mode set on this call: a mode, false to keep everything,
+     * or null to follow the config.
+     */
+    private string|false|null $stripMetadataMode = null;
 
     /**
      * Every file this upload call has put on the disk so far, so a failure
@@ -481,23 +488,24 @@ trait WriteDocuman
         $baseFileName = $fileName . '.' . $extension;   // == $this->filename at this point
 
         [$localSourcePath, $isTempSourcePath] = $this->resolveLocalImageSourcePath();
+        [$cleanPath, $isCleanTemp] = [$localSourcePath, false];
 
         try {
             $this->assertImageWithinLimits($localSourcePath);
-            $this->putFileFromPath($localSourcePath, $baseFileName);
 
-            foreach ($this->chosenSizes as $key => $size) {
-                $this->filename = $key === 'original'
-                    ? $baseFileName
-                    : $key . '_' . $fileName . '.' . $extension;
+            //Cleaned once, so the original and every size come from a
+            //copy without the hidden data, such as the GPS position.
+            [$cleanPath, $isCleanTemp] = (new MetadataStripper)->strip($localSourcePath, $this->metadataMode());
+            $this->putFileFromPath($cleanPath, $baseFileName);
 
-                if ($key !== 'original') {
-                    $this->createVariant($localSourcePath, $baseFileName, $this->filename, $size);
-                }
+            $result = $this->storeSizes($fileNameInSizes, $cleanPath, $fileName, $extension);
+            $ai = $this->aiResultFor($cleanPath);
 
-                $fileNameInSizes = $this->addToResult($fileNameInSizes, (string) $key, $this->filename);
-            }
+            return $ai === null ? $result : $result + ['ai' => $ai];
         } finally {
+            if ($isCleanTemp) {
+                @unlink($cleanPath);
+            }
             // Only clean up temp files that we materialized from a remote
             // disk. Locally-uploaded files are left untouched — their
             // lifecycle is not owned by us.
@@ -505,8 +513,61 @@ trait WriteDocuman
                 @unlink($localSourcePath);
             }
         }
+    }
 
-        return $fileNameInSizes;
+    /**
+     * Make each chosen size from the cleaned image and record it in the result.
+     */
+    private function storeSizes(array $result, string $sourcePath, string $fileName, string $extension): array
+    {
+        $baseFileName = $fileName.'.'.$extension;
+
+        foreach ($this->chosenSizes as $key => $size) {
+            $this->filename = $key === 'original'
+                ? $baseFileName
+                : $key.'_'.$fileName.'.'.$extension;
+
+            if ($key !== 'original') {
+                $this->createVariant($sourcePath, $baseFileName, $this->filename, $size);
+            }
+
+            $result = $this->addToResult($result, (string) $key, $this->filename);
+        }
+
+        return $result;
+    }
+
+    /**
+     * Remove the hidden data from images, such as the GPS position. The
+     * mode set on the call wins over the config. A config from before this
+     * setting existed removes only the GPS position.
+     */
+    public function stripMetadata(string|bool $mode = MetadataStripper::ALL): static
+    {
+        $this->stripMetadataMode = MetadataStripper::mode($mode) ?? false;
+
+        return $this;
+    }
+
+    /**
+     * Store this upload's images with all their hidden data.
+     */
+    public function keepMetadata(): static
+    {
+        $this->stripMetadataMode = false;
+
+        return $this;
+    }
+
+    private function metadataMode(): ?string
+    {
+        if ($this->stripMetadataMode !== null) {
+            return $this->stripMetadataMode ?: null;
+        }
+
+        return MetadataStripper::mode(array_key_exists('strip_metadata', $this->config)
+            ? $this->config['strip_metadata']
+            : MetadataStripper::LOCATION);
     }
 
     /**

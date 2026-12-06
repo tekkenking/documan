@@ -11,6 +11,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Tekkenking\Documan\Ai\UsesAi;
 
 /**
  * version 0.4.1
@@ -70,7 +71,7 @@ documan('agent_photo')
 
 class Documan implements \JsonSerializable, \Stringable
 {
-    use ReadDocuman, WriteDocuman, ImageSizes;
+    use ReadDocuman, WriteDocuman, ImageSizes, UsesAi;
 
     protected array $allowedFileExtensions = [];
 

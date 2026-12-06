@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tekkenking\Documan\Ai\Tasks;
+
+/**
+ * Alt text for screen readers, a longer description, and tags.
+ */
+final class Describe implements AiTask
+{
+    public function __construct(private int $altMaxLength = 125, private int $maxTags = 10)
+    {
+    }
+
+    public function name(): string
+    {
+        return 'describe';
+    }
+
+    public function instructions(): string
+    {
+        return "describe: 'alt' is alt text for someone using a screen reader: what the image shows and why it "
+            ."matters, in at most {$this->altMaxLength} characters, without starting with 'image of' or 'picture of'. "
+            ."'description' is one to three sentences with more detail. 'tags' are up to {$this->maxTags} short, "
+            .'lowercase keywords for search. Describe people by what they are doing and wearing; never name a real '
+            .'person from their face, and never guess anyone\'s age, sex, ethnicity or other personal traits.';
+    }
+
+    public function schema(): array
+    {
+        return [
+            'type' => 'object',
+            'properties' => [
+                'alt' => ['type' => 'string'],
+                'description' => ['type' => 'string'],
+                'tags' => ['type' => 'array', 'items' => ['type' => 'string']],
+            ],
+            'required' => ['alt', 'description', 'tags'],
+            'additionalProperties' => false,
+        ];
+    }
+
+    public function result(array $answer): array
+    {
+        $tags = array_values(array_filter(array_map(
+            fn ($tag) => is_string($tag) ? trim($tag) : '',
+            (array) ($answer['tags'] ?? [])
+        )));
+
+        return [
+            'alt' => $this->shorten(trim((string) ($answer['alt'] ?? ''))),
+            'description' => trim((string) ($answer['description'] ?? '')),
+            'tags' => array_slice(array_unique($tags), 0, $this->maxTags),
+        ];
+    }
+
+    /**
+     * Cut at the last whole word that fits, as models sometimes run over.
+     */
+    private function shorten(string $alt): string
+    {
+        if (mb_strlen($alt) <= $this->altMaxLength) {
+            return $alt;
+        }
+
+        $cut = mb_substr($alt, 0, $this->altMaxLength);
+        $space = mb_strrpos($cut, ' ');
+
+        return rtrim($space === false ? $cut : mb_substr($cut, 0, $space), " ,.;:-");
+    }
+}
