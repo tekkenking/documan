@@ -71,7 +71,7 @@ documan('agent_photo')
 
 class Documan implements \JsonSerializable, \Stringable
 {
-    use ReadDocuman, WriteDocuman, ImageSizes, UsesAi, Fingerprints, WorksWithOtherPackages;
+    use ReadDocuman, WriteDocuman, ImageSizes, UsesAi, Fingerprints, WorksWithOtherPackages, ValidationRules;
 
     protected array $allowedFileExtensions = [];
 

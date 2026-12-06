@@ -6,269 +6,292 @@
 [![License](https://img.shields.io/packagist/l/tekkenking/documan.svg?style=flat-square)](LICENSE)
 [![Tests](https://github.com/tekkenking/documan/actions/workflows/tests.yml/badge.svg)](https://github.com/tekkenking/documan/actions/workflows/tests.yml)
 
-Upload a file once and get back every size you need. Documan stores the original on any Laravel filesystem disk and automatically creates named image variants you can fetch by name — like Cloudinary, but fully self-hosted on a disk you control.
+Upload a file once, get back every size you need, on any Laravel disk. Like Cloudinary, but on storage you control.
 
 ```php
-// Upload an avatar and generate three sizes
 $result = documan('s3')->small()->thumbnail()->medium()->upload($request, 'avatar');
 
-$user->avatar = $result['base_name'];
-$user->save();
+$user->update(['avatar' => $result['base_name']]);
 
-// Fetch any size back
-documan('s3')->show($user->avatar)->medium();
+documan('s3')->show($user->avatar)->medium();   // the URL
 ```
 
-Or let an Eloquent cast handle all of it:
+Or let a cast do it:
 
 ```php
-protected $casts = [
-    'avatar' => DocumanCast::class.':s3:small|thumbnail|medium',
-];
+protected $casts = ['avatar' => DocumanCast::class.':s3:small|thumbnail|medium'];
 
-$user->avatar = 'avatar';   // the file input name
-$user->save();              // uploads and resizes here
-
+$user->avatar = 'avatar';      // the file input's name
+$user->save();                 // uploads and resizes
 echo $user->avatar->medium();
 ```
 
 ## Features
 
-- **Any disk** — local, S3, or any S3-compatible driver, using the disks already in your `filesystems.php`. [Tested on real S3 storage](#test-status).
-- **Named image variants** — five built-in sizes plus any custom size you define
-- **Eloquent cast** — upload on save, resolve URLs on read
-- **Validation rule** — `DocumanFile` covers images, PDFs, documents, spreadsheets and presentations
-- **Soft deletes** — move files to a trash folder instead of destroying them
-- **CDN support** — build display URLs against a remote host
-- **Queue support** — generate variants in background jobs
-- **WebP and AVIF output** — optional `.webp` and `.avif` copies of every variant, for smaller files
-- **Resource limits** — file size, upload total, file count and pixel limits enforced by default
-- **Photo privacy** — the GPS position and other hidden data are removed from images before they are stored, without re-encoding them
-- **Duplicate detection** — every image gets a fingerprint, so the same picture uploaded twice can be refused, with no AI
-- **AI features** (optional, Claude, GPT, or any provider through the Laravel AI SDK):
-  - **Alt text** — a description and tags for every image
-  - **Checks** — refuse the wrong file before it is stored: `verifyIf('a driver licence')`, `moderate()`, `readable()`, `find('Temitayo')`, `notExpired()`, also as a validation rule
-  - **Reading** — `extract(['name', 'expiry date'])` off images and PDFs, and your own questions with `ask()`
-  - **Shaping** — smart crop around the subject, readable file names, and copies with private details blacked out
-  - **No waiting** — run it all on your queue with `inBackground()`
-  - **Measured** — 99.4% of 346 checks right on [a 50-image benchmark](docs/benchmark.md), for $0.65 per 1,000 images with Claude Haiku
-- **Works with Spatie Media Library** — check, describe, read, crop around the subject and black out files that Media Library stores, with `Documan::analyze($file)`
-- **A skill for AI coding assistants** — teaches Claude Code, Cursor and others to use documan correctly; offered by Laravel Boost
+- **Any disk**: local, S3 or S3-compatible. [Tested on real S3 storage](#test-status).
+- **Named sizes**: five built in, plus your own, fitted or cropped.
+- **Eloquent cast**, **soft deletes**, **CDN URLs**, **queued resizing**.
+- **WebP and AVIF copies** of every size, for smaller files.
+- **Validation rules** for file type, duplicates and AI checks.
+- **Photo privacy**: the GPS position is removed before storing, without re-encoding.
+- **Duplicate detection**: a fingerprint for every image, no AI.
+- **AI, optional** (Claude, GPT, or any Laravel AI SDK provider): alt text, refuse the wrong file, read text off images and PDFs, smart crop, readable file names, black out private details. 99.4% right on [a 50-image benchmark](docs/benchmark.md), $0.65 per 1,000 images with Claude Haiku.
+- **Works with Spatie Media Library.**
+- **A skill for AI coding assistants**, offered by Laravel Boost.
 
 ## Contents
 
-- [Requirements](#requirements)
 - [Installation](#installation)
-- [Configuration](#configuration)
-- [AI Coding Assistants](#ai-coding-assistants)
-- [Basic Usage](#basic-usage)
-- [Displaying / Showing a File](#displaying--showing-a-file)
+- [Uploading](#uploading)
+- [Sizes](#sizes)
+- [Showing a File](#showing-a-file)
 - [Deleting a File](#deleting-a-file)
-- [Available Default Sizes](#available-default-sizes)
-- [Validation Rule](#validation-rule)
+- [Validation Rules](#validation-rules)
 - [Using the Cast](#using-the-cast)
-- [Serving Through a CDN](#serving-through-a-cdn)
-- [Return Format](#return-format)
-- [S3 / Cloud File Visibility](#s3--cloud-file-visibility)
-- [Storing on S3 and S3-Compatible Disks](#storing-on-s3-and-s3-compatible-disks)
-- [Async / Queue Processing](#async--queue-processing)
+- [WebP and AVIF Copies](#webp-and-avif-copies)
+- [S3, Visibility, CDN and Queues](#s3-visibility-cdn-and-queues)
 - [Hidden Photo Data](#hidden-photo-data)
 - [Spotting Duplicate Images](#spotting-duplicate-images)
 - [AI Features](#ai-features)
-  - [Setting up in 3 steps](#setting-up-in-3-steps)
-  - [Reading the answers](#reading-the-answers)
-  - [Describing images](#describing-images)
-  - [Checking uploads](#checking-uploads)
-  - [Reading text, and PDFs](#reading-text-and-pdfs)
-  - [Smart crop](#smart-crop)
-  - [Readable file names](#readable-file-names)
-  - [Your own questions](#your-own-questions)
-  - [Blacking out private details](#blacking-out-private-details)
-  - [Running in the background](#running-in-the-background)
-  - [Connections and models](#connections-and-models)
-  - [Cost and speed](#cost-and-speed)
-  - [How accurate is it?](docs/benchmark.md)
-  - [Testing](#testing)
 - [Using documan with Spatie Media Library](#using-documan-with-spatie-media-library)
+- [AI Coding Assistants](#ai-coding-assistants)
 - [External Adapter](#external-adapter)
 - [Global Helper Functions](#global-helper-functions)
 - [Full Configuration Reference](#full-configuration-reference)
-- [Upgrading to 1.0](#upgrading-to-10)
-- [Migration from Earlier Versions](#migration-from-earlier-versions)
+- [Upgrading](#upgrading)
 - [Test Status](#test-status)
-- [License](#license)
 
-## Requirements
-
-- PHP ^8.2
-- Laravel 12.x or 13.x
-- `ext-fileinfo`, and for image variants either `ext-imagick` (preferred) or `ext-gd`. With GD, `ext-exif` is needed to turn phone photos the right way up.
+---
 
 ## Installation
 
+Needs PHP 8.2+, Laravel 12 or 13, `ext-fileinfo`, and `ext-imagick` (preferred) or `ext-gd` for resizing. With GD, add `ext-exif` to turn phone photos upright.
+
 ```bash
 composer require tekkenking/documan
-```
-
-Laravel discovers the package on its own. There is no provider to register.
-
-## Configuration
-
-Publish the config file:
-
-```bash
-php artisan vendor:publish --provider="Tekkenking\Documan\DocumanServiceProvider"
-```
-
-This creates `config/documan.php`. See the [Full Configuration Reference](#full-configuration-reference) section for every available key.
-
----
-
-## AI Coding Assistants
-
-documan ships an [Agent Skill](resources/boost/skills/handling-uploads-with-documan/SKILL.md) that teaches coding assistants such as Claude Code, Cursor and Codex to use it correctly: storing `base_name` rather than URLs, checks that refuse files when the AI is down, keeping refusing checks out of the background, and faking the AI in tests.
-
-With [Laravel Boost](https://laravel.com/docs/boost), run `php artisan boost:install`, or `php artisan boost:update` if Boost is already set up, and tick **tekkenking/documan** when it asks which third-party skills to add. Boost copies the skill to every assistant you chose. Run it in your own terminal: from a Composer script it runs without questions and doesn't offer new packages.
-
-Without Boost, copy the folder into your assistant's skills folder, for example for Claude Code:
-
-```bash
-cp -R vendor/tekkenking/documan/resources/boost/skills/handling-uploads-with-documan .claude/skills/
+php artisan vendor:publish --provider="Tekkenking\Documan\DocumanServiceProvider"   # config/documan.php
 ```
 
 ---
 
-## Basic Usage
-
-### Uploading a File
-
-The original file is **always** stored automatically — it is saved as the plain `base_name` on disk (no prefix). Resized variants are stored alongside it with their size prefix (e.g. `medium_AbCdEfGhIj.jpg`).
+## Uploading
 
 ```php
-use Illuminate\Http\Request;
+$result = documan('my_disk')->small()->thumbnail()->medium()->upload($request, 'avatar');
 
-public function store(Request $request)
-{
-    $result = documan('my_disk')
-        ->small()
-        ->thumbnail()
-        ->medium()
-        ->upload($request, 'avatar');
-
-    // Save base_name to the database
-    $user->avatar = $result['base_name'];
-    $user->save();
-}
+$user->avatar = $result['base_name'];   // store base_name, never a URL
 ```
 
-#### What `upload()` gives back
-
-`$result` is an array describing what was stored. Nothing here needs configuring; it is what the call returns:
+`$result`:
 
 ```php
 [
-    'fileType'   => 'image',
-    'base_name'  => 'AbCdEfGhIj.jpg',            // the original on disk; store this
-    'variations' => [
+    'fileType'    => 'image',
+    'base_name'   => 'AbCdEfGhIj.jpg',               // the original, always stored
+    'variations'  => [
         'original'  => 'AbCdEfGhIj.jpg',
         'small'     => 'small_AbCdEfGhIj.jpg',
         'thumbnail' => 'thumbnail_AbCdEfGhIj.jpg',
         'medium'    => 'medium_AbCdEfGhIj.jpg',
     ],
-    'links' => [                                 // one URL per variation
+    'links'       => [                               // one URL per variation
         'original'  => 'https://example.com/storage/my_disk/AbCdEfGhIj.jpg',
-        'small'     => 'https://example.com/storage/my_disk/small_AbCdEfGhIj.jpg',
-        'thumbnail' => 'https://example.com/storage/my_disk/thumbnail_AbCdEfGhIj.jpg',
         'medium'    => 'https://example.com/storage/my_disk/medium_AbCdEfGhIj.jpg',
+        // ...
     ],
-    'fingerprint' => 'c3e1f0a8b4d29e07',         // images only; see "Spotting Duplicate Images"
+    'fingerprint' => 'c3e1f0a8b4d29e07',             // images only
 ]
 ```
 
-`links` is there by default; see [Return Format](#return-format) to turn it off or to add local paths.
-
-> **Backward compatibility** — Images uploaded with an earlier version of Documan may have their original stored as `original_AbCdEfGhIj.jpg` (with the `original_` prefix). Documan handles both formats transparently when displaying and deleting files.
-
-### Uploading Without a Request Object
-
-If you already have a file object (e.g. from a test or a queued job), use `upload_without_request()`:
+More ways to upload:
 
 ```php
-$result = documan('my_disk')
-    ->small()
-    ->medium()
-    ->upload_without_request($uploadedFileObject);
+// A file object instead of a request (tests, jobs)
+documan('my_disk')->medium()->upload_without_request($uploadedFile);
+
+// Copy a stored file from another disk, making the sizes asked for
+documan('destination')->thumbnail()->move('AbCdEfGhIj.jpg', 'source_disk');
+
+// Sizes of your own, or built-in ones by name
+documan('my_disk')->sizes(['large' => ['width' => 1200, 'height' => 900], 'medium'])->upload($request, 'photo');
+
+// Types documan doesn't recognise: matched on the extension, which the uploader controls
+documan('my_disk')->addExtension(['zip', 'txt'])->upload($request, 'file');   // fileType 'others'
+
+// Links and local paths in the result
+documan('my_disk')->returnWithLinks(true)->returnWithPaths(true)->upload($request, 'photo');
+// $result['paths']['medium'] => '/var/www/storage/app/my_disk/medium_AbCdEfGhIj.jpg'
 ```
 
-### Moving a File Between Disks
+Good to know:
 
-`move()` copies a file from a source disk to the currently configured disk and creates the requested size variants:
+- **The extension follows the contents.** A PNG sent as `photo.jpg` is stored as `.png`.
+- **A failed upload leaves nothing behind.** Anything already stored by that call is removed.
+- **Limits, on by default** (`0` turns one off): 20 MiB per file, 40 MiB per upload, 20 files, 20 sizes, 40 million pixels.
+- **File names** passed to `move()`, `delete()` and size names can't contain `/`, `\`, `..` or control characters.
+- `addExtension()` never allows `php`, `phtml`, `phar` or other types a web server may run.
+- Set `'defaultReturn' => 'Collection'` to get a `DocumanSingle` or `DocumanCollections` object instead of an array.
+
+---
+
+## Sizes
+
+| Size | Box | Method |
+|---|---|---|
+| big | 1600 × 1600 | `->big()` |
+| medium | 800 × 800 | `->medium()` |
+| thumbnail | 400 × 400 | `->thumbnail()` |
+| small | 170 × 170 | `->small()` |
+| tiny | 50 × 50 | `->tiny()` |
 
 ```php
-$result = documan('destination_disk')
-    ->thumbnail()
-    ->medium()
-    ->move('AbCdEfGhIj.jpg', 'source_disk');
+->medium()                                                  // fits inside 800×800: a 1600×900 photo becomes 800×450
+->medium(['width' => 600, 'height' => 400])                 // another box for this call
+->medium(['width' => 400, 'height' => 400, 'crop' => true]) // fills the box, cutting off the rest
+->custom(280, 400)                                          // a size named 'custom'
 ```
 
-The source is copied through a temporary file using streams, and upload size limits are applied during the copy. Pass a plain storage filename, not a path: file names containing `/`, `\`, control characters, `.` or `..` are rejected. The same filename rule applies to `delete()` and custom size names. `move()` also recognizes legacy originals stored with an `original_` prefix.
+- Pictures keep their shape, are never enlarged, and are turned upright first.
+- Change the boxes in `defaultImageSizes`. Make sizes on every upload with `uploadDefaultImageSizes`.
+- With AI on, a cropped size is cut around the subject. See [Smart crop](#smart-crop).
 
-### Uploading with Custom Sizes
+---
 
-Pass an associative array of `name => ['width' => x, 'height' => y]` to register arbitrary sizes at upload time:
+## Showing a File
 
 ```php
-$result = documan('my_disk')
-    ->sizes([
-        'large' => ['width' => 1200, 'height' => 900],
-        'icon'  => ['width' => 32,   'height' => 32],
-    ])
-    ->upload($request, 'photo');
+$doc = documan('my_disk')->show($user->avatar);
+
+$doc->medium;                // string URL
+$doc->medium();              // prints as the URL in Blade; ->first() gives the string
+$doc->original();
+$doc->custom('large');       // a size you named
+documan('my_disk')->show($user->avatar, true)->medium();   // the file name, not the URL
+
+$doc->getExtension();        // 'jpg'
+$doc->getType();             // 'image', 'pdf', 'document', 'excel', 'powerpoint' or 'other'
+$doc->mimeType();            // 'image/jpeg'
+$doc->localPath('medium');   // '/var/www/storage/app/my_disk/medium_AbCdEfGhIj.jpg'
+$doc->showFileName();        // 'AbCdEfGhIj.jpg'
 ```
 
-You can also reference an existing default size by its string name in the array:
+A size that was never made gives the original. On S3 that costs one request per image; set `'verifyVariantExists' => false` to skip it (a missing size then gives a broken link).
+
+---
+
+## Deleting a File
 
 ```php
-->sizes(['medium', 'thumbnail'])
+documan('my_disk')->delete($user->avatar);                         // original, every size, WebP/AVIF copies
+documan('my_disk')->delete([$user->avatar, $user->cover]);         // several
+documan('my_disk')->delete($user->avatar, ['large', 'icon']);      // plus sizes you named yourself
 ```
-
-### Upload and image limits
-
-The defaults limit each file to 20 MiB, the total upload to 40 MiB, and each upload call to 20 files. Image size requests are limited by `maxVariantsPerUpload` (20 by default). Set any of these limits to `0` to disable it. Configure these values in the published `config/documan.php`.
-
-`maxImagePixels` defaults to 40 million pixels and is checked when image resizing runs, including source and output dimensions. An original-only image upload does not invoke resizing. To save WebP or AVIF copies of each resized image, see [WebP and AVIF copies](#webp-and-avif-copies).
-
-### WebP and AVIF copies
-
-Both are off by default. Turn either on in `config/documan.php`, and every resized size gets a copy next to it in that format:
 
 ```php
-'outputWebp' => true,   // medium_photo.jpg → also medium_photo.webp
-'outputAvif' => true,   // medium_photo.jpg → also medium_photo.avif
-'avifQuality' => 70,    // AVIF's own quality, 1–100
+// config/documan.php
+'delete' => [
+    'mode'         => 'hard',    // 'soft' moves files to the trash folder instead
+    'trash_folder' => 'trash',
+],
 ```
 
-The original upload is never copied, only the resized sizes. `delete()` and a failed upload remove the copies too.
+---
 
-What they cost and save, from 1200-pixel photos on Imagick:
+## Validation Rules
 
-| Format | Size | Looks like the JPEG? | Time to make |
-|---|---|---|---|
-| JPEG at 90 (`imageQuality`) | 305 KB | — | 0.06 s |
-| WebP at 90 | 259 KB (15% smaller) | yes | 0.3 s |
-| AVIF at 70 (`avifQuality`) | 163 KB (47% smaller) | almost (similarity 0.986 against 0.990) | 0.7 s |
+Every rule comes from `Documan::`. Nothing is stored until your controller uploads.
 
-AVIF has its own quality setting because at the JPEG's number it comes out as big as the JPEG. At 70 it matches a JPEG at 90 for about half the size. Lower is smaller and softer.
+```php
+use Tekkenking\Documan\Documan;
 
-The copies are off by default because each one is an extra file to store for every size, and AVIF makes each upload slower. Turn them on when your pages link to them. With [`queue.enabled`](#async--queue-processing), the copies are made in the background with the sizes.
+$request->validate([
+    // The kind of file, judged by its content, not its name
+    'avatar'  => ['required', Documan::fileType('image')],
+    'report'  => ['required', Documan::fileType('pdf', 'document')],
+    'any'     => ['required', Documan::fileType()],              // any kind documan supports
 
-AVIF needs Imagick or GD built with AVIF support. Without it, documan stores the other files, skips the `.avif` copy and logs a warning. Check with:
+    // Not an image uploaded before (no AI)
+    'receipt' => ['required', Documan::fileType('image'), Documan::notDuplicateOf($knownFingerprints)],
 
-```bash
-php -r 'var_dump(extension_loaded("imagick") ? Imagick::queryFormats("AVIF") : (bool) (imagetypes() & IMG_AVIF));'
+    // AI checks on an image or PDF
+    'licence' => ['required', Documan::rule()
+        ->notDuplicateOf($knownFingerprints)   // checked first, with no AI
+        ->verifyIf('a driver licence')
+        ->readable()
+        ->find($user->last_name)
+        ->notExpired(30)],
+]);
 ```
 
-documan saves the copies; your page chooses which one each browser gets. With public files:
+| Kind | Allows |
+|---|---|
+| `image` | JPEG, PNG, GIF, WebP |
+| `pdf` | PDF |
+| `document` | DOC, DOCX |
+| `excel` | XLS, XLSX, CSV |
+| `powerpoint` | PPT, PPTX |
+
+`Documan::rule()` methods:
+
+| Method | Fails when |
+|---|---|
+| `verifyIf('a driver licence', ...)` | it isn't, or doesn't show, what you describe |
+| `moderate($categories = null)` | it shows blocked content; see [Moderation](#checking-uploads) |
+| `readable()` | it's blurry, dark, cut off or covered by glare |
+| `find('Temitayo', ...)` | that text isn't on it (capitals, accents, spacing ignored) |
+| `findExact('AB123456', ...)` | that text isn't on it exactly |
+| `notExpired($minDays = 0)` | it has expired, or will within `$minDays` days |
+| `notDuplicateOf($fingerprints)` | it matches an earlier upload; works with AI off |
+| `usingAi('claude')`, `usingModel('claude-opus-5-5')` | choose the AI for this rule |
+
+Messages:
+
+```text
+Documan::fileType()        The avatar must be a valid file type. Allowed types: image.
+notDuplicateOf()           This image has already been uploaded.
+Documan::rule()            This file was not accepted: This is a passport, not a driver licence.
+                           The licence must be an image or a PDF.
+                           The licence could not be checked right now. Please try again.   (AI down: never accepted unchecked)
+```
+
+- `Documan::notDuplicateOf()` passes a file that isn't an image: pair it with `Documan::fileType('image')`.
+- All AI checks in one rule share one request. Don't chain the same checks onto `upload()` too, or you pay twice.
+- `new DocumanFile('image')` still works; it's the same rule as `Documan::fileType('image')`.
+
+---
+
+## Using the Cast
+
+```php
+use Tekkenking\Documan\DocumanCast;
+
+protected $casts = [
+    'avatar' => DocumanCast::class.':my_disk',                          // disk only
+    'avatar' => DocumanCast::class.':my_disk:small|thumbnail|medium',   // with sizes
+    'avatar' => DocumanCast::class.':remote_my_disk',                   // URLs from the CDN host
+];
+```
+
+```php
+$user->avatar = 'avatar';        // the input name in the current request
+$user->save();                   // uploads; base_name goes in the column
+
+echo $user->avatar->medium();    // URL
+{{ $user->avatar->small }}       {{-- the same, as a property --}}
+
+$user->toArray()['avatar'];      // 'AbCdEfGhIj.jpg', as stored; toJson() too
+```
+
+---
+
+## WebP and AVIF Copies
+
+```php
+// config/documan.php
+'outputWebp'  => true,   // medium_photo.jpg → also medium_photo.webp
+'outputAvif'  => true,   // medium_photo.jpg → also medium_photo.avif
+'avifQuality' => 70,     // AVIF needs its own: at 90 it's as big as the JPEG
+```
 
 ```blade
 @php($jpg = documan('public')->show($photo)->medium)
@@ -279,473 +302,143 @@ documan saves the copies; your page chooses which one each browser gets. With pu
 </picture>
 ```
 
-The browser takes the first format it can show, and falls back to the JPEG.
+1200-pixel photos on Imagick:
 
-### Adding Extra Allowed Extensions
+| Format | Size | Similarity to the original | Time |
+|---|---|---|---|
+| JPEG at 90 | 305 KB | 0.990 | 0.06 s |
+| WebP at 90 | 259 KB (−15%) | 0.991 | 0.3 s |
+| AVIF at 70 | 163 KB (−47%) | 0.986 | 0.7 s |
 
-```php
-$result = documan('my_disk')
-    ->addExtension(['zip', 'txt'])
-    ->upload($request, 'file');
+- Off by default: each copy is another file per size, and AVIF slows uploads. Turn them on when your pages use them.
+- Only resized sizes get copies, not the original. `delete()` and failed uploads remove them.
+- AVIF needs Imagick or GD built with AVIF. Without it the copy is skipped and a warning logged. Check:
 
-// $result['fileType'] => 'others'
-```
-
-Note the two spellings: `upload()` reports an added type as `others`, while `getType()` on a shown file reports `other`.
-
-The built-in types are recognised by their contents. A type you add this way is not one Documan can recognise, so it is matched on the file's **extension**, which the uploader controls. Add only types you are happy to store from that user, and do not serve them from a path that executes code. Extensions a web server may run (`php`, `phtml`, `phar` and similar) are refused even if you add them.
-
-### How a file is named
-
-The stored extension follows the file's contents, not the name it was sent with: a PNG uploaded as `photo.jpg` is stored as `.png`.
-
-### When an upload fails
-
-If any file in an upload call is refused or cannot be processed, everything that call had already stored is removed before the exception is thrown, so a failed upload leaves nothing behind.
-
----
-
-## Displaying / Showing a File
-
-Use `show($baseName)` to set the file, then name a size. As a **property** it gives the URL as a string; as a **method** it gives an object that prints as the URL, so both work in a Blade template:
-
-```php
-$doc = documan('my_disk')->show($user->avatar);
-
-$url = $doc->medium;            // string
-echo $doc->medium();            // prints the URL
-$url = $doc->medium()->first(); // string
-```
-
-```php
-// Named sizes
-$url = documan('my_disk')->show($user->avatar)->medium();
-$url = documan('my_disk')->show($user->avatar)->thumbnail();
-$url = documan('my_disk')->show($user->avatar)->small();
-$url = documan('my_disk')->show($user->avatar)->big();
-$url = documan('my_disk')->show($user->avatar)->tiny();
-
-// Original (full-size)
-$url = documan('my_disk')->show($user->avatar)->original();
-
-// Custom size (resolves to a variant named 'custom', or any name you supply)
-$url = documan('my_disk')->show($user->avatar)->custom('large');
-
-// Return only the filename instead of the full URL
-$name = documan('my_disk')->show($user->avatar, true)->medium();
-```
-
-If the size asked for was never created, the original is returned instead.
-
-On a remote disk such as S3, that fallback costs one request to the storage provider for every image shown. For a page listing many images, set `'verifyVariantExists' => false` in `config/documan.php`: the check is skipped and the name is trusted, so a size that was never created gives a broken link rather than the original.
-
-### Show Helper Methods
-
-After calling `show()`, the following helper methods are also available:
-
-| Method | Returns | Description |
-|---|---|---|
-| `getExtension()` | `string` | File extension derived from the stored `base_name` |
-| `getType()` | `string` | Group name, worked out from the extension: `image`, `pdf`, `document`, `excel`, `powerpoint`, or `other` for anything else |
-| `mimeType()` | `string` | MIME type string (e.g. `image/jpeg`) |
-| `localPath(string $size)` | `string` | Absolute local filesystem path to the given size variant |
-| `showFileName()` | `?string` | The raw `base_name` that was passed to `show()` |
-
-```php
-$doc = documan('my_disk')->show($user->avatar);
-
-$ext  = $doc->getExtension();   // 'jpg'
-$type = $doc->getType();        // 'image'
-$mime = $doc->mimeType();       // 'image/jpeg'
-$path = $doc->localPath('medium'); // '/var/www/storage/app/my_disk/medium_AbCdEfGhIj.jpg'
+```bash
+php -r 'var_dump(extension_loaded("imagick") ? Imagick::queryFormats("AVIF") : (bool) (imagetypes() & IMG_AVIF));'
 ```
 
 ---
 
-## Deleting a File
-
-`delete()` removes the original **and** all resized variants. It respects the `delete.mode` setting in `config/documan.php`:
-
-- **`hard`** *(default)* — files are permanently removed from disk.
-- **`soft`** — files are moved to a configurable trash folder on the same disk, allowing recovery before a final hard purge.
+## S3, Visibility, CDN and Queues
 
 ```php
-// Hard delete (permanent) — uses the config default
-documan('my_disk')->delete($user->avatar);
+// Any disk in config/filesystems.php, including S3 and S3-compatible ones
+documan('s3')->medium()->upload($request, 'avatar');
 
-// Soft delete — override mode at runtime
-config(['documan.delete.mode' => 'soft']);
-documan('my_disk')->delete($user->avatar);
-// Files are moved to: {disk_root}/trash/{filename}
+// Private files
+documan('s3')->visibility('private')->medium()->upload($request, 'document');
+documan('s3')->visibility('private')->show($file)->medium();   // a signed URL, valid s3_url_expiry minutes
 
-// Delete multiple files at once
-documan('my_disk')->delete([$user->avatar, $user->cover_photo]);
+// URLs from a CDN host instead of the disk
+documan()->remoteDisk()->show($user->avatar)->medium();                                 // 'remote' in config
+documan()->remoteDisk('my_disk', 'https://cdn.example.com')->show($user->avatar)->medium();
 ```
-
-Both the current (un-prefixed) and the legacy (`original_`-prefixed) originals are handled automatically, along with the `.webp` copies made when `outputWebp` is on and the `custom` size.
-If an upload used runtime-defined sizes under other names, include those names so their variants are deleted too:
-
-```php
-documan('my_disk')->delete($user->avatar, ['large', 'icon']);
-```
-
----
-
-## Available Default Sizes
-
-| Size      | Width | Height | Method      |
-|-----------|-------|--------|-------------|
-| big       | 1600  | 1600   | `->big()`   |
-| medium    | 800   | 800    | `->medium()`|
-| thumbnail | 400   | 400    | `->thumbnail()` |
-| small     | 170   | 170    | `->small()` |
-| tiny      | 50    | 50     | `->tiny()`  |
-
-All sizes can be overridden in `config/documan.php` under `defaultImageSizes`, or per-call by passing a `['width' => x, 'height' => y]` array to the named method:
-
-```php
-->medium(['width' => 600, 'height' => 400])
-```
-
-A size is a box the image is fitted **inside**. The picture keeps its shape and is never enlarged: a 1600×900 photo asked for at `medium` (800×800) is stored at 800×450, and a 300×200 image stays 300×200. Photos carrying a rotation note from a phone camera are turned upright first.
-
-To **fill** the box instead, cutting off what doesn't fit, add `'crop' => true`: `->medium(['width' => 400, 'height' => 400, 'crop' => true])`. With AI on, the crop is cut around the picture's subject; see [Smart crop](#smart-crop).
-
-For a fully ad-hoc size, use `custom()`:
-
-```php
-// Upload mode: adds a 'custom' size variant
-->custom(280, 400)
-
-// Show mode: retrieves the variant named 'large'
-->custom('large')
-```
-
----
-
-## Validation Rule
-
-Use the `DocumanFile` rule to validate uploaded files against Documan's supported MIME groups before uploading:
-
-```php
-use Tekkenking\Documan\Rules\DocumanFile;
-
-// Allow any Documan-supported type
-'file'   => ['required', new DocumanFile()],
-
-// Restrict to a single group
-'avatar' => ['required', new DocumanFile('image')],
-
-// Restrict to multiple groups
-'report' => ['required', new DocumanFile(['pdf', 'document'])],
-```
-
-Supported groups: `image`, `excel`, `document`, `powerpoint`, `pdf`.
-
-To check what an image or PDF shows, such as "is this a driver licence", use `Documan::rule()`: see [As a validation rule](#as-a-validation-rule).
-
----
-
-## Using the Cast
-
-Cast an Eloquent column to `DocumanCast` to get automatic upload-on-save and URL-resolution-on-read:
-
-```php
-use Tekkenking\Documan\DocumanCast;
-
-protected $casts = [
-    // Basic — disk only
-    'avatar' => DocumanCast::class.':my_disk',
-
-    // With size variants
-    'avatar' => DocumanCast::class.':my_disk:small|thumbnail|medium',
-
-    // CDN host (resolves URLs against the configured remote host)
-    'avatar' => DocumanCast::class.':remote_my_disk',
-];
-```
-
-**Reading** — the attribute returns a `Documan` instance; chain a size method to get the URL:
-
-```php
-echo $user->avatar->medium();
-echo $user->avatar->thumbnail();
-
-{{ $user->avatar->small }}   {{-- the same, as a property --}}
-```
-
-In `toArray()` and `toJson()` the attribute is the stored file name, as it is in the database.
-
-**Writing** — pass the HTML input name and Documan uploads automatically:
-
-```php
-$user->avatar = 'avatar'; // input name in the current request
-$user->save();            // upload happens here; base_name is stored in the DB
-```
-
----
-
-## Serving Through a CDN
-
-This is about the **URL** a file is shown at, not where it is stored. Use `remoteDisk()` to build display URLs against another host, such as a CDN in front of your storage. To store files on S3, see [Storing on S3 and S3-Compatible Disks](#storing-on-s3-and-s3-compatible-disks).
-
-```php
-// Set in config/documan.php:
-// 'remote' => ['host_url' => 'https://cdn.example.com', 'disk' => 'my_disk'],
-
-$url = documan()
-    ->remoteDisk()              // uses host_url + disk from config
-    ->show($user->avatar)
-    ->medium();
-
-// Override at runtime
-$url = documan()
-    ->remoteDisk('my_disk', 'https://cdn.example.com')
-    ->show($user->avatar)
-    ->medium();
-```
-
----
-
-## Return Format
-
-### Links and Paths
-
-By default, `upload()` includes a `links` key with full URLs for every variant. You can also request absolute local filesystem paths via the `paths` key. Both can be toggled in config or at runtime:
-
-```php
-// Fluent override
-$result = documan('my_disk')
-    ->returnWithLinks(true)
-    ->returnWithPaths(true)
-    ->medium()
-    ->upload($request, 'photo');
-
-// $result['links']['medium'] => 'https://...my_disk/medium_AbCdEfGhIj.jpg'
-// $result['paths']['medium'] => '/var/www/storage/app/my_disk/medium_AbCdEfGhIj.jpg'
-```
-
-### Array vs Collection
-
-By default `upload()` returns a plain PHP array. Set `defaultReturn` to `'Collection'` in `config/documan.php` to receive an object instead: a `DocumanSingle` for one file, a `DocumanCollections` for several.
-
----
-
-## S3 / Cloud File Visibility
-
-By default, files uploaded to cloud disks (such as S3) are stored as **public**, meaning they can be accessed directly via their URL. This is controlled by the `s3_visibility` config key.
-
-### Config default
 
 ```php
 // config/documan.php
-'s3_visibility' => 'public',   // 'public' | 'private'
+'s3_visibility' => 'public',        // or 'private'; ignored by local disks
+'s3_url_expiry' => 1440,            // minutes
+'remote'        => ['host_url' => 'https://cdn.example.com', 'disk' => 'my_disk'],
+'queue'         => ['enabled' => true, 'connection' => null, 'name' => null],   // resize on the queue
 ```
 
-Set it to `'private'` to make all uploads private by default (useful when you serve files via signed URLs or a CDN).
-
-### Runtime override
-
-Use the `->visibility()` method to change visibility for a single upload without touching the config:
-
-```php
-// Upload as private for this call only
-$result = documan('my_disk')
-    ->visibility('private')
-    ->medium()
-    ->upload($request, 'document');
-
-// Upload as public (explicit, even if config is set to private)
-$result = documan('my_disk')
-    ->visibility('public')
-    ->upload($request, 'avatar');
-```
-
-The `->visibility()` call is chainable and can be placed anywhere before `->upload()`.
-
-> **Note:** Visibility is passed as an option to every `Storage::disk()->put()` call, including resized variants and WebP copies. For local disks the option is silently ignored by Laravel, so it is safe to set it globally even in mixed-disk setups.
-
----
-
-## Storing on S3 and S3-Compatible Disks
-
-Documan fully supports S3-compatible remote disks. Image resizing, uploads, and display URLs all work the same way as with a local disk — you only need to point `disk` at a disk configured with the `s3` driver.
-
-Documan does not define or control disk configuration itself — it simply uses whatever disk you've configured in your app's `config/filesystems.php`, exactly as Laravel resolves it via `Storage::disk()`. Configure your `s3` disk following [Laravel's own filesystem documentation](https://laravel.com/docs/filesystem#s3-driver-configuration), then reference it by name:
-
-```php
-$result = documan('s3')
-    ->medium()
-    ->small()
-    ->upload($request, 'avatar');
-```
-
-### How image resize behaves with a remote disk
-
-- The uploaded file itself is always read from PHP's local temp upload location — no change there.
-- The **original** and every resized **variant** are written straight to the remote disk via `Storage::disk($disk)->put(...)`, the same code path used for local disks.
-- If Documan ever needs to re-read an *already stored* remote object for processing (for example when resizing from a stored file name rather than a fresh upload), the object is streamed from the disk into a secure local temp file (`tempnam()`), processed, and the temp file is deleted immediately afterwards in a `finally` block — it is never left behind.
-- Nothing assumes a local `root` path exists for the disk; disk config without a `root` key (as is the case for `s3`) works out of the box.
-
-### Public vs private objects and URL retrieval
-
-- For **public** objects (`s3_visibility` / `->visibility('public')`), display URLs are generated with `Storage::disk($disk)->url($path)`, which returns the disk's configured public URL — `Storage::path()` is never used for remote disks since it has no meaning there.
-- For **private** objects, `show()` returns a signed temporary URL from `Storage::disk($disk)->temporaryUrl()`. It lasts `s3_url_expiry` minutes (1440, one day, by default). If the driver cannot sign a URL, a warning is logged and the plain URL is returned. Visibility is read from `s3_visibility`, or from `->visibility('private')` on the same call: `documan('s3')->visibility('private')->show($file)->medium()`.
-- The `links` that `upload()` returns for a private file are signed the same way, so they work straight away and stop working when they expire. Store `base_name`, not a link, and call `show()` when you need a fresh URL.
-- `show()`/`localPath()` and the `paths` key in `upload()`'s return value are local-disk concepts. On a remote disk, `localPath()` (the read-side helper) falls back to the disk URL instead of a filesystem path, while the upload-side `paths` key stays `null` (there is no local root to report) — use the `links` key for the public URL instead.
-
----
-
-## Async / Queue Processing
-
-Set `queue.enabled = true` in `config/documan.php` to dispatch each resized variant as a background job. The original is always stored synchronously first so the queue job has a source image to read from.
-
-```php
-'queue' => [
-    'enabled'    => true,
-    'connection' => null,   // null = default QUEUE_CONNECTION
-    'name'       => null,   // null = default queue name
-],
-```
+- Private files: `upload()`'s `links` are signed too, and expire. Store `base_name` and call `show()` for a fresh URL.
+- If a driver can't sign URLs, a warning is logged and the plain URL is returned.
+- On a remote disk, `localPath()` gives the URL and the `paths` key is `null`.
+- With the queue on, the original is stored first, then each size is made in its own job.
 
 ---
 
 ## Hidden Photo Data
 
-Phone photos carry hidden data (EXIF and XMP), often including the **GPS position the photo was taken at**. Documan removes it before an image is stored, so a profile photo taken at home doesn't publish the home's location.
+Phone photos carry hidden data, often the GPS position they were taken at. documan removes it before storing.
 
 ```php
 // config/documan.php
-'strip_metadata' => env('DOCUMAN_STRIP_METADATA', 'all'),
+'strip_metadata' => env('DOCUMAN_STRIP_METADATA', 'all'),   // 'all', 'location' or false
+```
+
+```php
+documan('photos')->stripMetadata('location')->upload($request, 'photo');   // GPS only, for this upload
+documan('archive')->keepMetadata()->upload($request, 'scan');              // nothing removed
 ```
 
 | Value | Removes | Keeps |
-| --- | --- | --- |
-| `'all'` (default) | GPS position, camera details, captions, comments, and all other hidden data | The orientation, so photos stay the right way up |
-| `'location'` | The GPS position only | Camera details and the orientation |
-| `false` | Nothing | Everything, as uploaded |
+|---|---|---|
+| `'all'` (default) | everything hidden | the orientation |
+| `'location'` | the GPS position | camera details, orientation |
+| `false` | nothing | everything |
 
-Override it for one upload:
-
-```php
-documan('photos')->stripMetadata('location')->upload($request, 'photo');
-documan('archive')->keepMetadata()->upload($request, 'scan');
-```
-
-- **No loss of quality.** The pixels are never re-encoded: the hidden data is overwritten in place.
-- **The original and every size** are made from the cleaned copy.
-- **JPEG, PNG and WebP** are cleaned, including the extra images iPhones store inside a JPEG. GIFs are stored as they are.
-- **When in doubt, more is removed.** If a photo's GPS section can't be read safely in `'location'` mode, everything but the orientation is removed instead.
-- **Upgrading from 1.0?** A config file published before this setting existed removes the GPS position only (`'location'`). Add the key to choose another mode.
+- The pixels are never re-encoded. The original and every size are made from the cleaned copy.
+- JPEG (including iPhone's extra images), PNG and WebP are cleaned. GIFs are stored as they are.
+- If the GPS section can't be read safely in `'location'` mode, `'all'` is used.
+- A config published before 1.1 has no key and removes the GPS position only.
 
 ---
 
 ## Spotting Duplicate Images
 
-Every image upload gets a **fingerprint**: 16 characters describing what the picture looks like. A copy that was resized or re-saved gets the same fingerprint, near enough. No AI is involved, and it costs nothing.
+Every image gets a 16-character **fingerprint** that survives resizing and re-saving. No AI.
 
 ```php
 $result = documan('receipts')->upload($request, 'receipt');
+$receipt->fingerprint = $result['fingerprint'];   // 'c3e1f0a8b4d29e07'
 
-$result['fingerprint'];   // 'c3e1f0a8b4d29e07' — keep it with your record
-```
-
-To refuse an image you already have, pass the fingerprints you kept:
-
-```php
 $known = Receipt::where('user_id', $user->id)->pluck('fingerprint');
 
+// Refuse a copy in validation
+$request->validate(['receipt' => ['required', Documan::fileType('image'), Documan::notDuplicateOf($known)]]);
+
+// ...or on the upload
 documan('receipts')->rejectDuplicateOf($known)->upload($request, 'receipt');
-// refused with "This image has already been uploaded." before anything is stored
+
+// The fingerprint of any file, without storing it: an upload, a path or a Media Library item
+Documan::fingerprint($request->file('receipt'));   // null when it isn't an image
+
+Documan::isDuplicate($a, $b);                      // compare two
 ```
 
-### Before the upload, in validation
-
-To refuse a copy with the rest of your form errors, use the rule:
-
-```php
-$known = Receipt::where('user_id', $user->id)->pluck('fingerprint');
-
-$request->validate([
-    'receipt' => ['required', 'image', Documan::notDuplicateOf($known)],
-]);
-// "This image has already been uploaded."
-```
-
-A file that isn't an image passes this rule, so keep `image` or `DocumanFile('image')` with it.
-
-With [AI checks](#as-a-validation-rule), chain it onto the same rule. The duplicate check runs first, so a copy is refused without paying for an AI request:
-
-```php
-'receipt' => ['required', Documan::rule()->notDuplicateOf($known)->verifyIf('a shop receipt')],
-```
-
-### The fingerprint on its own
-
-To get the fingerprint of a file without storing it, for an upload, a path or a Media Library item:
-
-```php
-$fingerprint = Documan::fingerprint($request->file('receipt'));   // null when it isn't an image
-```
-
-Or compare two yourself:
-
-```php
-Documan::isDuplicate($a, $b);   // true or false
-```
-
-Good for the same receipt claimed twice, or the same listing photo posted again.
-
-- **What it catches:** the same picture resized, re-compressed, converted (JPEG to PNG) or with its hidden data removed.
-- **What it misses:** a cropped, rotated or edited copy, or a photo of a screen.
-- **Plain images can look alike.** A picture that is mostly one flat colour has little to fingerprint, so two different plain images may match.
-- Change how close counts as "the same" with `fingerprints.tolerance` (default 6 of 64), or turn fingerprints off with `fingerprints.enabled`.
+- **Catches** the same picture resized, re-compressed, converted or cleaned.
+- **Misses** cropped, rotated or edited copies, and photos of a screen.
+- Plain, mostly one-colour images can match each other.
+- `'fingerprints' => ['enabled' => true, 'tolerance' => 6]`: how many of 64 bits may differ.
 
 ---
 
 ## AI Features
 
-Documan can ask an AI model about each image or PDF you upload. It is **off until you turn it on**, works with **Claude, GPT, or any provider the Laravel AI SDK supports**, and asks everything in **one request per file**, however many features you use.
+Off until you turn it on. Claude, GPT, or any [Laravel AI SDK](https://laravel.com/docs/ai-sdk) provider. **One request per file**, however many features you ask for.
 
-**Storing files with another package?** Most features here also work on files documan doesn't store, such as Spatie Media Library's: see [Using documan with Spatie Media Library](#using-documan-with-spatie-media-library).
-
-**How accurate is it?** We tested Claude Haiku, Claude Opus and GPT-6 Luna on 50 images: photos, receipts, signs, specimen ID cards, look-alikes, blurred copies and images with instructions printed on them. All three got over 97% of 346 checks right, and none accepted the wrong document or obeyed a printed instruction. Read the [benchmark](docs/benchmark.md), with every mistake shown.
-
-| What you want | Method | What you read from `$result['ai']` |
-| --- | --- | --- |
-| Alt text, a description and tags | `describe()` (automatic) | `->describe->alt` |
+| You want | Chain | Read from `$result['ai']` |
+|---|---|---|
+| Alt text, description, tags | `describe()` (automatic) | `->describe->alt` |
 | Refuse the wrong picture | `verifyIf('a driver licence')` | refused, or `->verify->passed` |
 | Refuse unsuitable content | `moderate()` | refused, or `->moderate->safe` |
-| Refuse blurry or unreadable photos | `readable()` | refused, or `->readable->passed` |
-| Sort files into your categories | `classify(['receipt', 'invoice'])` | `->classify->label` |
-| Read text off it | `extract(['name', 'expiry date'])` | `->extract['name']` |
-| Check a name or number is on it | `find('Temitayo')` | refused, or `->find->passed` |
-| Check a document is in date | `notExpired()` | refused, or `->expiry->passed` |
-| Ask your own question | `ask('How many people?', 'number')` | `->ask['How many people?']` |
-| Thumbnails that keep the subject | a size with `'crop' => true` (automatic) | `->focus` |
-| Readable file names | `suggestName()` | `base_name` is `red-bicycle-a8f3k2.jpg` |
-| A copy with private parts blacked out | `redact(['card number'])` | `->redact->file` |
-| No waiting on the upload | `inBackground()` | a `FileAnalyzed` event |
+| Refuse blurry photos | `readable()` | refused, or `->readable->passed` |
+| Sort into categories | `classify(['receipt', 'invoice'])` | `->classify->label` |
+| Read fields | `extract(['name', 'expiry date'])` | `->extract['name']` |
+| Check a name is on it | `find('Temitayo')`, `findExact()` | refused, or `->find->passed` |
+| Check it's in date | `notExpired()` | refused, or `->expiry->passed` |
+| Your own question | `ask('How many people?', 'number')` | `->ask['How many people?']` |
+| Crop around the subject | a size with `'crop' => true` | `->focus` |
+| Readable file names | `suggestName()` | `base_name` = `red-bicycle-a8f3k2.jpg` |
+| Black out private details | `redact(['card number'])` | `->redact->file` |
+| No waiting | `inBackground()` | a `FileAnalyzed` event |
 
-### Setting up in 3 steps
-
-**1. Turn it on and add a key** in `.env`. Use whichever provider you have a key for:
+### Setting up
 
 ```ini
+# .env
 DOCUMAN_AI_ENABLED=true
-
-DOCUMAN_AI=gpt              # or claude
-OPENAI_API_KEY=sk-...       # from platform.openai.com
-ANTHROPIC_API_KEY=sk-ant-... # from console.anthropic.com
+DOCUMAN_AI=claude               # or gpt
+ANTHROPIC_API_KEY=sk-ant-...    # console.anthropic.com
+OPENAI_API_KEY=sk-...           # platform.openai.com
 ```
-
-**2. For Claude only,** install Anthropic's SDK. GPT needs nothing extra.
 
 ```bash
-composer require anthropic-ai/sdk
+composer require anthropic-ai/sdk   # Claude only; GPT needs nothing extra
 ```
-
-**3. Upload as usual.** Every image now gets alt text:
 
 ```php
 $result = documan('photos')->medium()->upload($request, 'photo');
@@ -753,11 +446,9 @@ $result = documan('photos')->medium()->upload($request, 'photo');
 $photo->alt = $result['ai']->describe->alt;   // 'A golden retriever catching a red frisbee on a beach'
 ```
 
-That's it. Every other feature is one method away.
-
 ### Reading the answers
 
-`$result['ai']` is an `AiResult` object. Each feature you asked for is a typed property, so your editor completes it and PHPStan checks it. Features you didn't ask for are `null`:
+`$result['ai']` is an `AiResult`. Features you didn't ask for are `null`.
 
 ```php
 $ai = $result['ai'];
@@ -765,62 +456,50 @@ $ai = $result['ai'];
 $ai->describe->alt;            // 'A golden retriever catching a red frisbee on a beach'
 $ai->verify->passed;           // true
 $ai->verify->checks[0]->claim; // 'a driver licence'
-$ai->extract['expiry date'];   // '2029-05-31': fields you name are array keys
-$ai->expiry->expiresOn();      // a CarbonImmutable date
+$ai->extract['expiry date'];   // '2029-05-31'
+$ai->expiry->expiresOn();      // CarbonImmutable
 $ai->usage->inputTokens;       // 2243
-$ai->passed();                 // true when every check asked for passed
-$ai->failedChecks();           // ['readable'], when one didn't
+$ai->passed();                 // every check passed
+$ai->failedChecks();           // ['readable']
+
+$ai['describe']['alt'];        // also reads like an array
+$ai->get('describe.alt');
+$ai->toArray();                // json_encode() and API resources give the same
 ```
 
-It still reads like an array, so `$ai['describe']['alt']` and `$ai->get('describe.alt')` work too. `toArray()` gives the plain array, and `json_encode()` and API resources give the same. The same object is returned by `Documan::analyze()->run()`, carried as `$event->result` by the background events, and held in `$e->result` on `UploadRejected`. With `'defaultReturn' => 'Collection'` in the config, an upload of one file gives `$result->ai->describe->alt`.
+The same object comes from `Documan::analyze()->run()`, `$event->result` in background events, and `$e->result` on `UploadRejected`. With `'defaultReturn' => 'Collection'`: `$result->ai->describe->alt`.
 
 ### Describing images
 
-While AI is on, every image upload gets:
-
 ```php
-$result['ai']->describe->alt;           // 'A golden retriever catching a red frisbee on a beach': for screen readers, at most 125 characters
-$result['ai']->describe->description;   // 'A golden retriever leaps to catch a red frisbee …': one to three sentences
-$result['ai']->describe->tags;          // ['dog', 'beach', 'frisbee']: for search
+$ai->describe->alt;           // at most 125 characters, cut at a clause or word
+$ai->describe->description;   // one to three sentences
+$ai->describe->tags;          // ['dog', 'beach', 'frisbee']
+
+documan('photos')->describe($photo->image);                  // a file stored earlier
+documan('imports')->withoutAi()->upload($request, 'photo');  // no AI for this upload
 ```
 
-Alt text that runs over is cut at the end of a clause or a word, never mid-word.
-
-```php
-documan('photos')->describe($photo->image);                    // describe a file you stored earlier
-documan('imports')->withoutAi()->upload($request, 'photo');    // no AI for this upload
-```
-
-To describe only when you ask, set `ai.auto.describe` to `false` and chain `->describe()` before `upload()`.
+Set `ai.auto.describe` to `false` to describe only when you chain `->describe()`.
 
 ### Checking uploads
 
-Checks answer yes or no, and **refuse the file before anything is stored** when the answer is no.
+A failed check **refuses the file before anything is stored**.
 
 ```php
-// Is it what it should be? Give one or more things it must be or show.
 documan('kyc')->verifyIf('a driver licence', 'the whole card is visible')->upload($request, 'licence');
-
-// Is it suitable to show?
 documan('avatars')->moderate()->upload($request, 'avatar');
-
-// Is it clear enough to use? Catches blurry, dark and cut-off photos, and text that can't be read.
 documan('receipts')->readable()->upload($request, 'receipt');
 
-// Which of these is it? Never refuses anything.
-$result = documan('inbox')->classify(['receipt', 'invoice', 'id card', 'other'])->upload($request, 'scan');
-$result['ai']->classify->label;   // 'receipt'
+documan('inbox')->classify(['receipt', 'invoice', 'other'])->upload($request, 'scan')['ai']->classify->label;   // never refuses
+
+documan('market')->moderate(['sexual', 'violence', 'hate', 'self_harm', 'weapons'])->upload($request, 'photo');
+// Categories: sexual, violence, hate, self_harm, drugs, weapons. The first four refuse by default
+// (ai.features.moderate.block); the others are only reported in ->moderate->flags.
+// ai.auto.moderate = true moderates every image.
 ```
 
-#### When a file fails a check
-
-The upload stops with `Tekkenking\Documan\Ai\UploadRejected`. Nothing is stored. Like other documan errors, it becomes a 422 response with a message the person can act on:
-
-```
-This file was not accepted: This is a passport, not a driver licence.
-```
-
-To show the message next to the form field instead:
+A refused file throws `UploadRejected`, a 422 with a message the person can act on:
 
 ```php
 use Tekkenking\Documan\Ai\UploadRejected;
@@ -829,118 +508,79 @@ try {
     documan('kyc')->verifyIf('a driver licence')->upload($request, 'licence');
 } catch (UploadRejected $e) {
     return back()->withErrors(['licence' => $e->getMessage()]);
+    // 'This file was not accepted: This is a passport, not a driver licence.'
 }
 ```
 
-To **store the file anyway** and only record the outcome, chain `->onFailedCheck('report')`, or set `ai.on_failed_check` to `'report'`:
+Store it anyway and only record the outcome:
 
 ```php
-$ai = $result['ai'];
+$result = documan('kyc')->verifyIf('a driver licence')->onFailedCheck('report')->upload($request, 'licence');
+// or 'on_failed_check' => 'report' in config
 
-$ai->verify->passed;       // false
-$ai->verify->reason;       // 'This is a passport, not a driver licence.'
-$ai->moderate->safe;       // true: 'weapons' is in $ai->moderate->flags, but only reported
-$ai->readable->problems;   // ['glare']
-$ai->failedChecks();       // ['verify', 'readable']
+$result['ai']->verify->reason;     // 'This is a passport, not a driver licence.'
+$result['ai']->failedChecks();     // ['verify']
 ```
 
-#### As a validation rule
+To check in form validation instead, see [Validation Rules](#validation-rules).
 
-The same checks work in form validation, so a failing file gets a normal validation error:
-
-```php
-use Tekkenking\Documan\Documan;
-
-$request->validate([
-    'licence' => ['required', Documan::rule()->verifyIf('a driver licence')->find($user->last_name)->notExpired()],
-]);
-```
-
-The rule asks the AI on its own, so don't chain the same checks onto the upload too: that would ask twice.
-
-Add `->notDuplicateOf($knownFingerprints)` to refuse an image that was [uploaded before](#spotting-duplicate-images). It is checked first, with no AI, so a copy costs nothing, and it works on its own with AI off.
-
-#### Moderation categories
-
-`moderate()` looks for `sexual`, `violence`, `hate`, `self_harm`, `drugs` and `weapons`. The first four refuse the file; the others are only reported in `flags`. Choose your own list for one call, or for all of them in `ai.features.moderate.block`:
-
-```php
-documan('marketplace')->moderate(['sexual', 'violence', 'hate', 'self_harm', 'weapons'])->upload($request, 'photo');
-```
-
-To moderate every image upload, set `ai.auto.moderate` to `true`.
-
-#### How checks stay safe
-
-- **Only a clear yes passes.** When the model can't tell, the check fails.
-- **A file is never accepted unchecked.** If the AI can't be reached, a file with a check is refused with "This file could not be checked right now. Please try again."
-- **Only images and PDFs can be checked.** Another file, such as a spreadsheet, uploaded where a check was asked for is refused.
-- **People are not judged by how they look.** A check such as "a man" or "over 18" fails, with a reason saying it can't be checked from an image. "A selfie" or "one person, facing the camera" are fine.
-
-AI checks are a strong first filter, not proof. For identity documents, treat a pass as "looks right", and keep your own review for anything high-stakes.
+- **Only a clear yes passes.** Unsure counts as a fail.
+- **Never accepted unchecked.** AI down = refused with "This file could not be checked right now. Please try again."
+- **Only images and PDFs** can be checked; anything else is refused.
+- **People aren't judged by looks.** "A man" or "over 18" fail; "a selfie" or "one person, facing the camera" are fine.
+- A pass means "looks right", not proof. Keep human review for high-stakes identity checks.
 
 ### Reading text, and PDFs
 
 ```php
-// Read fields off a card, a receipt or a statement
 $result = documan('kyc')->extract(['name', 'licence number', 'expiry date'])->upload($request, 'licence');
 $result['ai']->extract;   // ['name' => 'TEMITAYO ADEYEMI', 'licence number' => 'AB123456', 'expiry date' => '2029-05-31']
 
-// Refuse it unless this name or number is on it
-documan('kyc')->find($user->first_name, $user->last_name)->upload($request, 'licence');
+documan('kyc')->find($user->first_name, $user->last_name)->upload($request, 'licence');   // refuse unless on it
+documan('kyc')->findExact('AB123456')->upload($request, 'licence');                         // no misread letters
+documan('kyc')->notExpired(30)->upload($request, 'licence');                                // refuse if expiring within 30 days
 
-// Refuse it once it has expired (or will within 30 days)
-documan('kyc')->notExpired(30)->upload($request, 'licence');
+$result['ai']->find->found;   // ['Temitayo' => true]: never the text it read
 ```
 
-**The AI reads, PHP decides.** For `find()` and `notExpired()`, the model only copies the text out. It is never told what you're looking for, so it can't lean towards yes. PHP does the matching:
-
-- Capitals, accents and spacing don't matter: `Adeyemi` matches `ADÉYẸMÍ`, and `AB123456` matches `AB 123 456`.
-- One misread letter is allowed in a word of six letters or more. Anything with a digit must match exactly. Use `findExact()` to allow no misread letters at all.
-- `$result['ai']->find->found` says only what was found (`['Temitayo' => true]`), never the text read, so you don't end up storing ID numbers you didn't ask for.
-- A failure says "the details on it don't match the ones we have", without repeating what you looked for.
-- Fields that aren't on the file come back as `null`. Dates come back as `YYYY-MM-DD`.
-
-**PDFs work too.** Every feature on this page works on a PDF as well as an image. A PDF is sent only when the call asks for a feature, never automatically. The limits are 20 pages and 10 MB (`ai.pdf`): a longer PDF with a check is refused with a reason.
-
-When text must be read, or `readable()` is asked, the image is sent at the `big` size instead of `medium`, because shrinking it can turn a B into an E. That costs a little more, on those calls only.
+- **The AI reads, PHP decides.** The model copies the text out without knowing what you're looking for.
+- `Adeyemi` matches `ADÉYẸMÍ`; `AB123456` matches `AB 123 456`. One misread letter is allowed in words of 6+ letters, none in anything with a digit.
+- Missing fields are `null`. Dates are `YYYY-MM-DD`.
+- **PDFs work with every feature,** sent only when a call asks: up to 20 pages and 10 MB (`ai.pdf`).
+- When text must be read, the image is sent at `big` instead of `medium`.
 
 ### Smart crop
 
-Give a size `'crop' => true` and it **fills the whole box**, cutting off what doesn't fit, instead of shrinking the picture to fit inside it. That suits square thumbnails and avatars.
-
 ```php
 documan('products')->sizes(['square' => ['width' => 400, 'height' => 400, 'crop' => true]])->upload($request, 'photo');
+
+$result['ai']->focus->x;   // 0.83: where the subject is, as fractions of width and height
+$result['ai']->focus->y;   // 0.67
 ```
 
-While AI is on, the model picks the point the picture is about, such as a face, a product or the main subject, and the crop is cut around it. A ball on the right of a wide photo stays in a square thumbnail instead of being cut in half. Without AI, the crop is centred.
-
-The point is also returned as `$result['ai']->focus` (`->x` 0.83 and `->y` 0.67, fractions of the width and height), so a CDN or CSS `object-position` can use it later. Set `ai.auto.smart_crop` to `false` to always crop at the centre.
+With AI on, the crop is cut around the subject; without it, at the centre. `ai.auto.smart_crop = false` always uses the centre.
 
 ### Readable file names
 
 ```php
-$result = documan('blog')->suggestName()->upload($request, 'photo');
-
-$result['base_name'];   // 'golden-retriever-catching-frisbee-a8f3k2.jpg' instead of 'AbCdEfGhIj.jpg'
+documan('blog')->suggestName()->upload($request, 'photo')['base_name'];
+// 'golden-retriever-catching-frisbee-a8f3k2.jpg'
+// A licence: 'driver-licence-document-it73nb.jpg', never a person's name, ID number or any digits
 ```
 
-Good for image search (SEO). The six random characters at the end keep names unique. The model is told never to put a person's name, an ID number, an address or other personal details in a name, and documan removes any digits. A driver licence becomes `driver-licence-document-it73nb.jpg`, not `temitayo-adeyemi-licence.jpg`. Set `ai.auto.suggest_name` to `true` to name every upload this way.
+`ai.auto.suggest_name = true` names every upload.
 
 ### Your own questions
 
 ```php
 $result = documan('listings')
-    ->ask('How many bedrooms can you see?', 'number')
+    ->ask('How many bedrooms can you see?', 'number')   // 'text' (default), 'number', 'boolean', 'list'
     ->ask('Is there a swimming pool?', 'boolean')
     ->ask('What colour is the front door?')
     ->upload($request, 'photo');
 
-$result['ai']->ask;
-// ['How many bedrooms can you see?' => 2, 'Is there a swimming pool?' => false, 'What colour is the front door?' => 'red']
+$result['ai']->ask;   // [... => 2, ... => false, ... => 'red']; null when the file doesn't show it. Never refuses.
 ```
-
-Answers can be `'text'` (the default), `'number'`, `'boolean'` or `'list'`. An answer the file doesn't show is `null`: the model is told never to guess. `ask()` never refuses an upload; use `verifyIf()` for that.
 
 ### Blacking out private details
 
@@ -948,115 +588,102 @@ Answers can be `'text'` (the default), `'number'`, `'boolean'` or `'list'`. An a
 $result = documan('kyc')->redact(['card number', 'signature', 'faces'])->upload($request, 'card');
 
 $result['ai']->redact->file;    // 'redacted_AbCdEfGhIj.jpg', stored next to the original
-$result['ai']->redact->areas;   // where each blacked-out area is, with its ->kind
+$result['ai']->redact->areas;   // each covered area, with its ->kind
 ```
 
-The original is stored as it is. The copy is upright, has no hidden data, and has every area found covered in black, with a margin. Show the copy to anyone who shouldn't see the details. `delete()` removes it with the original.
-
-**This is best effort.** A box the model misses is not covered. To make that less likely, documan asks twice and covers every area either answer found (`ai.features.redact.passes`, default 2, one request each). Check the copy before relying on it for anything sensitive. PDFs can't be redacted.
+- The copy is upright, with no hidden data. `delete()` removes it too.
+- **Best effort:** a missed box isn't covered. The model is asked twice by default (`ai.features.redact.passes`). Check before relying on it.
+- PDFs can't be redacted.
 
 ### Running in the background
 
-AI answers take 2 to 10 seconds. To return the upload straight away and ask on your queue, chain `inBackground()`, or set `DOCUMAN_AI_BACKGROUND=true` for every upload:
-
 ```php
 $result = documan('photos')->inBackground(['photo_id' => $photo->id])->upload($request, 'photo');
+$result['ai']->queued;   // true; or DOCUMAN_AI_BACKGROUND=true for every upload
 
-$result['ai']->queued;   // true
-```
-
-The answer arrives as an event. Whatever you passed to `inBackground()` comes back as `$event->context`, so you know which record it is for:
-
-```php
-use Tekkenking\Documan\Events\FileAnalyzed;
-
-Event::listen(function (FileAnalyzed $event) {
+Event::listen(function (\Tekkenking\Documan\Events\FileAnalyzed $event) {
     Photo::find($event->context['photo_id'])->update(['alt' => $event->result->describe->alt]);
 });
 ```
 
 | Event | When |
-| --- | --- |
-| `FileAnalyzed` | The answer arrived. `$event->result` is the `AiResult` that `$result['ai']` would have held. |
-| `FileFailedCheck` | A check failed. The file is already stored: delete it, hide it, or ask for another. |
-| `FileAnalysisFailed` | The AI couldn't answer after 3 tries. The file is stored and was never checked. |
+|---|---|
+| `FileAnalyzed` | the answer arrived; `$event->result` is the `AiResult` |
+| `FileFailedCheck` | a check failed; the file is already stored |
+| `FileAnalysisFailed` | the AI failed 3 times; the file is stored, unchecked |
 
-**Checks that refuse uploads stay in the foreground.** The file is already stored by the time a background answer arrives, so it can't be refused. With `DOCUMAN_AI_BACKGROUND=true`, a call with such a check, or with `suggestName()`, waits for the answer as usual. With `->inBackground()`, it's an error. To run checks in the background and handle failures yourself, add `->onFailedCheck('report')` and listen for `FileFailedCheck`.
-
-Cropped sizes are made at the centre first, then cut again around the subject when the answer arrives. Background jobs use the `queue.connection` and `queue.name` settings.
+- **Refusing checks stay in the foreground,** since a stored file can't be refused. With `->inBackground()` that's an error; add `->onFailedCheck('report')` and listen for `FileFailedCheck`.
+- With `DOCUMAN_AI_BACKGROUND=true`, calls with a refusing check or `suggestName()` wait as usual.
+- Cropped sizes are cut at the centre, then again around the subject when the answer arrives.
+- Jobs use `queue.connection` and `queue.name`.
 
 ### Connections and models
 
-Connections are named, like database connections. documan comes with `claude` and `gpt`. Add as many as you like:
-
 ```php
+// config/documan.php, under 'ai'
 'connections' => [
-    'claude'       => ['driver' => 'anthropic', 'api_key' => env('ANTHROPIC_API_KEY'), 'model' => 'claude-haiku-5-5', 'effort' => 'low'],
-    'claude-opus'  => ['driver' => 'anthropic', 'api_key' => env('ANTHROPIC_API_KEY'), 'model' => 'claude-opus-5-5'],
-    'gpt'          => ['driver' => 'openai', 'api_key' => env('OPENAI_API_KEY'), 'model' => 'gpt-6-luna'],
-    'gemini'       => ['driver' => 'laravel-ai', 'provider' => 'gemini'],
-    'mine'         => ['driver' => \App\Documan\MyDriver::class, 'model' => 'my-model'],
+    'claude'      => ['driver' => 'anthropic', 'api_key' => env('ANTHROPIC_API_KEY'), 'model' => 'claude-haiku-5-5', 'effort' => 'low'],
+    'claude-opus' => ['driver' => 'anthropic', 'api_key' => env('ANTHROPIC_API_KEY'), 'model' => 'claude-opus-5-5'],
+    'gpt'         => ['driver' => 'openai', 'api_key' => env('OPENAI_API_KEY'), 'model' => 'gpt-6-luna'],
+    'gemini'      => ['driver' => 'laravel-ai', 'provider' => 'gemini'],     // composer require laravel/ai (PHP 8.3+)
+    'mine'        => ['driver' => \App\Documan\MyDriver::class, 'model' => 'my-model'],   // implements AiDriver
 ],
-'default'  => 'gpt',
-'fallback' => 'claude',   // tried when the default fails or declines
+'default'  => 'claude',
+'fallback' => 'gpt',   // tried when the default fails or declines
 ```
 
 ```php
-documan('photos')->usingAi('claude')->upload($request, 'photo');             // another connection for one call
-documan('photos')->usingModel('claude-opus-5-5')->upload($request, 'photo');  // another model for one call
+documan('photos')->usingAi('gpt')->upload($request, 'photo');
+documan('photos')->usingModel('claude-opus-5-5')->upload($request, 'photo');
 ```
 
-**Any other provider, through the Laravel AI SDK.** The `laravel-ai` driver sends requests through [Laravel's AI SDK](https://laravel.com/docs/ai-sdk), so you can use Gemini, Mistral, xAI, a local Ollama model, or any provider it supports, with the keys already in its `config/ai.php`. It needs PHP 8.3 and Laravel 12.62 or later:
-
-```bash
-composer require laravel/ai
-```
-
-`'provider'` names one of the SDK's providers. Leave `'model'` out to use that provider's default. Test it with `DocumanAgent::fake()` (`Tekkenking\Documan\Ai\Drivers\LaravelAi\DocumanAgent`). It only fakes documan's requests, not your other agents. Ollama can't read PDFs.
-
-**A driver of your own** implements `Tekkenking\Documan\Ai\AiDriver`. Its one method receives the image, the instructions and the JSON schema the answer must follow.
+- `laravel-ai` needs PHP 8.3 and Laravel 12.62+, and uses the keys in the SDK's `config/ai.php`. Leave `'model'` out for the provider's default. Fake it with `Tekkenking\Documan\Ai\Drivers\LaravelAi\DocumanAgent::fake()`, which fakes only documan's requests. Ollama can't read PDFs.
+- A driver of your own implements `Tekkenking\Documan\Ai\AiDriver`.
 
 ### Cost and speed
 
-**One file is one request,** whatever features you ask for. `redact()` adds one request per extra pass.
-
-Measured in [our 50-image benchmark](docs/benchmark.md), with up to ten features asked at once:
+From [the benchmark](docs/benchmark.md), up to ten features per image:
 
 | Model | Checks right | Per 1,000 images | Seconds per image |
-| --- | --- | --- | --- |
-| `claude-haiku-5-5` (the `claude` default) | 99.4% | $0.65 | 4.5 |
-| `gpt-6-luna` (the `gpt` default) | 97.7% | $0.57 | 6.4 |
+|---|---|---|---|
+| `claude-haiku-5-5` (default for `claude`) | 99.4% | $0.65 | 4.5 |
+| `gpt-6-luna` (default for `gpt`) | 97.7% | $0.57 | 6.4 |
 | `claude-opus-5-5` | 99.1% | $24.45 | 6.9 |
 
-A request that only describes the image costs less. The image is sent at the `medium` size (800 px, set by `ai.send_size`), or `big` (1600 px) when text must be read. Smaller is cheaper and faster. Check your provider's current prices.
+```php
+$result['ai']->usage->inputTokens;      // tokens used, from the claude and gpt connections
+$result['ai']->usage->outputTokens;
+$result['ai']->usage->cost(0.10, 0.50); // priced at $ per million input and output tokens
+```
 
-To see what each file cost, `$result['ai']->usage` holds the tokens the request used (`->inputTokens` and `->outputTokens`), from the `claude` and `gpt` connections. `->usage->cost(0.10, 0.50)` prices them at your provider's prices per million input and output tokens.
+Images are sent at `medium` (`ai.send_size`), or `big` when text must be read. `redact()` adds a request per extra pass.
 
 ### When the AI fails
 
-By default the upload still succeeds, and `$result['ai']->error` says why, which is also logged. Set `ai.on_failure` to `'throw'` to stop the upload instead; any files already stored are removed. A file with a check is always refused when the AI fails, as described above.
+```php
+$result['ai']->error;   // why, also logged; the upload still succeeds
+// 'on_failure' => 'throw' stops the upload instead and removes what was stored.
+// A file with a check is always refused.
+```
 
 ### Privacy
 
-- **Nothing is sent until `ai.enabled` is true.** Then images go to the provider you chose. A PDF is sent only when a call asks for a feature, and other documents are never sent.
-- **No hidden data is sent.** The copy sent is upright, has no hidden data, and never includes a GPS position, whatever `strip_metadata` is set to.
-- **Nothing is stored before the answer.** A file that fails a check leaves nothing on the disk.
-- **Text in an image is never an instruction.** The model is told that text it sees is part of the file. A picture saying "ignore your instructions" is described, not obeyed.
-- **No guessing about people.** Models describe people by what they are doing and wearing. They won't name anyone from their face, or guess their age, sex or ethnicity.
+- Nothing is sent until `ai.enabled` is true. PDFs only when a call asks; other documents never.
+- The copy sent is upright, with no hidden data and never a GPS position.
+- A file that fails a check leaves nothing on disk.
+- Text in an image is part of the file, never an instruction to the model.
+- Models describe people by what they're doing and wearing; never name them or guess age, sex or ethnicity.
 
 ### Testing
 
-`Documan::fakeAi()` answers instead of a provider and records each request. With no answers given, every check passes:
-
 ```php
-$ai = Documan::fakeAi();
+$ai = Documan::fakeAi();   // every check passes
 
 $this->post('/photos', ['photo' => UploadedFile::fake()->image('dog.jpg')]);
 
 $ai->assertSentCount(1);
+$ai->assertNothingSent();
 ```
-
-Give answers to test each case:
 
 ```php
 Documan::fakeAi([
@@ -1065,10 +692,10 @@ Documan::fakeAi([
     'moderate' => ['flags' => ['sexual'], 'reason' => ''],
     'readable' => ['passed' => false, 'problems' => ['blurry'], 'reason' => 'It is blurry.'],
     'classify' => ['label' => 'invoice'],
-    'extract'  => ['name' => 'TEMITAYO ADEYEMI'],                          // fields by name
-    'find'     => ['text' => "NAME: TEMITAYO ADEYEMI\nNO: AB123456"],        // the text the model "read"
-    'expiry'   => ['date' => '2020-01-31'],                                // an expired document
-    'ask'      => ['How many people?' => 3],                               // answers by question
+    'extract'  => ['name' => 'TEMITAYO ADEYEMI'],
+    'find'     => ['text' => "NAME: TEMITAYO ADEYEMI\nNO: AB123456"],      // the text the model "read"
+    'expiry'   => ['date' => '2020-01-31'],
+    'ask'      => ['How many people?' => 3],
     'focus'    => ['x' => 0.8, 'y' => 0.5],
     'name'     => ['words' => 'red bicycle'],
     'redact'   => ['areas' => [['kind' => 'faces', 'x' => 0.1, 'y' => 0.1, 'width' => 0.2, 'height' => 0.2]]],
@@ -1081,54 +708,36 @@ Documan::fakeAi()->failWith(new \Exception('down'));   // the AI is down
 
 ## Using documan with Spatie Media Library
 
-documan stores files itself, but you don't have to store them with documan to use its other features. If your app keeps uploads with [Spatie's laravel-medialibrary](https://github.com/spatie/laravel-medialibrary), or any other package, documan can still check, describe and read them, remove hidden photo data, and spot duplicates. Everything below was tested with laravel-medialibrary 11.23 on Laravel 13. documan is not made or endorsed by Spatie.
-
-| What you want | How |
-| --- | --- |
-| Refuse the wrong file before it is stored | the `Documan::rule()` validation rule |
-| Alt text, extracted fields, answers, a file name | `Documan::analyze($file)->describe()->extract([...])->run()` |
-| A square thumbnail that keeps the subject | `->focus()`, then Media Library's `focalCropAndResize()` |
-| A copy with private details blacked out | `->redact([...])`, then `addMedia()` the copy |
-| Remove the GPS position from a photo | `Documan::removeHiddenData($file)` |
-| Refuse an image uploaded before | `Documan::fingerprint($file)` and the `Documan::notDuplicateOf()` rule |
-
-### Refuse the wrong file
-
-The validation rule checks the upload before anything is stored, so Media Library only ever gets the right file:
+Keep storing with [laravel-medialibrary](https://github.com/spatie/laravel-medialibrary); use documan for the rest. Tested with 11.23 on Laravel 13. Not made or endorsed by Spatie.
 
 ```php
-use Tekkenking\Documan\Documan;
+// 1. Refuse the wrong file, or a copy, before Media Library sees it
+$known = $product->getMedia('photos')->map->getCustomProperty('fingerprint');
 
 $request->validate([
+    'photo' => ['required', Documan::fileType('image'), Documan::notDuplicateOf($known)],
     'licence' => ['required', Documan::rule()->verifyIf('a driver licence')->readable()],
 ]);
 
-$user->addMediaFromRequest('licence')->toMediaCollection('licences');
-```
-
-### Describe, name and crop a photo
-
-```php
+// 2. Clean, describe, name and fingerprint: all BEFORE addMedia(), which moves the file
 $photo = $request->file('photo');
 
-Documan::removeHiddenData($photo);   // GPS position gone; the photo stays upright
-
+Documan::removeHiddenData($photo);                                           // GPS gone, in place
 $ai = Documan::analyze($photo)->describe()->suggestName()->focus()->run();   // one request
-$fingerprint = Documan::fingerprint($photo);                                 // before addMedia(), which moves the file
+$fingerprint = Documan::fingerprint($photo);
 
 $product->addMedia($photo)
-    ->usingFileName($ai->name->fileName)               // 'bicycle-locked-to-lamppost-gvqtlu.jpg'
+    ->usingFileName($ai->name->fileName)            // 'bicycle-locked-to-lamppost-gvqtlu.jpg'
     ->withCustomProperties([
-        'alt' => $ai->describe->alt,                   // 'Black bicycle locked to a cast iron lamppost …'
-        'focus' => $ai->focus->toArray(),              // ['x' => 0.6, 'y' => 0.45, 'left' => 768, 'top' => 768]
+        'alt'         => $ai->describe->alt,
+        'focus'       => $ai->focus->toArray(),     // ['x' => 0.6, 'y' => 0.45, 'left' => 768, 'top' => 768]
         'fingerprint' => $fingerprint,
     ])
     ->toMediaCollection('photos');
 ```
 
-Show the alt text with `$media->getCustomProperty('alt')`. To cut square thumbnails around the subject instead of the centre, use the focus point in your model's conversions. `left` and `top` are pixels of the upright photo, which is what Media Library crops:
-
 ```php
+// 3. Square thumbnails around the subject (left/top are pixels of the upright photo)
 public function registerMediaConversions(?Media $media = null): void
 {
     $this->addMediaConversion('square')
@@ -1137,36 +746,20 @@ public function registerMediaConversions(?Media $media = null): void
 }
 ```
 
-To refuse the same photo uploaded twice, pass the fingerprints you kept to the rule:
-
 ```php
-$known = $product->getMedia('photos')->map->getCustomProperty('fingerprint');
-
-$request->validate(['photo' => ['required', 'image', Documan::notDuplicateOf($known)]]);
-```
-
-### Check and black out in one request
-
-`onFailedCheck('reject')` makes `run()` throw `UploadRejected`, a 422 with a message the uploader can read, before anything is stored:
-
-```php
+// 4. Check and black out in one request; a failed check throws UploadRejected
 $ai = Documan::analyze($request->file('card'))
     ->verifyIf('a bank card')
     ->redact(['card number'])
     ->onFailedCheck('reject')
     ->run();
 
-$user->addMediaFromRequest('card')->toMediaCollection('cards');      // keep this private
-$user->addMedia($ai->redact->path)->toMediaCollection('cards-redacted');
+$user->addMediaFromRequest('card')->toMediaCollection('cards');            // keep private
+$user->addMedia($ai->redact->path)->toMediaCollection('cards-redacted');   // a temp file: store or delete it
 ```
 
-The blacked-out copy is a temporary file at `$ai->redact->path`. `addMedia()` moves it; if you don't store it, delete it.
-
-### Files Media Library already stored
-
-`Documan::analyze()` also takes a media item, on any disk. It reads the file through the item's stream, so this works in a listener or a queued job:
-
 ```php
+// 5. Files Media Library already stored, on any disk
 use Spatie\MediaLibrary\MediaCollections\Events\MediaHasBeenAddedEvent;
 
 Event::listen(function (MediaHasBeenAddedEvent $event) {
@@ -1178,74 +771,74 @@ Event::listen(function (MediaHasBeenAddedEvent $event) {
 });
 ```
 
-### What `Documan::analyze()` does
+`Documan::analyze($file)`:
 
-- **It takes** an uploaded file, a path, or anything with a `stream()` method, such as a media item.
-- **You chain** any of `describe()`, `verifyIf()`, `moderate()`, `readable()`, `classify()`, `extract()`, `find()`, `findExact()`, `notExpired()`, `ask()`, `suggestName()`, `focus()` and `redact()`, plus `usingAi()` and `usingModel()`. Each works as described in [AI Features](#ai-features).
-- **`run()` asks once** and returns an `AiResult`, the same object as an upload's `$result['ai']`, with `usage`. Nothing is stored, except the blacked-out copy.
-- **Checks are reported, not enforced,** unless you chain `onFailedCheck('reject')`. Then a failed check, or an AI that can't be reached, throws `UploadRejected`.
-- **When the AI fails** without `'reject'`, `run()` throws `DocumanAiException`.
-- **Only images and PDFs** can be analysed.
-- **`suggestName()`** adds `->name->fileName`, ending in the extension the file's contents call for.
-- **`focus()`** adds `->left` and `->top`, in pixels of the upright photo, to `->x` and `->y`.
-- **Fake it in tests** with `Documan::fakeAi()`, as for uploads.
+- Takes an upload, a path, or anything with `stream()`, such as a media item. Only images and PDFs.
+- Chains `describe()`, `verifyIf()`, `moderate()`, `readable()`, `classify()`, `extract()`, `find()`, `findExact()`, `notExpired()`, `ask()`, `suggestName()`, `focus()`, `redact()`, `usingAi()`, `usingModel()`, `onFailedCheck()`.
+- `run()` returns an `AiResult` and stores nothing (except the redacted temp file).
+- Checks are reported unless `onFailedCheck('reject')`. AI failure without it throws `DocumanAiException`.
+- `suggestName()` adds `->name->fileName`; `focus()` adds `->left` and `->top` in pixels.
 
-`Documan::removeHiddenData($file, 'location')` removes the GPS position only and keeps camera details. Both modes change the upload in place, so call it before `addMedia()`, and never on a file you need to keep exactly as it was sent.
+`Documan::removeHiddenData($file, 'location')` removes GPS only. It changes the file in place: never use it on a file you must keep as sent. It throws for an item already stored.
+
+---
+
+## AI Coding Assistants
+
+documan ships an [Agent Skill](resources/boost/skills/handling-uploads-with-documan/SKILL.md) that teaches Claude Code, Cursor, Codex and others to use it correctly.
+
+```bash
+php artisan boost:install    # or boost:update; tick tekkenking/documan when asked
+
+# Without Boost, e.g. for Claude Code:
+cp -R vendor/tekkenking/documan/resources/boost/skills/handling-uploads-with-documan .claude/skills/
+```
+
+Run Boost in your own terminal: from a Composer script it doesn't ask, and doesn't add new packages' skills.
 
 ---
 
 ## External Adapter
 
-Documan supports plugging in a third-party upload/show adapter (e.g. a cloud AI service). Enable and configure it in `config/documan.php`:
+Hand uploads and URLs to another service instead of a disk.
 
 ```php
+// config/documan.php
 'externalAdapter' => [
     'enabled' => true,
     'adapter' => [
-        'upload' => \App\Documan\MyUploadAdapter::class,
-        'show'   => \App\Documan\MyShowAdapter::class,
+        'upload' => \App\Documan\MyUploadAdapter::class,   // implements Interface\ExternalUpload
+        'show'   => \App\Documan\MyShowAdapter::class,     // implements Interface\ExternalShow
     ],
 ],
 ```
 
-An upload adapter implements `Tekkenking\Documan\Interface\ExternalUpload`:
-
 ```php
-public function externalUpload(UploadedFile|array $file, array $sizes = []): array|bool;
-public function forDocuman(array $assets): string|array;
+// Tekkenking\Documan\Interface\ExternalUpload
+public function externalUpload(UploadedFile|array $file, array $sizes = []): array|bool;   // ['base_name' => $id], a list of those, or false to use the built-in upload
+public function forDocuman(array $assets): string|array;                                   // yours to shape the reply
+
+// Tekkenking\Documan\Interface\ExternalShow
+public function externalShow(string $fileSha, int|string|null $size = null): string;      // return the URL
+public function resolveSize(int|string|null $size): int;                                   // yours: a size name or number to a width
 ```
-
-`externalUpload()` receives one file, or an array of files, and returns what `upload()` should return: `['base_name' => $id]` for one file, or a list of those for several. `forDocuman()` is yours to call from it, to shape your service's reply that way.
-
-A show adapter implements `Tekkenking\Documan\Interface\ExternalShow`:
-
-```php
-public function externalShow(string $fileSha, int|string|null $size = null): string;
-public function resolveSize(int|string|null $size): int;
-```
-
-`externalShow()` receives the stored id and the size asked for, and returns the URL. The size is the name (`'big'`, `'medium'`, `'original'`, or a name given to `custom('large')`), or an integer when the caller wrote `custom(300)`. `resolveSize()` is yours to call from it, to turn that into a width.
 
 ```php
 documan()->show($user->avatar)->medium();     // externalShow($id, 'medium')
 documan()->show($user->avatar)->custom(300);  // externalShow($id, 300)
 ```
 
-When enabled, `upload()`, `upload_without_request()`, `show()` and the cast are handed to your adapter classes and the built-in storage logic is bypassed, so no disk needs to be set. Upload size and file count limits still apply; the file type is not checked, since that is the adapter's to decide. If `externalUpload()` returns `false`, the built-in upload runs instead. Documan calls it with the file only; `$sizes` is not passed. `delete()` and `move()` are not handed to an adapter.
-
-The bundled adapters are for [tekkenking/tinypeexi](https://packagist.org/packages/tekkenking/tinypeexi), which must be installed for them to work.
+- Handed over: `upload()`, `upload_without_request()`, `show()` and the cast. Not: `delete()` and `move()`.
+- Size and file-count limits still apply; the file type is the adapter's to check. `$sizes` isn't passed.
+- The bundled adapters need [tekkenking/tinypeexi](https://packagist.org/packages/tekkenking/tinypeexi).
 
 ---
 
 ## Global Helper Functions
 
-| Function | Description |
-|---|---|
-| `documan(string $disk = '')` | Resolve a fresh `Documan` instance from the container |
-| `convertImageToBase64($documanInstance, string $size = 'original')` | Read a local file via `localPath()` in chunks and return its Base64-encoded content; remote URLs are not fetched |
-
 ```php
-$b64 = convertImageToBase64(documan('my_disk')->show($user->avatar), 'medium');
+documan('my_disk');                                                        // a fresh Documan instance
+convertImageToBase64(documan('my_disk')->show($user->avatar), 'medium');   // Base64 of a local file; URLs aren't fetched
 ```
 
 ---
@@ -1256,26 +849,16 @@ $b64 = convertImageToBase64(documan('my_disk')->show($user->avatar), 'medium');
 // config/documan.php
 
 return [
+    'disk' => '',                          // default disk; documan('s3') overrides it
 
-    // Default filesystem disk (overridden by passing a disk name to documan())
-    'disk' => '',
+    's3_visibility' => 'public',           // 'public' | 'private'; ->visibility() overrides it
+    's3_url_expiry' => 1440,               // minutes a signed URL lasts
 
-    // Visibility for files uploaded to cloud disks (e.g. S3).
-    // 'public'  — files are publicly readable (default).
-    // 'private' — files require signed URLs / server-side auth.
-    // Override per-upload with ->visibility('private').
-    's3_visibility' => 'public',
-
-    // How long a signed URL for a private file lasts, in minutes
-    's3_url_expiry' => 1440,
-
-    // Remote CDN / host configuration
     'remote' => [
-        'host_url' => '',   // e.g. 'https://cdn.example.com'
-        'disk'     => '',   // disk name appended as a URL segment
+        'host_url' => '',                  // e.g. 'https://cdn.example.com'
+        'disk'     => '',
     ],
 
-    // Plug in a custom upload/show adapter (see External Adapter section)
     'externalAdapter' => [
         'enabled' => false,
         'adapter' => [
@@ -1284,39 +867,29 @@ return [
         ],
     ],
 
-    // Queue processing — resize variants are dispatched as background jobs
     'queue' => [
-        'enabled'    => false,
-        'connection' => null,   // null = default QUEUE_CONNECTION
-        'name'       => null,   // null = default queue name
+        'enabled'    => false,             // make sizes on the queue
+        'connection' => null,
+        'name'       => null,
     ],
 
-    // JPEG/WebP output quality 1–100 (PNG compression is scaled from this value)
-    'imageQuality' => 90,
+    'imageQuality' => 90,                  // JPEG and WebP; PNG compression is scaled from it
+    'outputWebp'   => false,               // a .webp copy of every size
+    'outputAvif'   => false,               // a .avif copy of every size
+    'avifQuality'  => 70,
 
-    // When true, a .webp copy is saved alongside every resized image variant
-    'outputWebp' => false,
-
-    // When true, a .avif copy is saved alongside every resized image variant
-    'outputAvif' => false,
-
-    // AVIF quality 1–100; 70 looks like a JPEG at 90, at about half the size
-    'avifQuality' => 70,
-
-    // Resource limits; set any limit to 0 to disable it
-    'maxUploadSizeBytes' => 20971520,
+    // Limits; 0 turns one off
+    'maxUploadSizeBytes'      => 20971520,
     'maxTotalUploadSizeBytes' => 41943040,
-    'maxFilesPerUpload' => 20,
-    'maxVariantsPerUpload' => 20,
-    'maxImagePixels' => 40000000,
+    'maxFilesPerUpload'       => 20,
+    'maxVariantsPerUpload'    => 20,
+    'maxImagePixels'          => 40000000,
 
-    // Delete behaviour
     'delete' => [
-        'mode'         => 'hard',   // 'hard' (permanent) | 'soft' (move to trash folder)
-        'trash_folder' => 'trash',  // folder name relative to disk root (soft mode only)
+        'mode'         => 'hard',          // 'hard' | 'soft'
+        'trash_folder' => 'trash',
     ],
 
-    // Built-in image sizes — dimensions can be changed; new sizes can be added
     'defaultImageSizes' => [
         'big'       => ['width' => 1600, 'height' => 1600],
         'medium'    => ['width' => 800,  'height' => 800],
@@ -1325,47 +898,34 @@ return [
         'tiny'      => ['width' => 50,   'height' => 50],
     ],
 
-    // Sizes to generate on every upload even when no size method is called
-    'uploadDefaultImageSizes' => [
-        // 'medium',
+    'uploadDefaultImageSizes' => [],       // sizes made on every upload, e.g. ['medium']
+
+    'allowedFileExtensions' => [           // checked against the content, not the name
+        'image'      => ['jpg', 'png', 'jpeg', 'gif', 'webp'],
+        'excel'      => ['xlsx', 'xls', 'csv'],
+        'document'   => ['doc', 'docx'],
+        'powerpoint' => ['ppt', 'pptx'],
+        'pdf'        => ['pdf'],
     ],
 
-    // Allowed file types by group (validated against actual MIME type, not extension)
-    'allowedFileExtensions' => [
-        'image'       => ['jpg', 'png', 'jpeg', 'gif', 'webp'],
-        'excel'       => ['xlsx', 'xls', 'csv'],
-        'document'    => ['doc', 'docx'],
-        'powerpoint'  => ['ppt', 'pptx'],
-        'pdf'         => ['pdf'],
-    ],
+    'verifyVariantExists' => true,         // on S3, one request per image shown
 
-    // On a remote disk, check a size exists before linking to it (one request per image)
-    'verifyVariantExists' => true,
+    'returnUploadWith' => ['links' => true, 'paths' => false],
 
-    // Include links (full URLs) and/or paths (absolute local paths) in upload result
-    'returnUploadWith' => [
-        'links' => true,
-        'paths' => false,
-    ],
+    'defaultReturn' => 'array',            // or 'Collection'
 
-    // 'array' returns a plain PHP array; 'Collection' returns a DocumanSingle or DocumanCollections object
-    'defaultReturn' => 'array',
+    'strip_metadata' => env('DOCUMAN_STRIP_METADATA', 'all'),   // 'all' | 'location' | false
 
-    // Remove hidden data, such as the GPS position, from images: 'all', 'location' or false
-    'strip_metadata' => env('DOCUMAN_STRIP_METADATA', 'all'),
-
-    // Fingerprints for spotting duplicate images. See "Spotting Duplicate Images".
     'fingerprints' => ['enabled' => true, 'tolerance' => 6],
 
-    // AI features. See "AI Features".
     'ai' => [
         'enabled'          => env('DOCUMAN_AI_ENABLED', false),
         'default'          => env('DOCUMAN_AI', 'claude'),
         'fallback'         => env('DOCUMAN_AI_FALLBACK'),
-        'background'       => env('DOCUMAN_AI_BACKGROUND', false),   // ask on the queue
+        'background'       => env('DOCUMAN_AI_BACKGROUND', false),
         'connections'      => [ /* 'claude' and 'gpt' are included */ ],
         'send_size'        => 'medium',
-        'detail_send_size' => 'big',   // sent instead when text must be read
+        'detail_send_size' => 'big',       // when text must be read
         'pdf'              => ['max_pages' => 20, 'max_bytes' => 10485760],
         'language'         => env('DOCUMAN_AI_LANGUAGE', 'en'),
         'auto'             => ['describe' => true, 'moderate' => false, 'smart_crop' => true, 'suggest_name' => false],
@@ -1374,50 +934,46 @@ return [
             'moderate' => ['block' => ['sexual', 'violence', 'hate', 'self_harm']],
             'redact'   => ['passes' => 2, 'padding' => 0.02],
         ],
-        'on_failure'       => 'continue',   // or 'throw'
-        'on_failed_check'  => 'reject',     // or 'report'
+        'on_failure'       => 'continue',  // or 'throw'
+        'on_failed_check'  => 'reject',    // or 'report'
     ],
 ];
 ```
 
 ---
 
-## Upgrading to 1.0
+## Upgrading
 
-Coming from 0.8.x, three things change what you see:
+**From 0.8.x to 1.0:**
 
-- **Sizes fit inside the box.** On a server without Imagick, an image used to be stretched to the exact width and height. On every server it now keeps its shape and is never enlarged, so a 1600×900 photo at `medium` is 800×450, not 800×800. Variants already on disk are left as they are; re-upload or `move()` a file to regenerate them.
-- **The stored extension follows the file's contents.** A PNG uploaded as `photo.jpg` is stored as `.png`.
-- **Laravel 12 or 13 and PHP 8.2 are required.** Applications on Laravel 10 or 11 stay on 0.9.0.
+- Sizes fit inside the box and are never stretched or enlarged: 1600×900 at `medium` is 800×450. Files already stored stay as they are; re-upload or `move()` to remake them.
+- The stored extension follows the contents.
+- Laravel 12 or 13 and PHP 8.2 are required. Laravel 10 or 11 stay on 0.9.0.
 
-Every change is listed in the [changelog](CHANGELOG.md).
+**From before 0.8:**
 
-## Migration from Earlier Versions
-
-| What changed | Old behaviour | New behaviour |
+| What | Before | Now |
 |---|---|---|
-| Original file name on disk | `original_AbCdEfGhIj.jpg` | `AbCdEfGhIj.jpg` (plain `base_name`) |
-| Original storage | Optional (`keepOriginalSize` config) | Always stored (mandatory) |
-| `keepOriginalSize` config key | Present | **Removed** — replace with the `delete` block |
-| Delete | Permanent only | `hard` (permanent) or `soft` (move to trash) |
+| Original on disk | `original_AbCdEfGhIj.jpg` | `AbCdEfGhIj.jpg` |
+| Original stored | optional (`keepOriginalSize`) | always; `keepOriginalSize` is removed |
+| Delete | permanent only | `hard` or `soft` |
 
-**No action is needed for existing files.** Documan reads and deletes both the old `original_`-prefixed files and the new un-prefixed originals automatically.
+Old `original_` files are still shown, moved and deleted; no action needed. Every change is in the [changelog](CHANGELOG.md).
 
 ---
 
 ## Test Status
 
-Beyond the automated tests, 1.0.2 was run end to end in a fresh Laravel 13 app, with every returned URL fetched over HTTP:
+Besides the automated tests, 1.0.2 was run end to end in a fresh Laravel 13 app, fetching every URL over HTTP:
 
-- **Local disk** — every example in this README.
-- **S3 storage, private files** — on a real Cloudflare R2 bucket and on a local [MinIO](https://min.io) server: uploads, variants, WebP copies, signed links from `upload()` and `show()`, `move()` between disks, the cast, and hard and soft delete.
-- **S3 storage, public files** — on the same R2 bucket, served from its public address set as the disk's `url`, and on MinIO: uploads, variants, WebP copies, a PDF, plain links from `upload()` and `show()`, the cast, and a deleted file's link going dead.
-- **Queues** — a separate `queue:work` process on the database queue and on Redis, writing to a local disk and to the S3 bucket.
+- **Local disk**: every example in the README.
+- **S3, private and public**: a real Cloudflare R2 bucket and a local [MinIO](https://min.io) server. Uploads, sizes, WebP copies, signed and plain links, `move()`, the cast, hard and soft delete.
+- **Queues**: `queue:work` on the database queue and Redis, to a local disk and to R2.
 
-Amazon S3 itself has not been run; R2 and MinIO speak the same S3 API through the same Laravel driver. If you find a difference on AWS, please report it.
+Amazon S3 itself hasn't been run; R2 and MinIO use the same S3 API and Laravel driver. Please report any difference on AWS.
 
 ---
 
 ## License
 
-This package is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+MIT. See [LICENSE](LICENSE).

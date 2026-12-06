@@ -10,11 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **AVIF copies.** `outputAvif` saves a `.avif` copy next to every resized image, like `outputWebp` does for WebP. `avifQuality` (70 by default) sets its quality: AVIF at 70 looks like a JPEG at 90 at about half the size. On a server whose Imagick or GD can't write AVIF, the copy is skipped and a warning is logged. `delete()` and a failed upload remove the copies, and `move()` makes them again on the new disk.
+- **`Documan::fileType()`.** The file-type rule from `Documan::`, like the others: `Documan::fileType('image')`, `Documan::fileType('pdf', 'document')`. `new DocumanFile(...)` still works.
 - **Duplicate check in the AI rule.** `Documan::rule()->notDuplicateOf($known)` refuses an image uploaded before. It runs before the AI checks, so a copy costs no request, and works on its own with AI off.
 
 ### Changed
 
-- The README's "Spotting Duplicate Images" section now shows the validation rule and `Documan::fingerprint()`, which were only in the Media Library section.
+- The README is shorter and leads with code: about 975 lines, down from 1,423, with every method and setting still in it. All validation rules are in one Validation Rules section.
 
 ## [1.1.0] - 2026-12-06
 

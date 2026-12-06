@@ -28,7 +28,8 @@ $photo->image = $result['base_name'];   // store this, never a URL
 - Sizes are boxes the image fits **inside**, never enlarged. Add `'crop' => true` to fill the box instead: `->sizes(['square' => ['width' => 400, 'height' => 400, 'crop' => true]])`.
 - `upload_without_request($file)` takes an `UploadedFile` directly (jobs, tests, imports).
 - `delete($baseName)` removes the original and every size. Pass custom size names too: `delete($name, ['square'])`.
-- Validate the type first with `new \Tekkenking\Documan\Rules\DocumanFile('image')` (groups: `image`, `pdf`, `document`, `excel`, `powerpoint`).
+- Validate the type first with `Documan::fileType('image')` (kinds: `image`, `pdf`, `document`, `excel`, `powerpoint`; several allowed, none means all). It judges the content, not the name. `new \Tekkenking\Documan\Rules\DocumanFile('image')` is the same rule.
+- Every validation rule comes from `Documan::`: `fileType()`, `notDuplicateOf()` and `rule()`. The README's Validation Rules section lists them all.
 - A failed upload removes everything that call stored, so don't clean up after it yourself.
 - `addExtension(['zip'])` matches on the extension the uploader chose. Add only types you'd store from that user, and never serve them from a path that runs code.
 
@@ -117,7 +118,7 @@ The rule makes its own AI request. Don't chain the same checks onto the upload t
 If the app stores uploads with Spatie's laravel-medialibrary (or anything else), don't switch it to documan's storage. Use documan alongside it:
 
 ```php
-$request->validate(['photo' => ['required', 'image', Documan::notDuplicateOf($known)]]);
+$request->validate(['photo' => ['required', Documan::fileType('image'), Documan::notDuplicateOf($known)]]);
 
 $photo = $request->file('photo');
 Documan::removeHiddenData($photo);

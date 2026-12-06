@@ -11,7 +11,6 @@ use Tekkenking\Documan\Ai\Tasks\Moderate;
 use Tekkenking\Documan\Ai\Tasks\Readable;
 use Tekkenking\Documan\Ai\Tasks\Verify;
 use Tekkenking\Documan\DocumanException;
-use Tekkenking\Documan\Rules\FileCheck;
 
 /**
  * Yes-or-no checks on an uploaded image or PDF. Every check asked for, and
@@ -20,15 +19,6 @@ use Tekkenking\Documan\Rules\FileCheck;
 trait ChecksImages
 {
     private ?string $failedCheckMode = null;
-
-    /**
-     * A validation rule that runs these checks before anything is stored:
-     * 'photo' => ['required', 'image', Documan::rule()->verifyIf('a driver licence')].
-     */
-    public static function rule(): FileCheck
-    {
-        return new FileCheck();
-    }
 
     /**
      * Require the image to be or show each of these, such as 'a driver
