@@ -942,11 +942,27 @@ return [
         'detail_send_size' => 'big',       // when text must be read
         'pdf'              => ['max_pages' => 20, 'max_bytes' => 10485760],
         'language'         => env('DOCUMAN_AI_LANGUAGE', 'en'),
-        'auto'             => ['describe' => true, 'moderate' => false, 'smart_crop' => true, 'suggest_name' => false],
-        'features'         => [
-            'describe' => ['alt_max_length' => 125, 'max_tags' => 10],
+        // Runs on every image upload while AI is enabled; ->withoutAi() skips it once.
+        // Switched off here, each can still be asked for per upload: ->describe(), ->moderate(), ->suggestName().
+        'auto' => [
+            'describe'     => true,    // alt text, a description and tags
+            'moderate'     => false,   // true: refuse unsuitable images on every upload
+            'smart_crop'   => true,    // sizes with 'crop' => true are cut around the subject, not the centre
+            'suggest_name' => false,   // true: store as golden-retriever-x7k2qa.jpg instead of a random name
+        ],
+        'features' => [
+            'describe' => [
+                'alt_max_length' => 125,   // characters; screen readers handle about 125 well
+                'max_tags'       => 10,
+            ],
+            // These categories refuse the upload. The rest (of sexual, violence, hate,
+            // self_harm, drugs, weapons) are only reported in $result['ai']->moderate.
             'moderate' => ['block' => ['sexual', 'violence', 'hate', 'self_harm']],
-            'redact'   => ['passes' => 2, 'padding' => 0.02],
+            'redact' => [
+                'passes'  => 2,      // times the AI is asked where to black out; every area found is covered.
+                                     // More passes miss less, but each is one more request.
+                'padding' => 0.02,   // margin around each box, as a share of the image (0.02 = 2%)
+            ],
         ],
         'on_failure'       => 'continue',  // or 'throw'
         'on_failed_check'  => 'reject',    // or 'report'
