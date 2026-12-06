@@ -659,6 +659,35 @@ documan('receipts')->rejectDuplicateOf($known)->upload($request, 'receipt');
 // refused with "This image has already been uploaded." before anything is stored
 ```
 
+### Before the upload, in validation
+
+To refuse a copy with the rest of your form errors, use the rule:
+
+```php
+$known = Receipt::where('user_id', $user->id)->pluck('fingerprint');
+
+$request->validate([
+    'receipt' => ['required', 'image', Documan::notDuplicateOf($known)],
+]);
+// "This image has already been uploaded."
+```
+
+A file that isn't an image passes this rule, so keep `image` or `DocumanFile('image')` with it.
+
+With [AI checks](#as-a-validation-rule), chain it onto the same rule. The duplicate check runs first, so a copy is refused without paying for an AI request:
+
+```php
+'receipt' => ['required', Documan::rule()->notDuplicateOf($known)->verifyIf('a shop receipt')],
+```
+
+### The fingerprint on its own
+
+To get the fingerprint of a file without storing it, for an upload, a path or a Media Library item:
+
+```php
+$fingerprint = Documan::fingerprint($request->file('receipt'));   // null when it isn't an image
+```
+
 Or compare two yourself:
 
 ```php
@@ -828,6 +857,8 @@ $request->validate([
 ```
 
 The rule asks the AI on its own, so don't chain the same checks onto the upload too: that would ask twice.
+
+Add `->notDuplicateOf($knownFingerprints)` to refuse an image that was [uploaded before](#spotting-duplicate-images). It is checked first, with no AI, so a copy costs nothing, and it works on its own with AI off.
 
 #### Moderation categories
 

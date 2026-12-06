@@ -26,6 +26,7 @@ use Tekkenking\Documan\DocumanException;
  *   'licence' => ['required', Documan::rule()->verifyIf('a driver licence')->find($name)->notExpired()],
  *
  * When the AI can't be reached the file fails: it is never accepted unchecked.
+ * notDuplicateOf() is checked first, with no AI, so a copy costs no request.
  */
 final class FileCheck implements ValidationRule
 {
@@ -35,6 +36,9 @@ final class FileCheck implements ValidationRule
     private ?string $connection = null;
 
     private ?string $model = null;
+
+    /** @var list<string|null>|null The fingerprints to refuse, or null when not asked. */
+    private ?array $duplicateOf = null;
 
     public function verifyIf(string ...$claims): self
     {
@@ -78,6 +82,22 @@ final class FileCheck implements ValidationRule
         return $this;
     }
 
+    /**
+     * Refuse an image that matches any of these fingerprints. Checked
+     * before the AI, with no AI, so it also works with AI off.
+     *
+     * @param iterable<int, string|null> $fingerprints
+     */
+    public function notDuplicateOf(iterable $fingerprints): self
+    {
+        foreach ($fingerprints as $fingerprint) {
+            $this->duplicateOf[] = $fingerprint;
+        }
+        $this->duplicateOf ??= [];
+
+        return $this;
+    }
+
     public function usingAi(string $connection): self
     {
         $this->connection = $connection;
@@ -95,6 +115,10 @@ final class FileCheck implements ValidationRule
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         $this->assertUsable();
+        if ($this->failsAsDuplicate($attribute, $value, $fail) || $this->tasks === []) {
+            return;
+        }
+
         $path = $this->checkablePath($value);
         if ($path === null) {
             $fail('The :attribute must be an image or a PDF.');
@@ -106,6 +130,22 @@ final class FileCheck implements ValidationRule
         if ($message !== null) {
             $fail($message);
         }
+    }
+
+    private function failsAsDuplicate(string $attribute, mixed $value, Closure $fail): bool
+    {
+        if ($this->duplicateOf === null) {
+            return false;
+        }
+
+        $failed = false;
+        (new NotDuplicate($this->duplicateOf))->validate($attribute, $value, function (string $message, ?string $translate = null) use ($fail, &$failed) {
+            $failed = true;
+
+            return $fail($message, $translate);
+        });
+
+        return $failed;
     }
 
     /**
@@ -170,6 +210,9 @@ final class FileCheck implements ValidationRule
 
     private function assertUsable(): void
     {
+        if ($this->tasks === [] && $this->duplicateOf !== null) {
+            return;
+        }
         if (!($this->settings()['enabled'] ?? false)) {
             throw new DocumanException("documan's AI features are off: set DOCUMAN_AI_ENABLED=true and an AI connection in config/documan.php.");
         }

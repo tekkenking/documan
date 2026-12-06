@@ -263,3 +263,57 @@ it('refuses a rule with no checks', function () {
 
     Validator::make(['licence' => checkedPhoto()], ['licence' => [Documan::rule()]])->passes();
 })->throws(DocumanException::class, 'Add a check to the rule');
+
+/** A grey gradient: an image that is not checkedPhoto(). */
+function otherPhoto(): UploadedFile
+{
+    $gradient = imagecreatetruecolor(300, 300);
+    for ($x = 0; $x < 300; $x++) {
+        imageline($gradient, $x, 0, $x, 299, (int) imagecolorallocate($gradient, (int) ($x * 0.85), (int) ($x * 0.85), (int) ($x * 0.85)));
+    }
+    $path = tempnam(sys_get_temp_dir(), 'documan_other_').'.png';
+    imagepng($gradient, $path);
+
+    return new UploadedFile($path, 'other.png', 'image/png', null, true);
+}
+
+it('refuses a copy in the rule before asking the AI', function () {
+    $ai = Documan::fakeAi();
+    $known = [Documan::fingerprint(checkedPhoto())];
+
+    $validator = Validator::make(['licence' => checkedPhoto()], ['licence' => [Documan::rule()->verifyIf('a driver licence')->notDuplicateOf($known)]]);
+
+    expect($validator->errors()->first('licence'))->toBe('This image has already been uploaded.');
+    $ai->assertNothingSent();
+});
+
+it('goes on to the AI checks when the image is new', function () {
+    $ai = Documan::fakeAi(['verify' => ['passed' => false, 'reason' => 'This is a passport.']]);
+    $known = [Documan::fingerprint(otherPhoto())];
+
+    $validator = Validator::make(['licence' => checkedPhoto()], ['licence' => [Documan::rule()->notDuplicateOf($known)->verifyIf('a driver licence')]]);
+
+    expect($validator->errors()->first('licence'))->toBe('This file was not accepted: This is a passport.');
+    $ai->assertSentCount(1);
+});
+
+it('checks duplicates alone with AI off', function () {
+    config()->set('documan.ai.enabled', false);
+    $ai = Documan::fakeAi();
+    $known = [Documan::fingerprint(checkedPhoto())];
+    $rule = fn () => ['licence' => [Documan::rule()->notDuplicateOf($known)]];
+    $csv = UploadedFile::fake()->createWithContent('licence.csv', "a,b\n");
+
+    expect(Validator::make(['licence' => checkedPhoto()], $rule())->errors()->first('licence'))->toBe('This image has already been uploaded.')
+        ->and(Validator::make(['licence' => otherPhoto()], $rule())->passes())->toBeTrue()
+        ->and(Validator::make(['licence' => $csv], $rule())->passes())->toBeTrue()
+        ->and(Validator::make(['licence' => checkedPhoto()], ['licence' => [Documan::rule()->notDuplicateOf([])]])->passes())->toBeTrue();
+    $ai->assertNothingSent();
+});
+
+it('adds up the fingerprints from each notDuplicateOf()', function () {
+    Documan::fakeAi();
+    $rule = Documan::rule()->notDuplicateOf([Documan::fingerprint(otherPhoto())])->notDuplicateOf(collect([Documan::fingerprint(checkedPhoto())]));
+
+    expect(Validator::make(['licence' => checkedPhoto()], ['licence' => [$rule]])->fails())->toBeTrue();
+});

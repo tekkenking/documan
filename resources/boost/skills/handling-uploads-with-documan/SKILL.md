@@ -35,7 +35,7 @@ $photo->image = $result['base_name'];   // store this, never a URL
 Two features need no AI and cost nothing:
 
 - **Hidden photo data** (GPS position, camera details) is removed before storing, by default (`strip_metadata` `'all'`). Use `->keepMetadata()` only when the user asks to keep it, such as for a photo archive.
-- **Duplicate images**: every image result has a `fingerprint`. Store it with the record, and refuse a repeat with `->rejectDuplicateOf($knownFingerprints)`. It misses cropped or edited copies.
+- **Duplicate images**: every image result has a `fingerprint`. Store it with the record, and refuse a repeat with `->rejectDuplicateOf($knownFingerprints)` on the upload, or in validation with `Documan::notDuplicateOf($known)` or `Documan::rule()->notDuplicateOf($known)`. `Documan::fingerprint($file)` gives one without storing anything. It misses cropped or edited copies.
 
 ## 3. Turning On AI
 
@@ -83,7 +83,7 @@ $request->validate([
 ]);
 ```
 
-The rule makes its own AI request. Don't chain the same checks onto the upload too, or each file is checked twice and paid for twice. The rule only supports `verifyIf()`, `moderate()`, `readable()`, `find()`, `findExact()`, `notExpired()`, `usingAi()` and `usingModel()`.
+The rule makes its own AI request. Don't chain the same checks onto the upload too, or each file is checked twice and paid for twice. The rule only supports `verifyIf()`, `moderate()`, `readable()`, `find()`, `findExact()`, `notExpired()`, `notDuplicateOf()`, `usingAi()` and `usingModel()`. `notDuplicateOf()` runs first with no AI, so a copy is refused without a request.
 
 ## 5. Reading Text
 
