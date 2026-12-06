@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tekkenking\Documan\Ai;
 
+use Tekkenking\Documan\Ai\Results\AiResult;
 use Tekkenking\Documan\Ai\Tasks\AiCheck;
 use Tekkenking\Documan\Ai\Tasks\AiTask;
 use Tekkenking\Documan\Ai\Tasks\Describe;
@@ -46,9 +47,8 @@ trait UsesAi
      * Ask for alt text, a description and tags. Chain it before upload(),
      * or pass a stored file's base_name to describe that file now.
      *
-     * @return static|array<string, mixed>
      */
-    public function describe(?string $baseName = null): static|array
+    public function describe(?string $baseName = null): static|AiResult
     {
         $this->assertAiEnabled();
         $this->aiTasks['describe'] = $this->describeTask();
@@ -83,10 +83,8 @@ trait UsesAi
     /**
      * Run the AI features asked for on a file already stored on the disk.
      * Checks are reported here, never enforced: the file is already stored.
-     *
-     * @return array<string, mixed>
      */
-    public function analyzeStored(string $baseName): array
+    public function analyzeStored(string $baseName): AiResult
     {
         $this->isDiskSet();
         $this->assertSafeStorageFileName($baseName);
@@ -98,7 +96,7 @@ trait UsesAi
         [$path] = $this->copyStreamToTempFile($this->openSourceStream((string) $this->getDisk(), $baseName), 'documan_ai_');
 
         try {
-            return $this->runAi($path, $tasks, enforce: false);
+            return new AiResult($this->runAi($path, $tasks, enforce: false));
         } finally {
             @unlink($path);
         }

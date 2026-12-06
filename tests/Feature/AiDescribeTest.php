@@ -129,7 +129,7 @@ it('keeps the upload and reports the reason when the AI fails', function () {
 
     $result = (new Documan('testing'))->upload_without_request(photoUpload());
 
-    expect($result['ai'])->toBe(['error' => 'the provider is down'])
+    expect($result['ai']->error)->toBe('the provider is down')
         ->and(Storage::disk('testing')->exists($result['base_name']))->toBeTrue();
 });
 
@@ -171,6 +171,15 @@ it('cuts alt text that runs over at a whole word', function () {
     $result = (new Documan('testing'))->upload_without_request(photoUpload());
 
     expect($result['ai']['describe']['alt'])->toBe('A golden retriever');
+});
+
+it('ends alt text that runs over at the last clause when one is close', function () {
+    $long = 'Black bicycle locked to a brown cast-iron lamppost on a brick pavement, casting a long shadow in sunlight; the rear wheel is in shade';
+    Documan::fakeAi(['describe' => ['alt' => $long, 'description' => '', 'tags' => []]]);
+
+    $result = (new Documan('testing'))->upload_without_request(photoUpload());
+
+    expect($result['ai']->describe->alt)->toBe('Black bicycle locked to a brown cast-iron lamppost on a brick pavement, casting a long shadow in sunlight');
 });
 
 it('describes through GPT with OpenAI\'s Responses API', function () {

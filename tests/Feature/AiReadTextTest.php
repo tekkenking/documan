@@ -194,7 +194,7 @@ it('stores a long PDF with the reason when only reading was asked for', function
 
     $result = (new Documan('testing'))->extract()->upload_without_request(licencePdf(4));
 
-    expect($result['ai'])->toBe(['error' => 'This PDF is too long to check. Please upload at most 3 pages.']);
+    expect($result['ai']->error)->toBe('This PDF is too long to check. Please upload at most 3 pages.');
 });
 
 it('sends a PDF to GPT as a file', function () {

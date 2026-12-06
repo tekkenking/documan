@@ -76,6 +76,7 @@ echo $user->avatar->medium();
 - [Spotting Duplicate Images](#spotting-duplicate-images)
 - [AI Features](#ai-features)
   - [Setting up in 3 steps](#setting-up-in-3-steps)
+  - [Reading the answers](#reading-the-answers)
   - [Describing images](#describing-images)
   - [Checking uploads](#checking-uploads)
   - [Reading text, and PDFs](#reading-text-and-pdfs)
@@ -638,20 +639,20 @@ Documan can ask an AI model about each image or PDF you upload. It is **off unti
 
 **How accurate is it?** We tested Claude Haiku, Claude Opus and GPT-6 Luna on 50 images: photos, receipts, signs, specimen ID cards, look-alikes, blurred copies and images with instructions printed on them. All three got over 97% of 346 checks right, and none accepted the wrong document or obeyed a printed instruction. Read the [benchmark](docs/benchmark.md), with every mistake shown.
 
-| What you want | Method | What you get in `$result['ai']` |
+| What you want | Method | What you read from `$result['ai']` |
 | --- | --- | --- |
-| Alt text, a description and tags | `describe()` (automatic) | `['describe']['alt']` |
-| Refuse the wrong picture | `verifyIf('a driver licence')` | refused, or `['verify']['passed']` |
-| Refuse unsuitable content | `moderate()` | refused, or `['moderate']['safe']` |
-| Refuse blurry or unreadable photos | `readable()` | refused, or `['readable']['passed']` |
-| Sort files into your categories | `classify(['receipt', 'invoice'])` | `['classify']['label']` |
-| Read text off it | `extract(['name', 'expiry date'])` | `['extract']['name']` |
-| Check a name or number is on it | `find('Temitayo')` | refused, or `['find']['passed']` |
-| Check a document is in date | `notExpired()` | refused, or `['expiry']['passed']` |
-| Ask your own question | `ask('How many people?', 'number')` | `['ask']['How many people?']` |
-| Thumbnails that keep the subject | a size with `'crop' => true` (automatic) | `['focus']` |
+| Alt text, a description and tags | `describe()` (automatic) | `->describe->alt` |
+| Refuse the wrong picture | `verifyIf('a driver licence')` | refused, or `->verify->passed` |
+| Refuse unsuitable content | `moderate()` | refused, or `->moderate->safe` |
+| Refuse blurry or unreadable photos | `readable()` | refused, or `->readable->passed` |
+| Sort files into your categories | `classify(['receipt', 'invoice'])` | `->classify->label` |
+| Read text off it | `extract(['name', 'expiry date'])` | `->extract['name']` |
+| Check a name or number is on it | `find('Temitayo')` | refused, or `->find->passed` |
+| Check a document is in date | `notExpired()` | refused, or `->expiry->passed` |
+| Ask your own question | `ask('How many people?', 'number')` | `->ask['How many people?']` |
+| Thumbnails that keep the subject | a size with `'crop' => true` (automatic) | `->focus` |
 | Readable file names | `suggestName()` | `base_name` is `red-bicycle-a8f3k2.jpg` |
-| A copy with private parts blacked out | `redact(['card number'])` | `['redact']['file']` |
+| A copy with private parts blacked out | `redact(['card number'])` | `->redact->file` |
 | No waiting on the upload | `inBackground()` | a `FileAnalyzed` event |
 
 ### Setting up in 3 steps
@@ -677,22 +678,41 @@ composer require anthropic-ai/sdk
 ```php
 $result = documan('photos')->medium()->upload($request, 'photo');
 
-$photo->alt = $result['ai']['describe']['alt'];   // "A golden retriever catching a red frisbee on a beach"
+$photo->alt = $result['ai']->describe->alt;   // 'A golden retriever catching a red frisbee on a beach'
 ```
 
 That's it. Every other feature is one method away.
+
+### Reading the answers
+
+`$result['ai']` is an `AiResult` object. Each feature you asked for is a typed property, so your editor completes it and PHPStan checks it. Features you didn't ask for are `null`:
+
+```php
+$ai = $result['ai'];
+
+$ai->describe->alt;            // 'A golden retriever catching a red frisbee on a beach'
+$ai->verify->passed;           // true
+$ai->verify->checks[0]->claim; // 'a driver licence'
+$ai->extract['expiry date'];   // '2029-05-31': fields you name are array keys
+$ai->expiry->expiresOn();      // a CarbonImmutable date
+$ai->usage->inputTokens;       // 2243
+$ai->passed();                 // true when every check asked for passed
+$ai->failedChecks();           // ['readable'], when one didn't
+```
+
+It still reads like an array, so `$ai['describe']['alt']` and `$ai->get('describe.alt')` work too. `toArray()` gives the plain array, and `json_encode()` and API resources give the same. The same object is returned by `Documan::analyze()->run()`, carried as `$event->result` by the background events, and held in `$e->result` on `UploadRejected`. With `'defaultReturn' => 'Collection'` in the config, an upload of one file gives `$result->ai->describe->alt`.
 
 ### Describing images
 
 While AI is on, every image upload gets:
 
 ```php
-$result['ai']['describe'] = [
-    'alt'         => 'A golden retriever catching a red frisbee on a beach',   // for screen readers, at most 125 characters
-    'description' => 'A golden retriever leaps to catch a red frisbee …',     // one to three sentences
-    'tags'        => ['dog', 'beach', 'frisbee'],                             // for search
-];
+$result['ai']->describe->alt;           // 'A golden retriever catching a red frisbee on a beach': for screen readers, at most 125 characters
+$result['ai']->describe->description;   // 'A golden retriever leaps to catch a red frisbee …': one to three sentences
+$result['ai']->describe->tags;          // ['dog', 'beach', 'frisbee']: for search
 ```
+
+Alt text that runs over is cut at the end of a clause or a word, never mid-word.
 
 ```php
 documan('photos')->describe($photo->image);                    // describe a file you stored earlier
@@ -717,7 +737,7 @@ documan('receipts')->readable()->upload($request, 'receipt');
 
 // Which of these is it? Never refuses anything.
 $result = documan('inbox')->classify(['receipt', 'invoice', 'id card', 'other'])->upload($request, 'scan');
-$result['ai']['classify']['label'];   // 'receipt'
+$result['ai']->classify->label;   // 'receipt'
 ```
 
 #### When a file fails a check
@@ -743,9 +763,13 @@ try {
 To **store the file anyway** and only record the outcome, chain `->onFailedCheck('report')`, or set `ai.on_failed_check` to `'report'`:
 
 ```php
-$result['ai']['verify']   = ['passed' => false, 'reason' => 'This is a passport, not a driver licence.', 'checks' => [...]];
-$result['ai']['moderate'] = ['safe' => true, 'flags' => ['weapons'], 'reason' => 'A kitchen knife on a chopping board.'];
-$result['ai']['readable'] = ['passed' => false, 'problems' => ['glare'], 'reason' => 'Glare covers the name.'];
+$ai = $result['ai'];
+
+$ai->verify->passed;       // false
+$ai->verify->reason;       // 'This is a passport, not a driver licence.'
+$ai->moderate->safe;       // true: 'weapons' is in $ai->moderate->flags, but only reported
+$ai->readable->problems;   // ['glare']
+$ai->failedChecks();       // ['verify', 'readable']
 ```
 
 #### As a validation rule
@@ -786,7 +810,7 @@ AI checks are a strong first filter, not proof. For identity documents, treat a 
 ```php
 // Read fields off a card, a receipt or a statement
 $result = documan('kyc')->extract(['name', 'licence number', 'expiry date'])->upload($request, 'licence');
-$result['ai']['extract'];   // ['name' => 'TEMITAYO ADEYEMI', 'licence number' => 'AB123456', 'expiry date' => '2029-05-31']
+$result['ai']->extract;   // ['name' => 'TEMITAYO ADEYEMI', 'licence number' => 'AB123456', 'expiry date' => '2029-05-31']
 
 // Refuse it unless this name or number is on it
 documan('kyc')->find($user->first_name, $user->last_name)->upload($request, 'licence');
@@ -799,7 +823,7 @@ documan('kyc')->notExpired(30)->upload($request, 'licence');
 
 - Capitals, accents and spacing don't matter: `Adeyemi` matches `ADÉYẸMÍ`, and `AB123456` matches `AB 123 456`.
 - One misread letter is allowed in a word of six letters or more. Anything with a digit must match exactly. Use `findExact()` to allow no misread letters at all.
-- `$result['ai']['find']` says only what was found (`['Temitayo' => true]`), never the text read, so you don't end up storing ID numbers you didn't ask for.
+- `$result['ai']->find->found` says only what was found (`['Temitayo' => true]`), never the text read, so you don't end up storing ID numbers you didn't ask for.
 - A failure says "the details on it don't match the ones we have", without repeating what you looked for.
 - Fields that aren't on the file come back as `null`. Dates come back as `YYYY-MM-DD`.
 
@@ -817,7 +841,7 @@ documan('products')->sizes(['square' => ['width' => 400, 'height' => 400, 'crop'
 
 While AI is on, the model picks the point the picture is about, such as a face, a product or the main subject, and the crop is cut around it. A ball on the right of a wide photo stays in a square thumbnail instead of being cut in half. Without AI, the crop is centred.
 
-The point is also returned as `$result['ai']['focus']` (`['x' => 0.83, 'y' => 0.67]`, fractions of the width and height), so a CDN or CSS `object-position` can use it later. Set `ai.auto.smart_crop` to `false` to always crop at the centre.
+The point is also returned as `$result['ai']->focus` (`->x` 0.83 and `->y` 0.67, fractions of the width and height), so a CDN or CSS `object-position` can use it later. Set `ai.auto.smart_crop` to `false` to always crop at the centre.
 
 ### Readable file names
 
@@ -838,7 +862,7 @@ $result = documan('listings')
     ->ask('What colour is the front door?')
     ->upload($request, 'photo');
 
-$result['ai']['ask'];
+$result['ai']->ask;
 // ['How many bedrooms can you see?' => 2, 'Is there a swimming pool?' => false, 'What colour is the front door?' => 'red']
 ```
 
@@ -849,8 +873,8 @@ Answers can be `'text'` (the default), `'number'`, `'boolean'` or `'list'`. An a
 ```php
 $result = documan('kyc')->redact(['card number', 'signature', 'faces'])->upload($request, 'card');
 
-$result['ai']['redact']['file'];   // 'redacted_AbCdEfGhIj.jpg', stored next to the original
-$result['ai']['redact']['areas'];  // where each blacked-out area is
+$result['ai']->redact->file;    // 'redacted_AbCdEfGhIj.jpg', stored next to the original
+$result['ai']->redact->areas;   // where each blacked-out area is, with its ->kind
 ```
 
 The original is stored as it is. The copy is upright, has no hidden data, and has every area found covered in black, with a margin. Show the copy to anyone who shouldn't see the details. `delete()` removes it with the original.
@@ -864,7 +888,7 @@ AI answers take 2 to 10 seconds. To return the upload straight away and ask on y
 ```php
 $result = documan('photos')->inBackground(['photo_id' => $photo->id])->upload($request, 'photo');
 
-$result['ai'];   // ['queued' => true]
+$result['ai']->queued;   // true
 ```
 
 The answer arrives as an event. Whatever you passed to `inBackground()` comes back as `$event->context`, so you know which record it is for:
@@ -873,13 +897,13 @@ The answer arrives as an event. Whatever you passed to `inBackground()` comes ba
 use Tekkenking\Documan\Events\FileAnalyzed;
 
 Event::listen(function (FileAnalyzed $event) {
-    Photo::find($event->context['photo_id'])->update(['alt' => $event->result['describe']['alt']]);
+    Photo::find($event->context['photo_id'])->update(['alt' => $event->result->describe->alt]);
 });
 ```
 
 | Event | When |
 | --- | --- |
-| `FileAnalyzed` | The answer arrived. `$event->result` is what `$result['ai']` would have held. |
+| `FileAnalyzed` | The answer arrived. `$event->result` is the `AiResult` that `$result['ai']` would have held. |
 | `FileFailedCheck` | A check failed. The file is already stored: delete it, hide it, or ask for another. |
 | `FileAnalysisFailed` | The AI couldn't answer after 3 tries. The file is stored and was never checked. |
 
@@ -932,11 +956,11 @@ Measured in [our 50-image benchmark](docs/benchmark.md), with up to ten features
 
 A request that only describes the image costs less. The image is sent at the `medium` size (800 px, set by `ai.send_size`), or `big` (1600 px) when text must be read. Smaller is cheaper and faster. Check your provider's current prices.
 
-To see what each file cost, `$result['ai']['usage']` holds the tokens the request used, such as `['input_tokens' => 2243, 'output_tokens' => 309]`, from the `claude` and `gpt` connections. Multiply by your provider's price per token.
+To see what each file cost, `$result['ai']->usage` holds the tokens the request used (`->inputTokens` and `->outputTokens`), from the `claude` and `gpt` connections. `->usage->cost(0.10, 0.50)` prices them at your provider's prices per million input and output tokens.
 
 ### When the AI fails
 
-By default the upload still succeeds, and `$result['ai']` holds `['error' => '…']`, which is also logged. Set `ai.on_failure` to `'throw'` to stop the upload instead; any files already stored are removed. A file with a check is always refused when the AI fails, as described above.
+By default the upload still succeeds, and `$result['ai']->error` says why, which is also logged. Set `ai.on_failure` to `'throw'` to stop the upload instead; any files already stored are removed. A file with a check is always refused when the AI fails, as described above.
 
 ### Privacy
 
@@ -1019,10 +1043,10 @@ $ai = Documan::analyze($photo)->describe()->suggestName()->focus()->run();   // 
 $fingerprint = Documan::fingerprint($photo);                                 // before addMedia(), which moves the file
 
 $product->addMedia($photo)
-    ->usingFileName($ai['name']['file_name'])          // 'bicycle-locked-to-lamppost-gvqtlu.jpg'
+    ->usingFileName($ai->name->fileName)               // 'bicycle-locked-to-lamppost-gvqtlu.jpg'
     ->withCustomProperties([
-        'alt' => $ai['describe']['alt'],               // 'Black bicycle locked to a cast iron lamppost …'
-        'focus' => $ai['focus'],                       // ['x' => 0.6, 'y' => 0.45, 'left' => 768, 'top' => 768]
+        'alt' => $ai->describe->alt,                   // 'Black bicycle locked to a cast iron lamppost …'
+        'focus' => $ai->focus->toArray(),              // ['x' => 0.6, 'y' => 0.45, 'left' => 768, 'top' => 768]
         'fingerprint' => $fingerprint,
     ])
     ->toMediaCollection('photos');
@@ -1059,10 +1083,10 @@ $ai = Documan::analyze($request->file('card'))
     ->run();
 
 $user->addMediaFromRequest('card')->toMediaCollection('cards');      // keep this private
-$user->addMedia($ai['redact']['path'])->toMediaCollection('cards-redacted');
+$user->addMedia($ai->redact->path)->toMediaCollection('cards-redacted');
 ```
 
-The blacked-out copy is a temporary file at `$ai['redact']['path']`. `addMedia()` moves it; if you don't store it, delete it.
+The blacked-out copy is a temporary file at `$ai->redact->path`. `addMedia()` moves it; if you don't store it, delete it.
 
 ### Files Media Library already stored
 
@@ -1074,8 +1098,8 @@ use Spatie\MediaLibrary\MediaCollections\Events\MediaHasBeenAddedEvent;
 Event::listen(function (MediaHasBeenAddedEvent $event) {
     $ai = Documan::analyze($event->media)->describe()->extract(['total'])->run();
 
-    $event->media->setCustomProperty('alt', $ai['describe']['alt']);
-    $event->media->setCustomProperty('total', $ai['extract']['total']);
+    $event->media->setCustomProperty('alt', $ai->describe->alt);
+    $event->media->setCustomProperty('total', $ai->extract['total']);
     $event->media->save();
 });
 ```
@@ -1084,12 +1108,12 @@ Event::listen(function (MediaHasBeenAddedEvent $event) {
 
 - **It takes** an uploaded file, a path, or anything with a `stream()` method, such as a media item.
 - **You chain** any of `describe()`, `verifyIf()`, `moderate()`, `readable()`, `classify()`, `extract()`, `find()`, `findExact()`, `notExpired()`, `ask()`, `suggestName()`, `focus()` and `redact()`, plus `usingAi()` and `usingModel()`. Each works as described in [AI Features](#ai-features).
-- **`run()` asks once** and returns the answers, keyed as an upload's `$result['ai']` is, with `usage`. Nothing is stored, except the blacked-out copy.
+- **`run()` asks once** and returns an `AiResult`, the same object as an upload's `$result['ai']`, with `usage`. Nothing is stored, except the blacked-out copy.
 - **Checks are reported, not enforced,** unless you chain `onFailedCheck('reject')`. Then a failed check, or an AI that can't be reached, throws `UploadRejected`.
 - **When the AI fails** without `'reject'`, `run()` throws `DocumanAiException`.
 - **Only images and PDFs** can be analysed.
-- **`suggestName()`** adds `['name']['file_name']`, ending in the extension the file's contents call for.
-- **`focus()`** adds `left` and `top`, in pixels of the upright photo, to `x` and `y`.
+- **`suggestName()`** adds `->name->fileName`, ending in the extension the file's contents call for.
+- **`focus()`** adds `->left` and `->top`, in pixels of the upright photo, to `->x` and `->y`.
 - **Fake it in tests** with `Documan::fakeAi()`, as for uploads.
 
 `Documan::removeHiddenData($file, 'location')` removes the GPS position only and keeps camera details. Both modes change the upload in place, so call it before `addMedia()`, and never on a file you need to keep exactly as it was sent.

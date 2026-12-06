@@ -74,6 +74,14 @@ final class Describe implements AiTask
         }
 
         $cut = mb_substr($alt, 0, $this->altMaxLength);
+
+        //End at the last clause, such as before '; the rear wheel', when that keeps most of it.
+        if (preg_match_all('/[,;:\x{2013}\x{2014}](?=\s)/u', $cut, $breaks, PREG_OFFSET_CAPTURE) > 0) {
+            $clause = mb_strlen(substr($cut, 0, (int) end($breaks[0])[1]));
+            if ($clause >= $this->altMaxLength * 0.6) {
+                return rtrim(mb_substr($cut, 0, $clause), ' ,.;:-');
+            }
+        }
         $space = mb_strrpos($cut, ' ');
 
         return rtrim($space === false ? $cut : mb_substr($cut, 0, $space), " ,.;:-");

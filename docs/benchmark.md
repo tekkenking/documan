@@ -10,7 +10,7 @@ We sent the same 50 images to three models, asked for every documan AI feature a
 | Claude Opus 5.5 | 343 / 346 (99.1%) | 6.9 | $1.22 | $24.45 |
 | GPT-6 Luna | 338 / 346 (97.7%) | 6.4 | $0.03 | $0.57 |
 
-No request failed or timed out. Costs come from the tokens each provider reported for each request (documan's `$result['ai']['usage']`), not from estimates. Run on 6 December 2026.
+No request failed or timed out. Costs come from the tokens each provider reported for each request (documan's `$result['ai']->usage`), not from estimates. Run on 6 December 2026.
 
 - [What was tested](#what-was-tested)
 - [How it was run](#how-it-was-run)
