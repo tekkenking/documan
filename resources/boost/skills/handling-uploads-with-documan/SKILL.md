@@ -52,7 +52,8 @@ OPENAI_API_KEY=
 - **One upload is one request**, however many AI features are chained, so chain them on one call instead of uploading twice.
 - Defaults: `claude-haiku-5-5` for `claude`, `gpt-6-luna` for `gpt`. The README links a benchmark with accuracy, speed and cost per model. For one high-stakes call, use `->usingModel('claude-opus-5-5')`; don't change the app's default for it.
 - Chaining an AI method such as `verifyIf()` or `extract()` while AI is off throws a `DocumanException`. `->withoutAi()` skips AI for one upload.
-- With AI on, every image gets alt text in `$result['ai']['describe']['alt']`. Save it, and use it as the `alt` attribute when showing the image.
+- With AI on, every image gets alt text in `$result['ai']->describe->alt`. Save it, and use it as the `alt` attribute when showing the image.
+- `$result['ai']` is a typed `AiResult`: use properties (`->verify->passed`, `->classify->label`, `->usage->inputTokens`). Features not asked for are `null`. Fields named in `extract()` and questions in `ask()` are array keys: `->extract['expiry date']`. Array syntax still works but gives no autocompletion, so prefer properties in new code.
 
 ## 4. Checks That Refuse Uploads
 
@@ -67,7 +68,7 @@ documan('kyc')
 
 - A failed check throws `Tekkenking\Documan\Ai\UploadRejected` **before anything is stored**. It renders as a 422 with a message the uploader can act on. To show it on the form field, catch it and `return back()->withErrors(['licence' => $e->getMessage()])`.
 - **Checks fail closed.** Only a clear yes passes. If the AI can't be reached, a file with a check is refused ("could not be checked right now"), not accepted. Tell the user this when they add a check to an important flow.
-- To store the file anyway and decide later, chain `->onFailedCheck('report')` and read `$result['ai']['verify']['passed']` (and `['readable']`, `['find']`, `['expiry']`, `['moderate']['safe']`).
+- To store the file anyway and decide later, chain `->onFailedCheck('report')` and read `$result['ai']->verify->passed` (and `->readable->passed`, `->find->passed`, `->expiry->passed`, `->moderate->safe`), or `$result['ai']->failedChecks()` for every check that failed.
 - Only images and PDFs can be checked. Any other file uploaded where a check was asked for is refused.
 - Write `verifyIf()` claims about the file, never about how a person looks. "A selfie" or "one person facing the camera" work; "a man" or "over 18" always fail.
 - `moderate()` refuses `sexual`, `violence`, `hate` and `self_harm` by default, and only reports `drugs` and `weapons`. Pass your own list to change that.
@@ -96,11 +97,11 @@ The rule makes its own AI request. Don't chain the same checks onto the upload t
 
 - **Smart crop** is automatic while AI is on: sizes with `'crop' => true` are cut around the subject.
 - `suggestName()` gives readable names like `red-bicycle-a8f3k2.jpg`, without personal details or digits.
-- `redact(['card number', 'faces'])` also stores `redacted_{base_name}` (in `$result['ai']['redact']['file']`). It is best effort: tell the user to check copies before relying on them, and show the redacted copy, not the original, to anyone who shouldn't see the details.
+- `redact(['card number', 'faces'])` also stores `redacted_{base_name}` (in `$result['ai']->redact->file`). It is best effort: tell the user to check copies before relying on them, and show the redacted copy, not the original, to anyone who shouldn't see the details.
 
 ## 7. Background Analysis
 
-`->inBackground(['photo_id' => $photo->id])` stores the upload at once and asks on the queue. `$result['ai']` is `['queued' => true]`. The answer arrives as events, with your array as `$event->context`:
+`->inBackground(['photo_id' => $photo->id])` stores the upload at once and asks on the queue. `$result['ai']->queued` is `true`. The answer arrives as events, with your array as `$event->context`:
 
 | Event | Handle it by |
 | --- | --- |
@@ -124,8 +125,8 @@ $ai = Documan::analyze($photo)->describe()->suggestName()->focus()->run();
 $fingerprint = Documan::fingerprint($photo);
 
 $model->addMedia($photo)
-    ->usingFileName($ai['name']['file_name'])
-    ->withCustomProperties(['alt' => $ai['describe']['alt'], 'focus' => $ai['focus'], 'fingerprint' => $fingerprint])
+    ->usingFileName($ai->name->fileName)
+    ->withCustomProperties(['alt' => $ai->describe->alt, 'focus' => $ai->focus->toArray(), 'fingerprint' => $fingerprint])
     ->toMediaCollection('photos');
 ```
 
@@ -133,7 +134,7 @@ $model->addMedia($photo)
 - `run()` reports checks and never refuses, unless `->onFailedCheck('reject')` is chained; then it throws `UploadRejected` (a 422). Without `'reject'`, an AI failure throws `DocumanAiException`, so catch it where an upload must still succeed.
 - `addMedia()` moves the uploaded file. Call `removeHiddenData()`, `analyze()` and `fingerprint()` **before** it.
 - `removeHiddenData()` changes the upload in place. Never call it on a media item; it throws.
-- `redact()` leaves a temporary file at `['redact']['path']`. Store it with `addMedia()` (which moves it) or delete it.
+- `redact()` leaves a temporary file at `$ai->redact->path`. Store it with `addMedia()` (which moves it) or delete it.
 - For square thumbnails around the subject, use `->focalCropAndResize(400, 400, $media?->getCustomProperty('focus.left'), $media?->getCustomProperty('focus.top'))` in `registerMediaConversions()`. `left`/`top` are pixels of the upright photo.
 - To check and describe in one request, chain the checks onto `analyze()` with `onFailedCheck('reject')` instead of adding `Documan::rule()` too.
 

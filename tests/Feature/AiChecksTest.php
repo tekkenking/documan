@@ -175,7 +175,7 @@ it("stores the image with the error when the AI is down and checks only report",
 
     $result = (new Documan('testing'))->verifyIf('a driver licence')->onFailedCheck('report')->upload_without_request(checkedPhoto());
 
-    expect($result['ai'])->toBe(['error' => 'the provider is down']);
+    expect($result['ai']->error)->toBe('the provider is down');
 });
 
 it("throws the AI's own error when on_failure is 'throw'", function () {

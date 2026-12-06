@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Tekkenking\Documan\Ai\AiFollowUp;
+use Tekkenking\Documan\Ai\Results\AiResult;
 use Tekkenking\Documan\Metadata\MetadataStripper;
 
 trait WriteDocuman
@@ -456,7 +457,7 @@ trait WriteDocuman
             $ai = $this->queueAi($this->filename, $this->aiTasks);
         }
 
-        return $ai === null ? $fileNameInSizes : $fileNameInSizes + ['ai' => $ai];
+        return $ai === null ? $fileNameInSizes : $fileNameInSizes + ['ai' => new AiResult($ai)];
     }
 
     private function assertUploadLimits(mixed $files): void
@@ -541,7 +542,7 @@ trait WriteDocuman
             $ai = $this->followUpAi($ai, $cleanPath, $baseFileName);
         }
 
-        return $result + array_filter(['fingerprint' => $fingerprint, 'ai' => $ai], fn ($value) => $value !== null);
+        return $result + array_filter(['fingerprint' => $fingerprint, 'ai' => $ai === null ? null : new AiResult($ai)], fn ($value) => $value !== null);
     }
 
     /**

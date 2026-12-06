@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tekkenking\Documan\Ai;
 
 use Illuminate\Support\Str;
+use Tekkenking\Documan\Ai\Results\AiResult;
 use Tekkenking\Documan\Ai\Tasks\AiCheck;
 use Tekkenking\Documan\Ai\Tasks\AiTask;
 use Tekkenking\Documan\Ai\Tasks\Ask;
@@ -168,9 +169,9 @@ final class Analysis
     /**
      * Ask the model, once, for everything chained.
      *
-     * @return array<string, mixed> The answers, keyed as an upload's ['ai'] is.
+     * @return AiResult The answers, as an upload's ['ai'] holds them.
      */
-    public function run(): array
+    public function run(): AiResult
     {
         $this->assertReady();
         $file = LocalFile::from($this->file);
@@ -180,7 +181,7 @@ final class Analysis
                 throw $this->rejects() ? UploadRejected::notCheckable() : new DocumanException('Only images and PDFs can be analysed.');
             }
 
-            return $this->finishAnswers($this->answersFor($file->path), $file);
+            return new AiResult($this->finishAnswers($this->answersFor($file->path), $file));
         } finally {
             $file->release();
         }

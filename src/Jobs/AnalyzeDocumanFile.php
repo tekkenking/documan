@@ -14,6 +14,7 @@ use Tekkenking\Documan\Ai\ImageAnalyzer;
 use Tekkenking\Documan\Ai\Tasks\AiCheck;
 use Tekkenking\Documan\Ai\Tasks\AiTask;
 use Tekkenking\Documan\Events\FileAnalysisFailed;
+use Tekkenking\Documan\Ai\Results\AiResult;
 use Tekkenking\Documan\Events\FileAnalyzed;
 use Tekkenking\Documan\Events\FileFailedCheck;
 
@@ -61,11 +62,12 @@ class AnalyzeDocumanFile implements ShouldQueue
             @unlink($path);
         }
 
-        FileAnalyzed::dispatch($this->disk, $this->baseName, $result, $this->context);
+        $answer = new AiResult($result);
+        FileAnalyzed::dispatch($this->disk, $this->baseName, $answer, $this->context);
         foreach ($this->tasks as $name => $task) {
             $message = $task instanceof AiCheck ? $task->failure((array) ($result[$name] ?? [])) : null;
             if ($message !== null) {
-                FileFailedCheck::dispatch($this->disk, $this->baseName, $name, $message, $result, $this->context);
+                FileFailedCheck::dispatch($this->disk, $this->baseName, $name, $message, $answer, $this->context);
             }
         }
     }

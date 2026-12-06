@@ -213,7 +213,7 @@ it('stores at once and queues the AI with inBackground()', function () {
 
     $result = (new Documan('testing'))->describe()->inBackground(['photo_id' => 5])->upload_without_request(halvesUpload());
 
-    expect($result['ai'])->toBe(['queued' => true])
+    expect($result['ai']->queued)->toBeTrue()
         ->and(Storage::disk('testing')->exists($result['base_name']))->toBeTrue();
     $ai->assertNothingSent();
     Queue::assertPushed(AnalyzeDocumanFile::class, fn (AnalyzeDocumanFile $job) => $job->baseName === $result['base_name']
@@ -264,7 +264,7 @@ it('queues automatic features when ai.background is on', function () {
 
     $result = (new Documan('testing'))->upload_without_request(halvesUpload());
 
-    expect($result['ai'])->toBe(['queued' => true]);
+    expect($result['ai']->queued)->toBeTrue();
     Queue::assertPushed(AnalyzeDocumanFile::class);
 });
 

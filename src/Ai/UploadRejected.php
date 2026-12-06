@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tekkenking\Documan\Ai;
 
+use Tekkenking\Documan\Ai\Results\AiResult;
 use Tekkenking\Documan\DocumanException;
 
 /**
@@ -15,11 +16,16 @@ final class UploadRejected extends DocumanException
 {
     /**
      * @param string $check The check that failed, such as 'verify' or 'find', or '' when none could run.
-     * @param array<string, mixed> $result Everything the model answered, as the upload's ['ai'] would hold it.
+    /** Everything the model answered, as the upload's ['ai'] would have held it. */
+    public readonly AiResult $result;
+
+    /**
+     * @param array<string, mixed> $result
      */
-    public function __construct(string $message, public readonly string $check = '', public readonly array $result = [])
+    public function __construct(string $message, public readonly string $check = '', array $result = [])
     {
         parent::__construct($message);
+        $this->result = new AiResult($result);
     }
 
     /**
