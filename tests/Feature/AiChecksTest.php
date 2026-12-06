@@ -208,7 +208,7 @@ it('reports checks on a stored file without rejecting it', function () {
     $stored = (new Documan('testing'))->upload_without_request(checkedPhoto());
     Documan::fakeAi(['verify' => ['passed' => false, 'reason' => 'This is a passport.']]);
 
-    $result = (new Documan('testing'))->verifyIf('a driver licence')->analyze($stored['base_name']);
+    $result = (new Documan('testing'))->verifyIf('a driver licence')->analyzeStored($stored['base_name']);
 
     expect($result['verify']['passed'])->toBeFalse()
         ->and(Storage::disk('testing')->exists($stored['base_name']))->toBeTrue();

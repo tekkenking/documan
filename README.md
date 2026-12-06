@@ -52,6 +52,7 @@ echo $user->avatar->medium();
   - **Shaping** — smart crop around the subject, readable file names, and copies with private details blacked out
   - **No waiting** — run it all on your queue with `inBackground()`
   - **Measured** — 99.4% of 346 checks right on [a 50-image benchmark](docs/benchmark.md), for $0.65 per 1,000 images with Claude Haiku
+- **Works with Spatie Media Library** — check, describe, read, crop around the subject and black out files that Media Library stores, with `Documan::analyze($file)`
 - **A skill for AI coding assistants** — teaches Claude Code, Cursor and others to use documan correctly; offered by Laravel Boost
 
 ## Contents
@@ -87,6 +88,7 @@ echo $user->avatar->medium();
   - [Cost and speed](#cost-and-speed)
   - [How accurate is it?](docs/benchmark.md)
   - [Testing](#testing)
+- [Using documan with Spatie Media Library](#using-documan-with-spatie-media-library)
 - [External Adapter](#external-adapter)
 - [Global Helper Functions](#global-helper-functions)
 - [Full Configuration Reference](#full-configuration-reference)
@@ -632,6 +634,8 @@ Good for the same receipt claimed twice, or the same listing photo posted again.
 
 Documan can ask an AI model about each image or PDF you upload. It is **off until you turn it on**, works with **Claude, GPT, or any provider the Laravel AI SDK supports**, and asks everything in **one request per file**, however many features you use.
 
+**Storing files with another package?** Most features here also work on files documan doesn't store, such as Spatie Media Library's: see [Using documan with Spatie Media Library](#using-documan-with-spatie-media-library).
+
 **How accurate is it?** We tested Claude Haiku, Claude Opus and GPT-6 Luna on 50 images: photos, receipts, signs, specimen ID cards, look-alikes, blurred copies and images with instructions printed on them. All three got over 97% of 346 checks right, and none accepted the wrong document or obeyed a printed instruction. Read the [benchmark](docs/benchmark.md), with every mistake shown.
 
 | What you want | Method | What you get in `$result['ai']` |
@@ -974,6 +978,121 @@ Documan::fakeAi([
 
 Documan::fakeAi()->failWith(new \Exception('down'));   // the AI is down
 ```
+
+---
+
+## Using documan with Spatie Media Library
+
+documan stores files itself, but you don't have to store them with documan to use its other features. If your app keeps uploads with [Spatie's laravel-medialibrary](https://github.com/spatie/laravel-medialibrary), or any other package, documan can still check, describe and read them, remove hidden photo data, and spot duplicates. Everything below was tested with laravel-medialibrary 11.23 on Laravel 13. documan is not made or endorsed by Spatie.
+
+| What you want | How |
+| --- | --- |
+| Refuse the wrong file before it is stored | the `Documan::rule()` validation rule |
+| Alt text, extracted fields, answers, a file name | `Documan::analyze($file)->describe()->extract([...])->run()` |
+| A square thumbnail that keeps the subject | `->focus()`, then Media Library's `focalCropAndResize()` |
+| A copy with private details blacked out | `->redact([...])`, then `addMedia()` the copy |
+| Remove the GPS position from a photo | `Documan::removeHiddenData($file)` |
+| Refuse an image uploaded before | `Documan::fingerprint($file)` and the `Documan::notDuplicateOf()` rule |
+
+### Refuse the wrong file
+
+The validation rule checks the upload before anything is stored, so Media Library only ever gets the right file:
+
+```php
+use Tekkenking\Documan\Documan;
+
+$request->validate([
+    'licence' => ['required', Documan::rule()->verifyIf('a driver licence')->readable()],
+]);
+
+$user->addMediaFromRequest('licence')->toMediaCollection('licences');
+```
+
+### Describe, name and crop a photo
+
+```php
+$photo = $request->file('photo');
+
+Documan::removeHiddenData($photo);   // GPS position gone; the photo stays upright
+
+$ai = Documan::analyze($photo)->describe()->suggestName()->focus()->run();   // one request
+$fingerprint = Documan::fingerprint($photo);                                 // before addMedia(), which moves the file
+
+$product->addMedia($photo)
+    ->usingFileName($ai['name']['file_name'])          // 'bicycle-locked-to-lamppost-gvqtlu.jpg'
+    ->withCustomProperties([
+        'alt' => $ai['describe']['alt'],               // 'Black bicycle locked to a cast iron lamppost …'
+        'focus' => $ai['focus'],                       // ['x' => 0.6, 'y' => 0.45, 'left' => 768, 'top' => 768]
+        'fingerprint' => $fingerprint,
+    ])
+    ->toMediaCollection('photos');
+```
+
+Show the alt text with `$media->getCustomProperty('alt')`. To cut square thumbnails around the subject instead of the centre, use the focus point in your model's conversions. `left` and `top` are pixels of the upright photo, which is what Media Library crops:
+
+```php
+public function registerMediaConversions(?Media $media = null): void
+{
+    $this->addMediaConversion('square')
+        ->focalCropAndResize(400, 400, $media?->getCustomProperty('focus.left'), $media?->getCustomProperty('focus.top'))
+        ->performOnCollections('photos');
+}
+```
+
+To refuse the same photo uploaded twice, pass the fingerprints you kept to the rule:
+
+```php
+$known = $product->getMedia('photos')->map->getCustomProperty('fingerprint');
+
+$request->validate(['photo' => ['required', 'image', Documan::notDuplicateOf($known)]]);
+```
+
+### Check and black out in one request
+
+`onFailedCheck('reject')` makes `run()` throw `UploadRejected`, a 422 with a message the uploader can read, before anything is stored:
+
+```php
+$ai = Documan::analyze($request->file('card'))
+    ->verifyIf('a bank card')
+    ->redact(['card number'])
+    ->onFailedCheck('reject')
+    ->run();
+
+$user->addMediaFromRequest('card')->toMediaCollection('cards');      // keep this private
+$user->addMedia($ai['redact']['path'])->toMediaCollection('cards-redacted');
+```
+
+The blacked-out copy is a temporary file at `$ai['redact']['path']`. `addMedia()` moves it; if you don't store it, delete it.
+
+### Files Media Library already stored
+
+`Documan::analyze()` also takes a media item, on any disk. It reads the file through the item's stream, so this works in a listener or a queued job:
+
+```php
+use Spatie\MediaLibrary\MediaCollections\Events\MediaHasBeenAddedEvent;
+
+Event::listen(function (MediaHasBeenAddedEvent $event) {
+    $ai = Documan::analyze($event->media)->describe()->extract(['total'])->run();
+
+    $event->media->setCustomProperty('alt', $ai['describe']['alt']);
+    $event->media->setCustomProperty('total', $ai['extract']['total']);
+    $event->media->save();
+});
+```
+
+### What `Documan::analyze()` does
+
+- **It takes** an uploaded file, a path, or anything with a `stream()` method, such as a media item.
+- **You chain** any of `describe()`, `verifyIf()`, `moderate()`, `readable()`, `classify()`, `extract()`, `find()`, `findExact()`, `notExpired()`, `ask()`, `suggestName()`, `focus()` and `redact()`, plus `usingAi()` and `usingModel()`. Each works as described in [AI Features](#ai-features).
+- **`run()` asks once** and returns the answers, keyed as an upload's `$result['ai']` is, with `usage`. Nothing is stored, except the blacked-out copy.
+- **Checks are reported, not enforced,** unless you chain `onFailedCheck('reject')`. Then a failed check, or an AI that can't be reached, throws `UploadRejected`.
+- **When the AI fails** without `'reject'`, `run()` throws `DocumanAiException`.
+- **Only images and PDFs** can be analysed.
+- **`suggestName()`** adds `['name']['file_name']`, ending in the extension the file's contents call for.
+- **`focus()`** adds `left` and `top`, in pixels of the upright photo, to `x` and `y`.
+- **Fake it in tests** with `Documan::fakeAi()`, as for uploads.
+
+`Documan::removeHiddenData($file, 'location')` removes the GPS position only and keeps camera details. Both modes change the upload in place, so call it before `addMedia()`, and never on a file you need to keep exactly as it was sent.
 
 ---
 

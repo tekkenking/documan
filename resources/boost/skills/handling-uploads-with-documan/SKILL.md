@@ -1,6 +1,6 @@
 ---
 name: handling-uploads-with-documan
-description: Stores, resizes, shows and deletes uploaded files in a Laravel application with the documan package (tekkenking/documan), and uses its optional AI features to describe images, refuse the wrong file (verifyIf, moderate, readable, find, notExpired), read text off images and PDFs (extract, ask), crop around the subject, name files, black out private details, and spot duplicate images. Use when adding or changing file or image uploads, avatars, KYC or ID document uploads, receipts, image sizes or thumbnails, alt text, upload validation, documan configuration or `.env` values, or tests that involve any of these.
+description: Stores, resizes, shows and deletes uploaded files in a Laravel application with the documan package (tekkenking/documan), or works alongside Spatie Media Library, and uses its optional AI features to describe images, refuse the wrong file (verifyIf, moderate, readable, find, notExpired), read text off images and PDFs (extract, ask), crop around the subject, name files, black out private details, and spot duplicate images. Use when adding or changing file or image uploads, avatars, KYC or ID document uploads, receipts, image sizes or thumbnails, alt text, upload validation, documan configuration or `.env` values, or tests that involve any of these.
 ---
 
 # Handling Uploads with documan
@@ -111,7 +111,33 @@ The rule makes its own AI request. Don't chain the same checks onto the upload t
 - A check that refuses uploads can't run in the background, because the file is already stored. `->inBackground()` with such a check throws. Either keep the check in the foreground, or add `->onFailedCheck('report')` and handle `FileFailedCheck`.
 - On a real queue connection, a worker must be running, or nothing arrives.
 
-## 8. Testing
+## 8. Files Stored by Spatie Media Library or Another Package
+
+If the app stores uploads with Spatie's laravel-medialibrary (or anything else), don't switch it to documan's storage. Use documan alongside it:
+
+```php
+$request->validate(['photo' => ['required', 'image', Documan::notDuplicateOf($known)]]);
+
+$photo = $request->file('photo');
+Documan::removeHiddenData($photo);
+$ai = Documan::analyze($photo)->describe()->suggestName()->focus()->run();
+$fingerprint = Documan::fingerprint($photo);
+
+$model->addMedia($photo)
+    ->usingFileName($ai['name']['file_name'])
+    ->withCustomProperties(['alt' => $ai['describe']['alt'], 'focus' => $ai['focus'], 'fingerprint' => $fingerprint])
+    ->toMediaCollection('photos');
+```
+
+- `Documan::analyze($file)` takes an upload, a path, or a media item (read through its `stream()`, any disk). Chain features, then call `->run()`: nothing happens without it.
+- `run()` reports checks and never refuses, unless `->onFailedCheck('reject')` is chained; then it throws `UploadRejected` (a 422). Without `'reject'`, an AI failure throws `DocumanAiException`, so catch it where an upload must still succeed.
+- `addMedia()` moves the uploaded file. Call `removeHiddenData()`, `analyze()` and `fingerprint()` **before** it.
+- `removeHiddenData()` changes the upload in place. Never call it on a media item; it throws.
+- `redact()` leaves a temporary file at `['redact']['path']`. Store it with `addMedia()` (which moves it) or delete it.
+- For square thumbnails around the subject, use `->focalCropAndResize(400, 400, $media?->getCustomProperty('focus.left'), $media?->getCustomProperty('focus.top'))` in `registerMediaConversions()`. `left`/`top` are pixels of the upright photo.
+- To check and describe in one request, chain the checks onto `analyze()` with `onFailedCheck('reject')` instead of adding `Documan::rule()` too.
+
+## 9. Testing
 
 Turn AI on in the test and fake the provider, so no request leaves the machine:
 
@@ -127,11 +153,12 @@ $ai->assertSentCount(1);
 - Give answers to test each case: `Documan::fakeAi(['verify' => ['passed' => false, 'reason' => 'This is a passport.']])` makes every `verifyIf()` fail. The README's Testing section lists every answer key (`describe`, `moderate`, `readable`, `classify`, `extract`, `find`, `expiry`, `ask`, `focus`, `name`, `redact`).
 - For `find()`, fake the text the model read: `['find' => ['text' => "NAME: TEMITAYO ADEYEMI"]]`. For `notExpired()`, fake the date: `['expiry' => ['date' => '2020-01-31']]`.
 - Test the AI being down with `Documan::fakeAi()->failWith(new \Exception('down'))`: a file with a check must be refused.
+- `Documan::fakeAi()` also answers `Documan::analyze()`, and `Documan::rule()`.
 - `$ai->assertNothingSent()` checks an upload didn't use AI.
 - Test both the passing and the refused path of every check, including the 422 response.
 - Never put real API keys in tests or fixtures.
 
-## 9. Limits to Tell the User About
+## 10. Limits to Tell the User About
 
 - AI checks are a strong first filter, not proof of identity.
 - Redaction can miss an area.

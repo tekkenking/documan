@@ -53,7 +53,7 @@ trait UsesAi
         $this->assertAiEnabled();
         $this->aiTasks['describe'] = $this->describeTask();
 
-        return $baseName === null ? $this : $this->analyze($baseName);
+        return $baseName === null ? $this : $this->analyzeStored($baseName);
     }
 
     /** Use this AI connection from config/documan.php for this call. */
@@ -86,7 +86,7 @@ trait UsesAi
      *
      * @return array<string, mixed>
      */
-    public function analyze(string $baseName): array
+    public function analyzeStored(string $baseName): array
     {
         $this->isDiskSet();
         $this->assertSafeStorageFileName($baseName);
