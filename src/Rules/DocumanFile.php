@@ -25,6 +25,7 @@ class DocumanFile implements ValidationRule
         'image/png'           => 'image',
         'image/gif'           => 'image',
         'image/webp'          => 'image',
+        'image/avif'          => 'image',
         'application/vnd.ms-excel'                                                       => 'excel',
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'              => 'excel',
         'text/csv'                                                                       => 'excel',

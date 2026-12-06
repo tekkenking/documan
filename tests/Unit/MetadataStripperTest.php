@@ -141,3 +141,33 @@ it('reads every accepted way of writing the mode', function () {
 it('refuses a mode it does not know', function () {
     MetadataStripper::mode('gps');
 })->throws(DocumanException::class);
+
+it('cleans the Exif and XMP items of an AVIF in place', function (bool $inIdat) {
+    $avif = PhotoWithHiddenData::avif($inIdat);
+    $location = MetadataStripper::clean($avif, MetadataStripper::LOCATION);
+    $all = MetadataStripper::clean($avif, MetadataStripper::ALL);
+
+    expect($avif)->toContain(pack('N', PhotoWithHiddenData::SECONDS))
+        ->and(strlen($location))->toBe(strlen($avif))
+        ->and($location)->not->toContain(pack('N', PhotoWithHiddenData::SECONDS))
+        ->and($location)->not->toContain('GPSLatitude')
+        ->and($location)->toContain('Canon')
+        ->and($all)->not->toContain('Canon')
+        ->and($all)->toContain(PhotoWithHiddenData::PICTURE);
+})->with(['in mdat' => false, 'in idat' => true]);
+
+it('refuses an AVIF whose hidden data it cannot find', function () {
+    $avif = PhotoWithHiddenData::avif();
+    //Make the 'meta' box claim to run past the end of the file.
+    $broken = substr_replace($avif, pack('N', 99999), strpos($avif, 'meta') - 4, 4);
+
+    MetadataStripper::clean($broken, MetadataStripper::LOCATION);
+})->throws(DocumanException::class, 'could not find where this AVIF keeps its hidden data');
+
+it('tells an AVIF from other files that start with ftyp', function () {
+    $mp4 = pack('N', 20).'ftypisom'.pack('N', 0).'mp41';
+
+    expect(\Tekkenking\Documan\Metadata\AvifMetadata::isAvif(PhotoWithHiddenData::avif()))->toBeTrue()
+        ->and(\Tekkenking\Documan\Metadata\AvifMetadata::isAvif($mp4))->toBeFalse()
+        ->and(MetadataStripper::clean($mp4, MetadataStripper::ALL))->toBe($mp4);
+});

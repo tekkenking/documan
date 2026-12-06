@@ -25,6 +25,7 @@ $photo->image = $result['base_name'];   // store this, never a URL
 
 - `documan('disk')` takes a disk name from `config/filesystems.php`. Local, S3 and S3-compatible disks all work the same way.
 - **Store `base_name`, never `links`.** Build URLs when showing: `documan('photos')->show($photo->image)->medium()`. On a private disk, links are signed and expire (`s3_url_expiry`, one day by default).
+- **Link to a WebP or AVIF copy with `as()`**, never by editing a link's extension: `->show($photo->image)->as('avif')->medium` (a signed link stops working when its name is changed). The copies exist only with `outputWebp` / `outputAvif` on; without one, `as()` gives the size itself.
 - Sizes are boxes the image fits **inside**, never enlarged. Add `'crop' => true` to fill the box instead: `->sizes(['square' => ['width' => 400, 'height' => 400, 'crop' => true]])`.
 - `upload_without_request($file)` takes an `UploadedFile` directly (jobs, tests, imports).
 - `delete($baseName)` removes the original and every size. Pass custom size names too: `delete($name, ['square'])`.

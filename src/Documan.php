@@ -81,6 +81,9 @@ class Documan implements \JsonSerializable, \Stringable
 
     private ?string $showFile = null;
 
+    /** The copy to show instead of each size: 'webp' or 'avif', set by as(). */
+    private ?string $showAs = null;
+
     private bool $onlyFileName = false;
 
     private array $arrFilesToShow = [];

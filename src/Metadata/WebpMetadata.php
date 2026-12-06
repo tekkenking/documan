@@ -10,9 +10,6 @@ namespace Tekkenking\Documan\Metadata;
  */
 final class WebpMetadata
 {
-    /** An empty XMP packet, padded with spaces to fill the old one. */
-    private const EMPTY_XMP = '<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"/><?xpacket end="w"?>';
-
     public static function isWebp(string $bytes): bool
     {
         return str_starts_with($bytes, 'RIFF') && substr($bytes, 8, 4) === 'WEBP';
@@ -48,10 +45,8 @@ final class WebpMetadata
             return $prefix.JpegMetadata::cleanTiff(substr($data, strlen($prefix)), $mode);
         }
 
-        if ($type === 'XMP ' && ($mode === MetadataStripper::ALL || stripos($data, 'GPS') !== false)) {
-            return strlen($data) >= strlen(self::EMPTY_XMP)
-                ? str_pad(self::EMPTY_XMP, strlen($data))
-                : str_repeat(' ', strlen($data));
+        if ($type === 'XMP ') {
+            return MetadataStripper::blankXmp($data, $mode);
         }
 
         return $data;

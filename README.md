@@ -166,6 +166,7 @@ $doc->medium;                // string URL
 $doc->medium();              // prints as the URL in Blade; ->first() gives the string
 $doc->original();
 $doc->custom('large');       // a size you named
+$doc->as('avif')->medium;    // the medium size's .avif copy; see WebP and AVIF Copies
 documan('my_disk')->show($user->avatar, true)->medium();   // the file name, not the URL
 
 $doc->getExtension();        // 'jpg'
@@ -225,7 +226,7 @@ $request->validate([
 
 | Kind | Allows |
 |---|---|
-| `image` | JPEG, PNG, GIF, WebP |
+| `image` | JPEG, PNG, GIF, WebP, AVIF |
 | `pdf` | PDF |
 | `document` | DOC, DOCX |
 | `excel` | XLS, XLSX, CSV |
@@ -294,13 +295,23 @@ $user->toArray()['avatar'];      // 'AbCdEfGhIj.jpg', as stored; toJson() too
 ```
 
 ```blade
-@php($jpg = documan('public')->show($photo)->medium)
+@php($doc = documan('public')->show($photo))
 <picture>
-    <source srcset="{{ preg_replace('/\.\w+$/', '.avif', $jpg) }}" type="image/avif">
-    <source srcset="{{ preg_replace('/\.\w+$/', '.webp', $jpg) }}" type="image/webp">
-    <img src="{{ $jpg }}" alt="">
+    <source srcset="{{ $doc->as('avif')->medium }}" type="image/avif">
+    <source srcset="{{ $doc->as('webp')->medium }}" type="image/webp">
+    <img src="{{ $doc->medium }}" alt="">
 </picture>
 ```
+
+`as()` gives the copy's link, signed for its own name when the file is private. Changing `.jpg` to `.avif` in a signed link breaks the signature; `as()` doesn't.
+
+```php
+// config/documan.php
+'copyFallback' => true,   // no copy in that format: show the size itself
+                          // false: throw a DocumanException, to find the gap in development
+```
+
+A copy is missing when `outputAvif` was off at upload, or for a format documan makes no copies in, such as `as('png')`.
 
 1200-pixel photos on Imagick:
 
@@ -312,7 +323,8 @@ $user->toArray()['avatar'];      // 'AbCdEfGhIj.jpg', as stored; toJson() too
 
 - Off by default: each copy is another file per size, and AVIF slows uploads. Turn them on when your pages use them.
 - Only resized sizes get copies, not the original. `delete()` and failed uploads remove them.
-- AVIF needs Imagick or GD built with AVIF. Without it the copy is skipped and a warning logged. Check:
+- AVIF uploads are accepted too. Their sizes are stored as AVIF, at `avifQuality`.
+- AVIF needs Imagick or GD built with AVIF. Without it the copy is skipped and a warning logged, and an AVIF upload that asks for sizes is refused with the reason. Check:
 
 ```bash
 php -r 'var_dump(extension_loaded("imagick") ? Imagick::queryFormats("AVIF") : (bool) (imagetypes() & IMG_AVIF));'
@@ -371,7 +383,8 @@ documan('archive')->keepMetadata()->upload($request, 'scan');              // no
 | `false` | nothing | everything |
 
 - The pixels are never re-encoded. The original and every size are made from the cleaned copy.
-- JPEG (including iPhone's extra images), PNG and WebP are cleaned. GIFs are stored as they are.
+- JPEG (including iPhone's extra images), PNG, WebP and AVIF are cleaned. GIFs are stored as they are.
+- An AVIF whose hidden data documan can't find is refused, not stored with it.
 - If the GPS section can't be read safely in `'location'` mode, `'all'` is used.
 - A config published before 1.1 has no key and removes the GPS position only.
 
@@ -901,7 +914,7 @@ return [
     'uploadDefaultImageSizes' => [],       // sizes made on every upload, e.g. ['medium']
 
     'allowedFileExtensions' => [           // checked against the content, not the name
-        'image'      => ['jpg', 'png', 'jpeg', 'gif', 'webp'],
+        'image'      => ['jpg', 'png', 'jpeg', 'gif', 'webp', 'avif'],
         'excel'      => ['xlsx', 'xls', 'csv'],
         'document'   => ['doc', 'docx'],
         'powerpoint' => ['ppt', 'pptx'],
@@ -909,6 +922,7 @@ return [
     ],
 
     'verifyVariantExists' => true,         // on S3, one request per image shown
+    'copyFallback'        => true,         // as('avif') with no .avif copy: show the size, or throw when false
 
     'returnUploadWith' => ['links' => true, 'paths' => false],
 
@@ -943,6 +957,8 @@ return [
 ---
 
 ## Upgrading
+
+**From 1.1 to 1.2:** a published `config/documan.php` doesn't list `'avif'`. Add it to `allowedFileExtensions.image` to accept AVIF uploads. `copyFallback` defaults to `true` when missing.
 
 **From 0.8.x to 1.0:**
 
