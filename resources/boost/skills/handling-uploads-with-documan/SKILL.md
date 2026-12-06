@@ -25,6 +25,9 @@ $photo->image = $result['base_name'];   // store this, never a URL
 
 - `documan('disk')` takes a disk name from `config/filesystems.php`. Local, S3 and S3-compatible disks all work the same way.
 - **Store `base_name`, never `links`.** Build URLs when showing: `documan('photos')->show($photo->image)->medium()`. On a private disk, links are signed and expire (`s3_url_expiry`, one day by default).
+- **iPhone photos (HEIC) are accepted and stored as JPEG** when the server's Imagick can read HEIC; where it can't, `Documan::fileType('image')` refuses them with a message asking for a JPEG. Don't convert HEIC yourself.
+- **Right after an upload, copy links are in the result:** `$result['copy_links']['medium']['avif']` (names in `$result['copies']`), present only when `outputWebp` / `outputAvif` is on.
+- **Check `defaultReturn` in `config/documan.php` before reading a result.** `'array'` (the default): `$result['base_name']`. `'object'`: a typed `UploadResult` with `->baseName`, `->link('medium')`, `->copyLink('medium', 'avif')`, `->ai`, which also reads like the array. Several files give a list of results.
 - **Link to a WebP or AVIF copy with `as()`**, never by editing a link's extension: `->show($photo->image)->as('avif')->medium` (a signed link stops working when its name is changed). The copies exist only with `outputWebp` / `outputAvif` on; without one, `as()` gives the size itself.
 - Sizes are boxes the image fits **inside**, never enlarged. Add `'crop' => true` to fill the box instead: `->sizes(['square' => ['width' => 400, 'height' => 400, 'crop' => true]])`.
 - `upload_without_request($file)` takes an `UploadedFile` directly (jobs, tests, imports).

@@ -73,7 +73,7 @@ final class MetadataStripper
             str_starts_with($bytes, "\xFF\xD8\xFF") => JpegMetadata::strip($bytes, $mode),
             str_starts_with($bytes, PngMetadata::SIGNATURE) => PngMetadata::strip($bytes, $mode),
             WebpMetadata::isWebp($bytes) => WebpMetadata::strip($bytes, $mode),
-            AvifMetadata::isAvif($bytes) => AvifMetadata::strip($bytes, $mode),
+            AvifMetadata::isHeif($bytes) => AvifMetadata::strip($bytes, $mode),
             default => $bytes,
         };
     }

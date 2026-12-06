@@ -8,6 +8,7 @@ use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Http\UploadedFile;
 use Tekkenking\Documan\FileTypes;
+use Tekkenking\Documan\ImageResizer;
 
 /**
  * Validates that an uploaded file is of a kind documan accepts, judged by
@@ -71,6 +72,13 @@ class DocumanFile implements ValidationRule
 
         if ($group === null || !in_array($group, $groups, true) || !$listed) {
             $fail('The :attribute must be a valid file type. Allowed types: '.implode(', ', $groups).'.');
+
+            return;
+        }
+
+        //A HEIC is turned into a JPEG on upload, which needs Imagick with HEIC support.
+        if (in_array($mimeType, ['image/heic', 'image/heif'], true) && !ImageResizer::engineReads('heic')) {
+            $fail('The :attribute is a HEIC photo, which can\'t be opened here. Please upload it as a JPEG or PNG.');
         }
     }
 

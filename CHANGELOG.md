@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **iPhone photos (HEIC).** HEIC and HEIF uploads are accepted and stored as JPEG, turned upright, since browsers can't show HEIC. Their GPS position is removed like any JPEG's. A HEIC is checked against `maxImagePixels` before it is decoded. Converting needs Imagick with HEIC support: where it is missing, `Documan::fileType('image')` refuses a HEIC with a message asking for a JPEG or PNG, and an upload is refused with the reason. `'heic'` and `'heif'` are in the default `allowedFileExtensions.image`.
+- **HEIC in `Documan::removeHiddenData()`.** A HEIC kept as it is, for Spatie Media Library or another package, has its GPS position removed in place, like an AVIF.
+- **Typed upload results.** With `'defaultReturn' => 'object'`, `upload()` and `move()` return an `UploadResult` for each file: `->baseName`, `->fileType`, `->variations`, `->link('medium')`, `->copyLink('medium', 'avif')`, `->fingerprint`, `->ai`. It still reads like the array (`$result['base_name']`) and is read-only. Several files give a list of them. `'array'` stays the default in 1.x.
+- **Copy links in the upload result.** With `outputWebp` or `outputAvif` on, `$result['copies']` gives each size's copy names and `$result['copy_links']` their links, signed for private files. A copy the server's image engine can't write is left out. The result is unchanged when no copies are made.
+
+### Changed
+
+- **`localPath()` follows `as()`:** `$doc->as('avif')->localPath('medium')` gives the copy's path, falling back like `as()` does.
+- **A published `config/documan.php` doesn't list `'heic'` or `'heif'`.** Add them to `allowedFileExtensions.image` to accept iPhone photos.
+
 ## [1.3.0] - 2026-12-06
 
 `Documan::fileType()` now agrees with `upload()`, and the allowed file types can be set at run time.

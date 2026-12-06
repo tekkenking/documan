@@ -110,3 +110,11 @@ it('throws for the original\'s copy when copyFallback and verifyVariantExists ar
 
     (string) documan('spaces')->show('a.jpg')->as('avif')->original();
 })->throws(DocumanException::class, 'original_a.avif is not stored.');
+
+it('gives the copy\'s local path with as()', function () {
+    $documan = (new Documan('testing'))->show('a.jpg');
+
+    expect(basename($documan->as('avif')->localPath('medium')))->toBe('medium_a.avif')
+        ->and(basename($documan->localPath('medium')))->toBe('medium_a.jpg')
+        ->and(basename($documan->as('avif')->localPath('thumbnail')))->toBe('a.jpg');
+});

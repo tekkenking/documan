@@ -242,7 +242,7 @@ return [
      * Theses are allowed extensions
      */
     'allowedFileExtensions' => [
-        'image' => ['jpg', 'png', 'jpeg', 'gif', 'webp', 'avif'],
+        'image' => ['jpg', 'png', 'jpeg', 'gif', 'webp', 'avif', 'heic', 'heif'],
         'excel' => ['xlsx', 'xls', 'csv'],
         'document' => ['doc', 'docx'],
         'powerpoint' => ['ppt', 'pptx'],
@@ -271,6 +271,12 @@ return [
         'paths' => false,
     ],
 
-    // Array | Collection
+    /**
+     * What upload() and move() return for each file:
+     * 'array'      - a plain array: $result['base_name'] (the default in 1.x)
+     * 'object'     - a typed UploadResult that still reads like the array:
+     *                $result->baseName, $result->copyLink('medium', 'avif')
+     * 'Collection' - the older DocumanSingle / DocumanCollections objects
+     */
     'defaultReturn' => 'array',
 ];

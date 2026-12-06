@@ -326,14 +326,10 @@ trait ReadDocuman
             return $this->remoteUrl($disk, $this->remoteFileName($disk, $fileName, (string) $this->showFile));
         }
 
-        $fileSystemDisk = $this->getFileSystemDisk($disk);
-        $localFile = $fileSystemDisk['root'].'/'.$fileName;
+        //The size's copy first when as() asked for one, then the size, then the original.
+        $stored = $this->firstStored($disk, $this->showCandidates($fileName, (string) $this->showFile), (string) $this->showFile);
 
-        if (! file_exists($localFile)) {
-            return $fileSystemDisk['root'].'/'.$this->showFile;
-        }
-
-        return $localFile;
+        return $this->getFileSystemDisk($disk)['root'].'/'.$stored;
     }
 
 

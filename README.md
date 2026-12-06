@@ -100,8 +100,27 @@ $user->avatar = $result['base_name'];   // store base_name, never a URL
         // ...
     ],
     'fingerprint' => 'c3e1f0a8b4d29e07',             // images only
+    // With outputWebp / outputAvif on, each size's copies:
+    'copies'      => ['medium' => ['webp' => 'medium_AbCdEfGhIj.webp', 'avif' => 'medium_AbCdEfGhIj.avif']],
+    'copy_links'  => ['medium' => ['webp' => 'https://...', 'avif' => 'https://...']],
 ]
 ```
+
+Or as a typed object, with `'defaultReturn' => 'object'` in `config/documan.php`:
+
+```php
+$result = documan('my_disk')->medium()->upload($request, 'avatar');
+
+$result->baseName;                     // 'AbCdEfGhIj.jpg'
+$result->link('medium');               // the medium size's URL; link() is the original's
+$result->copyLink('medium', 'avif');   // its AVIF copy's URL, or null
+$result->variations;                   // ['original' => ..., 'medium' => ...]
+$result->fingerprint;
+$result->ai?->describe->alt;
+$result['base_name'];                  // still reads like the array
+```
+
+Several files give a list of them. `move()` returns them too.
 
 More ways to upload:
 
@@ -129,11 +148,12 @@ documan('my_disk')->returnWithLinks(true)->returnWithPaths(true)->upload($reques
 Good to know:
 
 - **The extension follows the contents.** A PNG sent as `photo.jpg` is stored as `.png`.
+- **iPhone photos (HEIC) are stored as JPEG,** turned upright, since browsers can't show HEIC. This needs Imagick with HEIC support; without it, `Documan::fileType('image')` asks the user for a JPEG instead.
 - **A failed upload leaves nothing behind.** Anything already stored by that call is removed.
 - **Limits, on by default** (`0` turns one off): 20 MiB per file, 40 MiB per upload, 20 files, 20 sizes, 40 million pixels.
 - **File names** passed to `move()`, `delete()` and size names can't contain `/`, `\`, `..` or control characters.
 - `addExtension()` never allows `php`, `phtml`, `phar` or other types a web server may run.
-- Set `'defaultReturn' => 'Collection'` to get a `DocumanSingle` or `DocumanCollections` object instead of an array.
+- `'defaultReturn'`: `'array'` (the default in 1.x), `'object'` (the typed `UploadResult` above), or `'Collection'` (the older `DocumanSingle` / `DocumanCollections` objects).
 
 ---
 
@@ -232,7 +252,7 @@ $request->validate([
 
 | Kind | Allows |
 |---|---|
-| `image` | JPEG, PNG, GIF, WebP, AVIF |
+| `image` | JPEG, PNG, GIF, WebP, AVIF, HEIC (stored as JPEG) |
 | `pdf` | PDF |
 | `document` | DOC, DOCX |
 | `excel` | XLS, XLSX, CSV |
@@ -255,6 +275,7 @@ Messages:
 
 ```text
 Documan::fileType()        The avatar must be a valid file type. Allowed types: image.
+                           The avatar is a HEIC photo, which can't be opened here. Please upload it as a JPEG or PNG.
 notDuplicateOf()           This image has already been uploaded.
 Documan::rule()            This file was not accepted: This is a passport, not a driver licence.
                            The licence must be an image or a PDF.
@@ -319,6 +340,8 @@ $user->toArray()['avatar'];      // 'AbCdEfGhIj.jpg', as stored; toJson() too
 ```
 
 A copy is missing when `outputAvif` was off at upload, or for a format documan makes no copies in, such as `as('png')`.
+
+Right after an upload, the copies are in the result: `$result['copy_links']['medium']['avif']`, or `$result->copyLink('medium', 'avif')` with `'defaultReturn' => 'object'`. `as()` works with `localPath()` too: `$doc->as('avif')->localPath('medium')`.
 
 1200-pixel photos on Imagick:
 
@@ -390,8 +413,8 @@ documan('archive')->keepMetadata()->upload($request, 'scan');              // no
 | `false` | nothing | everything |
 
 - The pixels are never re-encoded. The original and every size are made from the cleaned copy.
-- JPEG (including iPhone's extra images), PNG, WebP and AVIF are cleaned. GIFs are stored as they are.
-- An AVIF whose hidden data documan can't find is refused, not stored with it.
+- JPEG (including iPhone's extra images), PNG, WebP, AVIF and HEIC are cleaned. GIFs are stored as they are.
+- An AVIF or HEIC whose hidden data documan can't find is refused, not stored with it.
 - If the GPS section can't be read safely in `'location'` mode, `'all'` is used.
 - A config published before 1.1 has no key and removes the GPS position only.
 
@@ -487,7 +510,7 @@ $ai->get('describe.alt');
 $ai->toArray();                // json_encode() and API resources give the same
 ```
 
-The same object comes from `Documan::analyze()->run()`, `$event->result` in background events, and `$e->result` on `UploadRejected`. With `'defaultReturn' => 'Collection'`: `$result->ai->describe->alt`.
+The same object comes from `Documan::analyze()->run()`, `$event->result` in background events, and `$e->result` on `UploadRejected`. With `'defaultReturn' => 'object'` or `'Collection'`: `$result->ai->describe->alt`.
 
 ### Describing images
 
@@ -921,7 +944,7 @@ return [
     'uploadDefaultImageSizes' => [],       // sizes made on every upload, e.g. ['medium']
 
     'allowedFileExtensions' => [           // checked against the content, not the name
-        'image'      => ['jpg', 'png', 'jpeg', 'gif', 'webp', 'avif'],
+        'image'      => ['jpg', 'png', 'jpeg', 'gif', 'webp', 'avif', 'heic', 'heif'],
         'excel'      => ['xlsx', 'xls', 'csv'],
         'document'   => ['doc', 'docx'],
         'powerpoint' => ['ppt', 'pptx'],
@@ -933,7 +956,7 @@ return [
 
     'returnUploadWith' => ['links' => true, 'paths' => false],
 
-    'defaultReturn' => 'array',            // or 'Collection'
+    'defaultReturn' => 'array',            // 'object' for a typed UploadResult, or 'Collection'
 
     'strip_metadata' => env('DOCUMAN_STRIP_METADATA', 'all'),   // 'all' | 'location' | false
 
@@ -980,6 +1003,8 @@ return [
 ---
 
 ## Upgrading
+
+**From 1.3 to 1.4:** a published `config/documan.php` doesn't list `'heic'` or `'heif'`. Add them to `allowedFileExtensions.image` to accept iPhone photos.
 
 **From 1.1 to 1.2:** a published `config/documan.php` doesn't list `'avif'`. Add it to `allowedFileExtensions.image` to accept AVIF uploads. `copyFallback` defaults to `true` when missing.
 

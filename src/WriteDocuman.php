@@ -39,7 +39,7 @@ trait WriteDocuman
     /**
      * @return array
      */
-    public function upload(Request $request, string $inputName): array|DocumanCollections|DocumanSingle
+    public function upload(Request $request, string $inputName): array|DocumanCollections|DocumanSingle|UploadResult
     {
         if (!$request->hasFile($inputName)) {
             throw new DocumanException("No file found for input '{$inputName}'.");
@@ -69,7 +69,11 @@ trait WriteDocuman
         return false;
     }
 
-    public function upload_without_request($file): array|DocumanCollections|DocumanSingle
+    /**
+     * @return array|DocumanCollections|DocumanSingle|UploadResult With 'defaultReturn' => 'object',
+     *         an UploadResult, or a list of them for several files.
+     */
+    public function upload_without_request($file): array|DocumanCollections|DocumanSingle|UploadResult
     {
         $this->assertUploadLimits($file);
 
@@ -79,14 +83,31 @@ trait WriteDocuman
         }
 
         $responseArr = $this->processUpload($file);
-        if ($this->config['defaultReturn'] === 'array') {
-            return $responseArr;
-        }
 
-        return $this->returnAsCollection($responseArr, (is_array($file)));
+        return match ($this->config['defaultReturn'] ?? 'array') {
+            'array' => $responseArr,
+            'object' => $this->asUploadResults($responseArr, is_array($file)),
+            default => $this->returnAsCollection($responseArr, is_array($file)),
+        };
     }
 
-    public function move(string|array $fileName, string $source_disk): array
+    /**
+     * Each file's result as an UploadResult, for 'defaultReturn' => 'object'.
+     *
+     * @return UploadResult|list<UploadResult>
+     */
+    private function asUploadResults(array $responseArr, bool $several): UploadResult|array
+    {
+        return $several
+            ? array_values(array_map(fn (array $one) => new UploadResult($one), $responseArr))
+            : new UploadResult($responseArr);
+    }
+
+    /**
+     * @return array|UploadResult With 'defaultReturn' => 'object', an UploadResult,
+     *         or a list of them for several files.
+     */
+    public function move(string|array $fileName, string $source_disk): array|UploadResult
     {
         $this->isDiskSet();
         $names = is_array($fileName) ? $fileName : [$fileName];
@@ -109,7 +130,11 @@ trait WriteDocuman
                 $totalBytesCopied += $bytesCopied;
             }
 
-            return $this->processUpload(is_array($fileName) ? $files : ($files[0] ?? null));
+            $result = $this->processUpload(is_array($fileName) ? $files : ($files[0] ?? null));
+
+            return ($this->config['defaultReturn'] ?? 'array') === 'object'
+                ? $this->asUploadResults($result, is_array($fileName))
+                : $result;
         } finally {
             foreach ($files as $file) {
                 @unlink($file->getPathname());
@@ -495,6 +520,16 @@ trait WriteDocuman
         [$cleanPath, $isCleanTemp] = [$localSourcePath, false];
 
         try {
+            //Browsers can't show HEIC, so an iPhone photo is stored as JPEG.
+            if (in_array($extension, ['heic', 'heif'], true)) {
+                $jpeg = (new ImageResizer((string) $this->getDisk()))->heicToJpeg($localSourcePath);
+                if ($isTempSourcePath) {
+                    @unlink($localSourcePath);
+                }
+                [$localSourcePath, $isTempSourcePath, $extension] = [$jpeg, true, 'jpg'];
+                [$cleanPath, $isCleanTemp] = [$localSourcePath, false];
+            }
+
             $this->assertImageWithinLimits($localSourcePath);
 
             //Cleaned once, so the original and every size come from a
@@ -582,6 +617,7 @@ trait WriteDocuman
 
             if ($key !== 'original') {
                 $this->createVariant($sourcePath, $baseFileName, $this->filename, $size, $focus);
+                $result = $this->addCopies($result, (string) $key, $this->filename);
             }
 
             $result = $this->addToResult($result, (string) $key, $this->filename);
@@ -621,6 +657,27 @@ trait WriteDocuman
         return MetadataStripper::mode(array_key_exists('strip_metadata', $this->config)
             ? $this->config['strip_metadata']
             : MetadataStripper::LOCATION);
+    }
+
+    /**
+     * Record a size's WebP and AVIF copies: their names under 'copies', and
+     * their links under 'copy_links' when links are returned. A copy this
+     * server's image engine can't write is left out, since none is made.
+     */
+    private function addCopies(array $result, string $size, string $fileName): array
+    {
+        foreach (ImageResizer::copiesSwitchedOn($fileName, $this->config) as $format => $copy) {
+            if (!ImageResizer::engineWrites($format)) {
+                continue;
+            }
+
+            $result['copies'][$size][$format] = $copy;
+            if ($this->returnResultWithLinks) {
+                $result['copy_links'][$size][$format] = $this->linkFor($copy);
+            }
+        }
+
+        return $result;
     }
 
     /**
