@@ -167,7 +167,7 @@ class ImageResizer
         }
 
         foreach (self::copiesSwitchedOn($fileNameWithPath) as $format => $copyPath) {
-            if (\Imagick::queryFormats(strtoupper($format)) === []) {
+            if (!self::engineWrites($format, true)) {
                 $this->warnCannotWrite($format, 'Imagick');
                 continue;
             }
@@ -247,18 +247,155 @@ class ImageResizer
             return;
         }
 
-        if ($this->useImagick && \Imagick::queryFormats('AVIF') === []) {
-            throw self::cannotReadAvif('Imagick');
-        }
-
-        if (!$this->useImagick && !function_exists('imagecreatefromavif')) {
-            throw self::cannotReadAvif('GD');
+        if (!self::engineReads('avif', $this->useImagick)) {
+            throw self::cannotRead('avif', $this->useImagick);
         }
     }
 
-    private static function cannotReadAvif(string $engine): DocumanException
+    /**
+     * Whether the image engine can open a format: 'avif' or 'heic'. The
+     * engine is Imagick when it is installed, else GD.
+     */
+    public static function engineReads(string $format, ?bool $imagick = null): bool
     {
-        return new DocumanException("{$engine} on this server cannot read AVIF images. Install an image engine with AVIF support, or remove 'avif' from allowedFileExtensions in config/documan.php.");
+        if ($imagick ?? extension_loaded('imagick')) {
+            return \Imagick::queryFormats(strtoupper($format)) !== [];
+        }
+
+        //GD has never read HEIC.
+        return $format === 'avif' && function_exists('imagecreatefromavif');
+    }
+
+    /**
+     * Whether the image engine can write a format: 'jpg', 'png', 'webp' or 'avif'.
+     */
+    public static function engineWrites(string $format, ?bool $imagick = null): bool
+    {
+        if ($imagick ?? extension_loaded('imagick')) {
+            return \Imagick::queryFormats($format === 'jpg' ? 'JPEG' : strtoupper($format)) !== [];
+        }
+
+        return match ($format) {
+            'jpg' => function_exists('imagejpeg'),
+            'png' => function_exists('imagepng'),
+            'webp' => function_exists('imagewebp'),
+            'avif' => function_exists('imageavif') && (imagetypes() & IMG_AVIF) !== 0,
+            default => false,
+        };
+    }
+
+    /**
+     * The image at $path in another format, at a temporary path the caller
+     * deletes: 'jpg', 'png', 'webp' or 'avif'. Turned upright; a GIF keeps
+     * its first frame, and JPEG turns transparent areas white. Its hidden
+     * data may be kept, to be removed like any other image's.
+     */
+    public function convert(string $path, string $format): string
+    {
+        $this->assertPixelsWithin($path);
+        $this->assertCanRead($path);
+        if (!self::engineWrites($format, $this->useImagick)) {
+            $engine = $this->useImagick ? 'Imagick' : 'GD';
+            throw new DocumanException("{$engine} on this server cannot write ".strtoupper($format).' images, so the upload could not be stored as '.$format.'.');
+        }
+
+        $target = $this->createImageTempFile('converted.'.$format);
+        try {
+            $this->useImagick
+                ? $this->convertWithImagick($path, $format, $target)
+                : $this->convertWithGd($path, $format, $target);
+        } catch (\Throwable $e) {
+            @unlink($target);
+            throw $e;
+        }
+
+        return $target;
+    }
+
+    /**
+     * Refuse an image too large to decode safely, judged from its header
+     * alone. A HEIC, which getimagesize() can't read, is sized by Imagick.
+     */
+    protected function assertPixelsWithin(string $path): void
+    {
+        $info = @getimagesize($path);
+        if ($info === false && !($this->useImagick && self::engineReads('heic', true))) {
+            throw self::cannotRead('heic', $this->useImagick);
+        }
+
+        if ($info === false) {
+            $probe = new \Imagick();
+            $probe->pingImage($path.'[0]');
+            $info = [$probe->getImageWidth(), $probe->getImageHeight()];
+            $probe->destroy();
+        }
+
+        $pixels = $info[0] * $info[1];
+        $maxPixels = (int) config('documan.maxImagePixels', 40000000);
+        if ($pixels <= 0) {
+            throw new DocumanException('Invalid image file or dimensions.');
+        }
+        if ($maxPixels > 0 && $pixels > $maxPixels) {
+            throw new DocumanException('Source image exceeds the configured maximum pixel count.');
+        }
+    }
+
+    private function convertWithImagick(string $path, string $format, string $target): void
+    {
+        //[0] is the main picture: the first frame of a GIF, the main image of a HEIC.
+        $image = new \Imagick($path.'[0]');
+
+        try {
+            $image->autoOrient();
+            if ($format === 'jpg' && $image->getImageAlphaChannel()) {
+                $image->setImageBackgroundColor('white');
+                $flat = $image->mergeImageLayers(\Imagick::LAYERMETHOD_FLATTEN);
+                $image->clear();
+                $image = $flat;
+            }
+            $quality = self::copyQuality($format, (int) config('documan.imageQuality', 90));
+            $image->setImageFormat($format === 'jpg' ? 'jpeg' : $format);
+            //AVIF reads the quality from the wand, not the image; set both.
+            $image->setImageCompressionQuality($quality);
+            $image->setCompressionQuality($quality);
+            $image->writeImage($target);
+        } finally {
+            $image->clear();
+            $image->destroy();
+        }
+    }
+
+    private function convertWithGd(string $path, string $format, string $target): void
+    {
+        [, , $type] = (array) getimagesize($path);
+        $image = $this->orientGdImage($this->loadGdImage($path, (int) $type), $path, (int) $type);
+
+        if ($format === 'jpg') {
+            $flat = imagecreatetruecolor(imagesx($image), imagesy($image));
+            imagefill($flat, 0, 0, (int) imagecolorallocate($flat, 255, 255, 255));
+            imagecopy($flat, $image, 0, 0, 0, 0, imagesx($image), imagesy($image));
+            imagedestroy($image);
+            $image = $flat;
+        } else {
+            imagealphablending($image, false);
+            imagesavealpha($image, true);
+        }
+
+        $types = ['jpg' => IMAGETYPE_JPEG, 'png' => IMAGETYPE_PNG, 'webp' => IMAGETYPE_WEBP, 'avif' => IMAGETYPE_AVIF];
+        try {
+            $this->writeGdImageToPath($image, $types[$format], $target, (int) config('documan.imageQuality', 90));
+        } finally {
+            imagedestroy($image);
+        }
+    }
+
+    private static function cannotRead(string $format, bool $imagick): DocumanException
+    {
+        $engine = $imagick ? 'Imagick' : 'GD';
+        $name = strtoupper($format);
+        $need = $format === 'heic' ? 'Imagick with HEIC support' : 'an image engine with AVIF support';
+
+        return new DocumanException("{$engine} on this server cannot read {$name} images. Install {$need}, or remove '{$format}' from allowedFileExtensions in config/documan.php.");
     }
 
     private function warnCannotWrite(string $format, string $engine): void
@@ -415,7 +552,7 @@ class ImageResizer
                 : throw new \Exception('WebP images are not supported by this GD installation.'),
             IMAGETYPE_AVIF => function_exists('imagecreatefromavif')
                 ? imagecreatefromavif($srcPath)
-                : throw self::cannotReadAvif('GD'),
+                : throw self::cannotRead('avif', false),
             default        => throw new \Exception('Unsupported image type.')
         };
 
@@ -503,8 +640,7 @@ class ImageResizer
         }
 
         foreach (self::copiesSwitchedOn($fileNameWithPath) as $format => $copyPath) {
-            $canWrite = $format === 'webp' ? function_exists('imagewebp') : function_exists('imageavif') && (imagetypes() & IMG_AVIF);
-            if (!$canWrite) {
+            if (!self::engineWrites($format, false)) {
                 //GD built without WebP has always skipped quietly; AVIF is often missing, so say so.
                 if ($format !== 'webp') {
                     $this->warnCannotWrite($format, 'GD');

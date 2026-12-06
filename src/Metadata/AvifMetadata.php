@@ -12,21 +12,43 @@ use Tekkenking\Documan\DocumanException;
  * itself is never touched.
  *
  * An AVIF lists its items in the 'meta' box: 'iinf' says what each item
- * is, and 'iloc' says where its bytes are.
+ * is, and 'iloc' says where its bytes are. HEIC, the iPhone's format, is
+ * laid out the same way, so it is cleaned the same way.
  */
 final class AvifMetadata
 {
+    /** HEIF brands: AVIF, HEIC, and the generic still-image ones. */
+    private const HEIF_BRANDS = ['avif', 'avis', 'heic', 'heix', 'heim', 'heis', 'hevc', 'hevx', 'mif1', 'msf1'];
+
     public static function isAvif(string $bytes): bool
     {
+        return array_intersect(self::brands($bytes), ['avif', 'avis']) !== [];
+    }
+
+    /**
+     * AVIF, HEIC, or another image in the HEIF layout.
+     */
+    public static function isHeif(string $bytes): bool
+    {
+        return array_intersect(self::brands($bytes), self::HEIF_BRANDS) !== [];
+    }
+
+    /**
+     * The brands in the 'ftyp' box at the start, or none when there is none.
+     *
+     * @return list<string>
+     */
+    private static function brands(string $bytes): array
+    {
         if (strlen($bytes) < 16 || substr($bytes, 4, 4) !== 'ftyp') {
-            return false;
+            return [];
         }
 
         $size = min(strlen($bytes), (int) unpack('N', substr($bytes, 0, 4))[1]);
         $brands = str_split(substr($bytes, 8, max(0, $size - 8)), 4);
         unset($brands[1]); //The minor version, not a brand.
 
-        return array_intersect($brands, ['avif', 'avis']) !== [];
+        return array_values($brands);
     }
 
     public static function strip(string $avif, string $mode): string
@@ -234,6 +256,6 @@ final class AvifMetadata
 
     private static function unreadable(): DocumanException
     {
-        return new DocumanException('documan could not find where this AVIF keeps its hidden data, such as a GPS position, so it was not stored.');
+        return new DocumanException('documan could not find where this AVIF or HEIC keeps its hidden data, such as a GPS position, so it was not stored.');
     }
 }

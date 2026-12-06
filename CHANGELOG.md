@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **iPhone photos (HEIC).** HEIC and HEIF uploads are accepted and stored as JPEG, turned upright, since browsers can't show HEIC. Their GPS position is removed like any JPEG's. A HEIC is checked against `maxImagePixels` before it is decoded. Converting needs Imagick with HEIC support: where it is missing, `Documan::fileType('image')` refuses a HEIC with a message asking for a JPEG or PNG, and an upload is refused with the reason. `'heic'` and `'heif'` are in the default `allowedFileExtensions.image`.
+- **HEIC in `Documan::removeHiddenData()`.** A HEIC kept as it is, for Spatie Media Library or another package, has its GPS position removed in place, like an AVIF.
+- **Typed upload results.** With `'defaultReturn' => 'object'`, `upload()` and `move()` return an `UploadResult` for each file: `->baseName`, `->fileType`, `->variations`, `->link('medium')`, `->fingerprint`, `->ai`. It still reads like the array (`$result['base_name']`) and is read-only. Several files give a list of them. `'array'` stays the default in 1.x.
+  - `->link('medium', 'avif')` gives that version of a size, and `->link('medium', ['avif', 'webp'])` the first that was made. With none, `copyFallback` decides: the size's own link, or a `DocumanException`.
+  - `->copies()` lists every stored version (the original, each size, and their WebP and AVIF copies) to loop over, with `hasFormat()`, `hasFormats()`, `hasSize()`, `hasSizes()`, and the filters `size()` and `format()`.
+  - `->meta` keeps every key documan doesn't know, such as an external adapter's. An adapter's result is typed too in this mode; in array mode it is returned as the adapter gave it.
+- **Store images in another format with `as()` before an upload:** `documan()->as('webp')->medium()->upload(...)` stores the original and every size as jpg, png, webp or avif. The GPS position is still removed; documents are stored as they are. A format that can't be stored is refused before anything is written.
+- **`as()` takes a list when showing:** `->show($file)->as(['avif', 'webp'])->medium` shows the first that exists.
+- **The TinyPeexi adapter keeps the upload's reference.** Besides `base_name` (the sha), each upload gives `asset_id`, `tenant`, `status` and `provider`, in `$result->meta` with `'defaultReturn' => 'object'`. It still works with TinyPeexi 1.x, which gives only the sha.
+- **Asset ids for external adapters.** The cast's third option names a column for each upload's asset id (`DocumanCast::class.':tinypeexi:medium:image_asset_id'`). An upload fills it, showing passes it to the adapter, and setting another file name by hand clears it. Without the cast, `->show($sha)->withAssetId($id)`. An adapter's `externalShow()` may take it as a third parameter; adapters without it keep working.
+- **Copy links in the upload result.** With `outputWebp` or `outputAvif` on, `$result['copies']` gives each size's copy names and `$result['copy_links']` their links, signed for private files. A copy the server's image engine can't write is left out. The result is unchanged when no copies are made.
+
+### Changed
+
+- **`localPath()` follows `as()`:** `$doc->as('avif')->localPath('medium')` gives the copy's path, falling back like `as()` does.
+- **A published `config/documan.php` doesn't list `'heic'` or `'heif'`.** Add them to `allowedFileExtensions.image` to accept iPhone photos.
+
+### Fixed
+
+- **`original()` through the TinyPeexi adapter** gave a `w0.webp` URL that doesn't exist. It now gives the original file's URL.
+
 ## [1.3.0] - 2026-12-06
 
 `Documan::fileType()` now agrees with `upload()`, and the allowed file types can be set at run time.

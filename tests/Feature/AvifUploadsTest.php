@@ -74,3 +74,11 @@ it('refuses an AVIF when the config does not list it', function () {
 
     (new Documan('testing'))->upload_without_request(avifUpload());
 })->throws(DocumanException::class);
+
+it('says plainly when GD cannot read AVIF, wherever it can be tried', function () {
+    $resizer = new \Tekkenking\Documan\ImageResizer('testing');
+    (fn () => $this->useImagick = false)->call($resizer);
+
+    $resizer->resizeAndPreserveExif(avifUpload(), 'photo.avif', 60);
+})->throws(DocumanException::class, 'GD on this server cannot read AVIF images.')
+    ->skip(fn () => function_exists('imagecreatefromavif'), 'GD here can read AVIF.');

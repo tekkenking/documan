@@ -18,6 +18,9 @@ class DocumanCast implements CastsAttributes, SerializesCastableAttributes
 
     private bool $is_remote = false;
 
+    /** The column that keeps each upload's asset id, from the cast's third option. */
+    public ?string $assetIdColumn = null;
+
     public function __construct(private readonly string $option)
     {
         // How many options
@@ -34,8 +37,13 @@ class DocumanCast implements CastsAttributes, SerializesCastableAttributes
 
         $this->setDisk($disk);
 
-        if (isset($options[1])) {
+        if (isset($options[1]) && $options[1] !== '') {
             $this->setSizes(explode('|', $options[1]));
+        }
+
+        //'tinypeexi:medium:image_asset_id' keeps each upload's asset id in image_asset_id.
+        if (isset($options[2]) && $options[2] !== '') {
+            $this->assetIdColumn = $options[2];
         }
 
     }
@@ -68,9 +76,11 @@ class DocumanCast implements CastsAttributes, SerializesCastableAttributes
             return $documan->plain($value);
         }
 
-        $doc = $this->chooseDisk($documan);
+        $doc = $this->chooseDisk($documan)->show($value);
 
-        return $doc->show($value);
+        return $this->assetIdColumn !== null
+            ? $doc->withAssetId(is_string($attributes[$this->assetIdColumn] ?? null) ? $attributes[$this->assetIdColumn] : null)
+            : $doc;
     }
 
     private function chooseDisk($documan)
@@ -87,32 +97,43 @@ class DocumanCast implements CastsAttributes, SerializesCastableAttributes
     public function set($model, string $key, $value, array $attributes)
     {
         if ($value instanceof Documan) {
-            return $value->showFileName();
+            return $this->withAssetId($key, $value->showFileName(), $value->assetId());
         }
 
-        if ($value instanceof UploadedFile || (is_array($value) && $this->isUploadedFileArray($value))) {
+        $uploaded = $value instanceof UploadedFile || (is_array($value) && $this->isUploadedFileArray($value));
+        if ($uploaded || (is_string($value) && request()->hasFile($value))) {
             $documan = $this->chooseDisk(new Documan);
             $documan->sizesInArr($this->sizes);
-            $filesArr = $documan->upload_without_request($value);
+            $filesArr = $uploaded ? $documan->upload_without_request($value) : $documan->upload(request(), $value);
             if (isset($filesArr['base_name'])) {
-                return $filesArr['base_name'];
+                $assetId = $filesArr['asset_id'] ?? null;
+
+                return $this->withAssetId($key, $filesArr['base_name'], is_string($assetId) ? $assetId : null);
             }
 
             $this->throwException('Oops! Sorry, DocumanCast does not support multiple file uploads! Use the direct method (documan())');
         }
 
-        if (is_string($value) && request()->hasFile($value)) {
-            $documan = $this->chooseDisk(new Documan);
-            $documan->sizesInArr($this->sizes);
-            $filesArr = $documan->upload(request(), $value);
-            if (isset($filesArr['base_name'])) {
-                return $filesArr['base_name'];
-            }
-
-            $this->throwException('Oops! Sorry, DocumanCast does not support multiple file uploads! Use the direct method (documan())');
+        //A name set by hand: an asset id kept for another file would point at the wrong upload.
+        if ($this->assetIdColumn !== null && $value !== ($attributes[$key] ?? null)) {
+            return [$key => $value, $this->assetIdColumn => null];
         }
 
         return $value ?? null;
+    }
+
+    /**
+     * The file name, and the asset id in its column when the cast keeps one.
+     *
+     * @return string|array<string, string|null>|null
+     */
+    private function withAssetId(string $key, ?string $fileName, ?string $assetId): string|array|null
+    {
+        if ($this->assetIdColumn === null) {
+            return $fileName;
+        }
+
+        return [$key => $fileName, $this->assetIdColumn => $assetId];
     }
 
     /**

@@ -162,7 +162,7 @@ it('refuses an AVIF whose hidden data it cannot find', function () {
     $broken = substr_replace($avif, pack('N', 99999), strpos($avif, 'meta') - 4, 4);
 
     MetadataStripper::clean($broken, MetadataStripper::LOCATION);
-})->throws(DocumanException::class, 'could not find where this AVIF keeps its hidden data');
+})->throws(DocumanException::class, 'could not find where this AVIF or HEIC keeps its hidden data');
 
 it('tells an AVIF from other files that start with ftyp', function () {
     $mp4 = pack('N', 20).'ftypisom'.pack('N', 0).'mp41';
@@ -177,7 +177,7 @@ it('refuses an AVIF with an empty item list, rather than reading past it', funct
     $meta = pack('N', 12 + 8).'meta'."\0\0\0\0".pack('N', 8).'iinf';
 
     MetadataStripper::clean($ftyp.$meta, MetadataStripper::ALL);
-})->throws(DocumanException::class, 'could not find where this AVIF keeps its hidden data');
+})->throws(DocumanException::class, 'could not find where this AVIF or HEIC keeps its hidden data');
 
 it('refuses an AVIF with an empty location list, rather than reading past it', function () {
     $avif = PhotoWithHiddenData::avif();
@@ -188,4 +188,4 @@ it('refuses an AVIF with an empty location list, rather than reading past it', f
     $cut = substr_replace($cut, pack('N', unpack('N', substr($cut, $meta, 4))[1] - ($size - 8)), $meta, 4);
 
     MetadataStripper::clean($cut, MetadataStripper::ALL);
-})->throws(DocumanException::class, 'could not find where this AVIF keeps its hidden data');
+})->throws(DocumanException::class, 'could not find where this AVIF or HEIC keeps its hidden data');

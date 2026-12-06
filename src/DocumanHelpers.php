@@ -84,6 +84,8 @@ if (! function_exists('documan_mime_group')) {
             'image/gif' => 'image',
             'image/webp' => 'image',
             'image/avif' => 'image',
+            'image/heic' => 'image',
+            'image/heif' => 'image',
             'application/vnd.ms-excel' => 'excel',
             'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'excel',
             'text/csv' => 'excel',
@@ -107,6 +109,8 @@ if (! function_exists('documan_safe_extension_from_mime')) {
             'image/gif' => 'gif',
             'image/webp' => 'webp',
             'image/avif' => 'avif',
+            'image/heic' => 'heic',
+            'image/heif' => 'heic',
             'application/vnd.ms-excel' => 'xls',
             'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx',
             'text/csv' => 'csv',
@@ -131,6 +135,11 @@ if (! function_exists('documan_extensions_for_mime')) {
     {
         if ($mimeType === 'image/jpeg') {
             return ['jpg', 'jpeg'];
+        }
+
+        //Phones name HEIF photos .heic, whichever brand the file carries.
+        if ($mimeType === 'image/heic' || $mimeType === 'image/heif') {
+            return ['heic', 'heif'];
         }
 
         $extension = documan_safe_extension_from_mime($mimeType);

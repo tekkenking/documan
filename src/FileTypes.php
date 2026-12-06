@@ -23,6 +23,16 @@ final class FileTypes
     }
 
     /**
+     * A format's usual name: '.JPEG' and 'jpeg' give 'jpg'.
+     */
+    public static function format(string $format): string
+    {
+        $format = strtolower(ltrim(trim($format), '.'));
+
+        return $format === 'jpeg' ? 'jpg' : $format;
+    }
+
+    /**
      * The extensions given, sorted into their kinds: ['jpg', 'pdf'] gives
      * ['image' => ['jpg'], 'pdf' => ['pdf']].
      *

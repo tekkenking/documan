@@ -100,12 +100,47 @@ $user->avatar = $result['base_name'];   // store base_name, never a URL
         // ...
     ],
     'fingerprint' => 'c3e1f0a8b4d29e07',             // images only
+    // With outputWebp / outputAvif on, each size's copies:
+    'copies'      => ['medium' => ['webp' => 'medium_AbCdEfGhIj.webp', 'avif' => 'medium_AbCdEfGhIj.avif']],
+    'copy_links'  => ['medium' => ['webp' => 'https://...', 'avif' => 'https://...']],
 ]
 ```
+
+Or as a typed object, with `'defaultReturn' => 'object'` in `config/documan.php`:
+
+```php
+$result = documan('my_disk')->medium()->upload($request, 'avatar');
+
+$result->baseName;                          // 'AbCdEfGhIj.jpg'
+$result->link('medium');                    // the medium size's URL; link() is the original's
+$result->link('medium', 'avif');            // its AVIF version, or the medium size if none was made
+$result->link('medium', ['avif', 'webp']);  // the first of these that was made
+$result->variations;                        // ['original' => ..., 'medium' => ...]
+$result->fingerprint;
+$result->ai?->describe->alt;
+$result->meta;                              // any other keys, such as an external adapter's
+$result['base_name'];                       // still reads like the array
+
+// Every stored version: the original, each size, and their WebP / AVIF copies
+foreach ($result->copies() as $copy) {
+    $copy->size;  $copy->format;  $copy->name;  $copy->link;   // 'medium', 'avif', 'medium_AbCd.avif', 'https://…'
+}
+$result->copies()->hasFormat('avif');                      // any AVIF version
+$result->copies()->hasFormats(['avif', 'png']);            // all of these formats
+$result->copies()->hasSize('medium');
+$result->copies()->hasSizes(['medium', 'large', 'w800']);  // all of these sizes
+$result->copies()->size('medium')->hasFormat('avif');      // medium's AVIF
+$result->copies()->format('webp')->count();
+```
+
+Several files give a list of them. `move()` returns them too. With `copyFallback` off, `link()` throws instead of falling back.
 
 More ways to upload:
 
 ```php
+// Store the original and every size in one format: jpg, png, webp or avif
+documan('my_disk')->as('webp')->medium()->upload($request, 'photo');
+
 // A file object instead of a request (tests, jobs)
 documan('my_disk')->medium()->upload_without_request($uploadedFile);
 
@@ -129,11 +164,13 @@ documan('my_disk')->returnWithLinks(true)->returnWithPaths(true)->upload($reques
 Good to know:
 
 - **The extension follows the contents.** A PNG sent as `photo.jpg` is stored as `.png`.
+- **`as()` re-encodes the original** to store it in another format. PNG makes photos much bigger; JPEG turns see-through areas white; a GIF keeps its first frame; AVIF is slow to make. The GPS position is still removed, and documents are stored as they are.
+- **iPhone photos (HEIC) are stored as JPEG,** turned upright, since browsers can't show HEIC. This needs Imagick with HEIC support; without it, `Documan::fileType('image')` asks the user for a JPEG instead.
 - **A failed upload leaves nothing behind.** Anything already stored by that call is removed.
 - **Limits, on by default** (`0` turns one off): 20 MiB per file, 40 MiB per upload, 20 files, 20 sizes, 40 million pixels.
 - **File names** passed to `move()`, `delete()` and size names can't contain `/`, `\`, `..` or control characters.
 - `addExtension()` never allows `php`, `phtml`, `phar` or other types a web server may run.
-- Set `'defaultReturn' => 'Collection'` to get a `DocumanSingle` or `DocumanCollections` object instead of an array.
+- `'defaultReturn'`: `'array'` (the default in 1.x), `'object'` (the typed `UploadResult` above), or `'Collection'` (the older `DocumanSingle` / `DocumanCollections` objects).
 
 ---
 
@@ -232,7 +269,7 @@ $request->validate([
 
 | Kind | Allows |
 |---|---|
-| `image` | JPEG, PNG, GIF, WebP, AVIF |
+| `image` | JPEG, PNG, GIF, WebP, AVIF, HEIC (stored as JPEG) |
 | `pdf` | PDF |
 | `document` | DOC, DOCX |
 | `excel` | XLS, XLSX, CSV |
@@ -255,6 +292,7 @@ Messages:
 
 ```text
 Documan::fileType()        The avatar must be a valid file type. Allowed types: image.
+                           The avatar is a HEIC photo, which can't be opened here. Please upload it as a JPEG or PNG.
 notDuplicateOf()           This image has already been uploaded.
 Documan::rule()            This file was not accepted: This is a passport, not a driver licence.
                            The licence must be an image or a PDF.
@@ -277,6 +315,7 @@ protected $casts = [
     'avatar' => DocumanCast::class.':my_disk',                          // disk only
     'avatar' => DocumanCast::class.':my_disk:small|thumbnail|medium',   // with sizes
     'avatar' => DocumanCast::class.':remote_my_disk',                   // URLs from the CDN host
+    'image'  => DocumanCast::class.':tinypeexi:medium:image_asset_id',  // also keep the asset id
 ];
 ```
 
@@ -288,6 +327,12 @@ echo $user->avatar->medium();    // URL
 {{ $user->avatar->small }}       {{-- the same, as a property --}}
 
 $user->toArray()['avatar'];      // 'AbCdEfGhIj.jpg', as stored; toJson() too
+```
+
+With an external adapter such as TinyPeexi's, give a third option: the column that keeps each upload's asset id (a nullable string column you add). An upload fills both columns, and showing passes the asset id to the adapter, so two uploads of the same file each show their own thumbnails. Setting a different file name by hand clears it.
+
+```php
+documan()->show($sha)->withAssetId($assetId)->medium();   // the same, without the cast
 ```
 
 ---
@@ -319,6 +364,8 @@ $user->toArray()['avatar'];      // 'AbCdEfGhIj.jpg', as stored; toJson() too
 ```
 
 A copy is missing when `outputAvif` was off at upload, or for a format documan makes no copies in, such as `as('png')`.
+
+Right after an upload, the copies are in the result: `$result['copy_links']['medium']['avif']`, or `$result->link('medium', 'avif')` with `'defaultReturn' => 'object'`. `as(['avif', 'webp'])` shows the first that exists. `as()` works with `localPath()` too: `$doc->as('avif')->localPath('medium')`.
 
 1200-pixel photos on Imagick:
 
@@ -390,8 +437,8 @@ documan('archive')->keepMetadata()->upload($request, 'scan');              // no
 | `false` | nothing | everything |
 
 - The pixels are never re-encoded. The original and every size are made from the cleaned copy.
-- JPEG (including iPhone's extra images), PNG, WebP and AVIF are cleaned. GIFs are stored as they are.
-- An AVIF whose hidden data documan can't find is refused, not stored with it.
+- JPEG (including iPhone's extra images), PNG, WebP, AVIF and HEIC are cleaned. GIFs are stored as they are.
+- An AVIF or HEIC whose hidden data documan can't find is refused, not stored with it.
 - If the GPS section can't be read safely in `'location'` mode, `'all'` is used.
 - A config published before 1.1 has no key and removes the GPS position only.
 
@@ -487,7 +534,7 @@ $ai->get('describe.alt');
 $ai->toArray();                // json_encode() and API resources give the same
 ```
 
-The same object comes from `Documan::analyze()->run()`, `$event->result` in background events, and `$e->result` on `UploadRejected`. With `'defaultReturn' => 'Collection'`: `$result->ai->describe->alt`.
+The same object comes from `Documan::analyze()->run()`, `$event->result` in background events, and `$e->result` on `UploadRejected`. With `'defaultReturn' => 'object'` or `'Collection'`: `$result->ai->describe->alt`.
 
 ### Describing images
 
@@ -849,8 +896,10 @@ documan()->show($user->avatar)->custom(300);  // externalShow($id, 300)
 ```
 
 - Handed over: `upload()`, `upload_without_request()`, `show()` and the cast. Not: `delete()` and `move()`.
+- With `'defaultReturn' => 'object'`, the adapter's result becomes an `UploadResult` too, and keys documan doesn't know stay in `$result->meta`. In array mode it is returned exactly as the adapter gave it.
 - Size and file-count limits still apply; the file type is the adapter's to check. `$sizes` isn't passed.
-- The bundled adapters need [tekkenking/tinypeexi](https://packagist.org/packages/tekkenking/tinypeexi).
+- The bundled adapters need [tekkenking/tinypeexi](https://packagist.org/packages/tekkenking/tinypeexi). Each upload comes back with its reference: `['base_name' => $sha, 'asset_id' => …, 'tenant' => …, 'status' => 'queued', 'provider' => 'tinypeexi']`, in `$result->meta` with `'defaultReturn' => 'object'`. Store the `asset_id` with the sha: TinyPeexi needs it to tell apart two uploads of the same file. The cast does it with a third option, `DocumanCast::class.':tinypeexi:medium:image_asset_id'`; without the cast, show with `->withAssetId($assetId)`.
+- An adapter's `externalShow()` may take a third parameter, `?string $assetId = null`, to receive it. Adapters without it keep working.
 
 ---
 
@@ -921,7 +970,7 @@ return [
     'uploadDefaultImageSizes' => [],       // sizes made on every upload, e.g. ['medium']
 
     'allowedFileExtensions' => [           // checked against the content, not the name
-        'image'      => ['jpg', 'png', 'jpeg', 'gif', 'webp', 'avif'],
+        'image'      => ['jpg', 'png', 'jpeg', 'gif', 'webp', 'avif', 'heic', 'heif'],
         'excel'      => ['xlsx', 'xls', 'csv'],
         'document'   => ['doc', 'docx'],
         'powerpoint' => ['ppt', 'pptx'],
@@ -933,7 +982,7 @@ return [
 
     'returnUploadWith' => ['links' => true, 'paths' => false],
 
-    'defaultReturn' => 'array',            // or 'Collection'
+    'defaultReturn' => 'array',            // 'object' for a typed UploadResult, or 'Collection'
 
     'strip_metadata' => env('DOCUMAN_STRIP_METADATA', 'all'),   // 'all' | 'location' | false
 
@@ -980,6 +1029,8 @@ return [
 ---
 
 ## Upgrading
+
+**From 1.3 to 1.4:** a published `config/documan.php` doesn't list `'heic'` or `'heif'`. Add them to `allowedFileExtensions.image` to accept iPhone photos.
 
 **From 1.1 to 1.2:** a published `config/documan.php` doesn't list `'avif'`. Add it to `allowedFileExtensions.image` to accept AVIF uploads. `copyFallback` defaults to `true` when missing.
 
