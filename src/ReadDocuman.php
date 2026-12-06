@@ -183,7 +183,7 @@ trait ReadDocuman
     {
         $ext = strtolower($this->getExtension());
         $map = [
-            'jpg' => 'image', 'jpeg' => 'image', 'png' => 'image', 'gif' => 'image', 'webp' => 'image',
+            'jpg' => 'image', 'jpeg' => 'image', 'png' => 'image', 'gif' => 'image', 'webp' => 'image', 'avif' => 'image',
             'pdf' => 'pdf',
             'doc' => 'document', 'docx' => 'document',
             'xls' => 'excel', 'xlsx' => 'excel', 'csv' => 'excel',
@@ -200,6 +200,7 @@ trait ReadDocuman
             'png' => 'image/png',
             'gif' => 'image/gif',
             'webp' => 'image/webp',
+            'avif' => 'image/avif',
             'pdf' => 'application/pdf',
             'doc' => 'application/msword',
             'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',

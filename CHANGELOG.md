@@ -5,6 +5,12 @@ All notable changes to `tekkenking/documan` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **AVIF copies.** `outputAvif` saves a `.avif` copy next to every resized image, like `outputWebp` does for WebP. `avifQuality` (70 by default) sets its quality: AVIF at 70 looks like a JPEG at 90 at about half the size. On a server whose Imagick or GD can't write AVIF, the copy is skipped and a warning is logged. `delete()` and a failed upload remove the copies, and `move()` makes them again on the new disk.
+
 ## [1.1.0] - 2026-12-06
 
 Photo privacy and duplicate detection for every image upload, and optional AI features that check, describe, read and black out files, for documan's own uploads and for files Spatie Media Library or another package stores. Nothing changes until you turn AI on.

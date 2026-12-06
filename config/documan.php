@@ -170,6 +170,20 @@ return [
     'outputWebp' => false,
 
     /**
+     * When true, a .avif copy is saved alongside every resized image. AVIF
+     * is about half the size of a JPEG that looks the same, but takes about
+     * ten times longer to make. Needs Imagick or GD built with AVIF support;
+     * without it the copy is skipped and a warning is logged.
+     */
+    'outputAvif' => false,
+
+    /**
+     * AVIF quality (1-100). AVIF needs a lower number than JPEG for the same
+     * look: at 70 it matches a JPEG at 90 at about half the size.
+     */
+    'avifQuality' => 70,
+
+    /**
      * Maximum accepted upload size in bytes; set to 0 to disable the limit.
      */
     'maxUploadSizeBytes' => 20971520,

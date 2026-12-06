@@ -41,7 +41,7 @@ echo $user->avatar->medium();
 - **Soft deletes** — move files to a trash folder instead of destroying them
 - **CDN support** — build display URLs against a remote host
 - **Queue support** — generate variants in background jobs
-- **WebP output** — an optional `.webp` companion for every variant
+- **WebP and AVIF output** — optional `.webp` and `.avif` copies of every variant, for smaller files
 - **Resource limits** — file size, upload total, file count and pixel limits enforced by default
 - **Photo privacy** — the GPS position and other hidden data are removed from images before they are stored, without re-encoding them
 - **Duplicate detection** — every image gets a fingerprint, so the same picture uploaded twice can be refused, with no AI
@@ -236,7 +236,50 @@ You can also reference an existing default size by its string name in the array:
 
 The defaults limit each file to 20 MiB, the total upload to 40 MiB, and each upload call to 20 files. Image size requests are limited by `maxVariantsPerUpload` (20 by default). Set any of these limits to `0` to disable it. Configure these values in the published `config/documan.php`.
 
-`maxImagePixels` defaults to 40 million pixels and is checked when image resizing runs, including source and output dimensions. An original-only image upload does not invoke resizing. To generate a WebP companion for each resized image where the active image driver supports WebP, enable `outputWebp`.
+`maxImagePixels` defaults to 40 million pixels and is checked when image resizing runs, including source and output dimensions. An original-only image upload does not invoke resizing. To save WebP or AVIF copies of each resized image, see [WebP and AVIF copies](#webp-and-avif-copies).
+
+### WebP and AVIF copies
+
+Both are off by default. Turn either on in `config/documan.php`, and every resized size gets a copy next to it in that format:
+
+```php
+'outputWebp' => true,   // medium_photo.jpg → also medium_photo.webp
+'outputAvif' => true,   // medium_photo.jpg → also medium_photo.avif
+'avifQuality' => 70,    // AVIF's own quality, 1–100
+```
+
+The original upload is never copied, only the resized sizes. `delete()` and a failed upload remove the copies too.
+
+What they cost and save, from 1200-pixel photos on Imagick:
+
+| Format | Size | Looks like the JPEG? | Time to make |
+|---|---|---|---|
+| JPEG at 90 (`imageQuality`) | 305 KB | — | 0.06 s |
+| WebP at 90 | 259 KB (15% smaller) | yes | 0.3 s |
+| AVIF at 70 (`avifQuality`) | 163 KB (47% smaller) | almost (similarity 0.986 against 0.990) | 0.7 s |
+
+AVIF has its own quality setting because at the JPEG's number it comes out as big as the JPEG. At 70 it matches a JPEG at 90 for about half the size. Lower is smaller and softer.
+
+The copies are off by default because each one is an extra file to store for every size, and AVIF makes each upload slower. Turn them on when your pages link to them. With [`queue.enabled`](#async--queue-processing), the copies are made in the background with the sizes.
+
+AVIF needs Imagick or GD built with AVIF support. Without it, documan stores the other files, skips the `.avif` copy and logs a warning. Check with:
+
+```bash
+php -r 'var_dump(extension_loaded("imagick") ? Imagick::queryFormats("AVIF") : (bool) (imagetypes() & IMG_AVIF));'
+```
+
+documan saves the copies; your page chooses which one each browser gets. With public files:
+
+```blade
+@php($jpg = documan('public')->show($photo)->medium)
+<picture>
+    <source srcset="{{ preg_replace('/\.\w+$/', '.avif', $jpg) }}" type="image/avif">
+    <source srcset="{{ preg_replace('/\.\w+$/', '.webp', $jpg) }}" type="image/webp">
+    <img src="{{ $jpg }}" alt="">
+</picture>
+```
+
+The browser takes the first format it can show, and falls back to the JPEG.
 
 ### Adding Extra Allowed Extensions
 
@@ -1222,6 +1265,12 @@ return [
 
     // When true, a .webp copy is saved alongside every resized image variant
     'outputWebp' => false,
+
+    // When true, a .avif copy is saved alongside every resized image variant
+    'outputAvif' => false,
+
+    // AVIF quality 1–100; 70 looks like a JPEG at 90, at about half the size
+    'avifQuality' => 70,
 
     // Resource limits; set any limit to 0 to disable it
     'maxUploadSizeBytes' => 20971520,
