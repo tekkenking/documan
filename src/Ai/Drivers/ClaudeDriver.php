@@ -6,6 +6,8 @@ namespace Tekkenking\Documan\Ai\Drivers;
 
 use Anthropic\Client;
 use Anthropic\Messages\Base64ImageSource;
+use Anthropic\Messages\Base64PDFSource;
+use Anthropic\Messages\DocumentBlockParam;
 use Anthropic\Messages\ImageBlockParam;
 use Anthropic\Messages\Message;
 use Anthropic\Messages\TextBlockParam;
@@ -40,15 +42,19 @@ final class ClaudeDriver implements AiDriver
             model: $model,
             maxTokens: (int) ($this->settings['max_tokens'] ?? 4096),
             system: $prompt->system,
-            messages: [['role' => 'user', 'content' => [
-                ImageBlockParam::with(source: Base64ImageSource::with(data: $prompt->imageBase64(), mediaType: $prompt->mediaType)),
-                TextBlockParam::with(text: $prompt->instructions),
-            ]]],
+            messages: [['role' => 'user', 'content' => [$this->fileBlock($prompt), TextBlockParam::with(text: $prompt->instructions)]]],
             outputConfig: $outputConfig,
             requestOptions: RequestOptions::with(timeout: (float) ($this->settings['timeout'] ?? 30)),
         );
 
         return $this->answer($message);
+    }
+
+    private function fileBlock(AiPrompt $prompt): ImageBlockParam|DocumentBlockParam
+    {
+        return $prompt->isDocument()
+            ? DocumentBlockParam::with(source: Base64PDFSource::with(data: $prompt->imageBase64()))
+            : ImageBlockParam::with(source: Base64ImageSource::with(data: $prompt->imageBase64(), mediaType: $prompt->mediaType));
     }
 
     /**

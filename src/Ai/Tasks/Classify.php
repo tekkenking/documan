@@ -57,4 +57,9 @@ final class Classify implements AiTask
 
         return ['label' => in_array($label, $this->labels, true) ? $label : null];
     }
+
+    public function example(): array
+    {
+        return ['label' => $this->labels[0]];
+    }
 }

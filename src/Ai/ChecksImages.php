@@ -11,10 +11,10 @@ use Tekkenking\Documan\Ai\Tasks\Moderate;
 use Tekkenking\Documan\Ai\Tasks\Readable;
 use Tekkenking\Documan\Ai\Tasks\Verify;
 use Tekkenking\Documan\DocumanException;
-use Tekkenking\Documan\Rules\ImageCheck;
+use Tekkenking\Documan\Rules\FileCheck;
 
 /**
- * Yes-or-no checks on an uploaded image. Every check asked for, and
+ * Yes-or-no checks on an uploaded image or PDF. Every check asked for, and
  * describe(), go to the model in one request.
  */
 trait ChecksImages
@@ -25,9 +25,9 @@ trait ChecksImages
      * A validation rule that runs these checks before anything is stored:
      * 'photo' => ['required', 'image', Documan::rule()->verifyIf('a driver licence')].
      */
-    public static function rule(): ImageCheck
+    public static function rule(): FileCheck
     {
-        return new ImageCheck();
+        return new FileCheck();
     }
 
     /**
@@ -94,15 +94,26 @@ trait ChecksImages
     }
 
     /**
-     * A file that is not an image can't pass the checks asked for, so it is
-     * refused rather than stored unchecked. Only checks asked for on the
-     * call count: automatic moderation is for images, and documents pass.
+     * The 'ai' entry for an uploaded document, or null. Only features asked
+     * for on the call apply: the automatic ones are for images. A PDF is
+     * sent; any other document can't pass a check, so it is refused rather
+     * than stored unchecked.
+     *
+     * @return array<string, mixed>|null
      */
-    private function assertNoChecksForDocument(): void
+    private function aiResultForDocument(string $path, string $group): ?array
     {
-        if (!$this->aiSkipped && $this->rejectsFailedChecks($this->aiTasks)) {
-            throw ImageRejected::notAnImage();
+        if ($this->aiSkipped || $this->aiTasks === []) {
+            return null;
         }
+        if ($group === 'pdf') {
+            return $this->runAi($path, $this->aiTasks, enforce: true);
+        }
+        if ($this->rejectsFailedChecks($this->aiTasks)) {
+            throw UploadRejected::notCheckable();
+        }
+
+        return ['error' => 'Only images and PDFs can be sent to the AI.'];
     }
 
     /**

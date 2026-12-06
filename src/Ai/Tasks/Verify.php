@@ -94,7 +94,7 @@ final class Verify implements AiCheck
                 'claim' => $claim,
                 //Anything but a clear true fails, so a missing answer never passes.
                 'passed' => ($item['passed'] ?? false) === true,
-                'reason' => trim((string) ($item['reason'] ?? '')) ?: 'The image could not be checked.',
+                'reason' => trim((string) ($item['reason'] ?? '')) ?: 'The file could not be checked.',
             ];
         }
         $failed = array_values(array_filter($checks, fn (array $check) => !$check['passed']));
@@ -106,8 +106,13 @@ final class Verify implements AiCheck
         ];
     }
 
+    public function example(): array
+    {
+        return array_map(fn () => ['passed' => true, 'reason' => 'It matches.'], $this->schema()['properties']);
+    }
+
     public function failure(array $result): ?string
     {
-        return ($result['passed'] ?? false) === true ? null : 'This image was not accepted: '.$result['reason'];
+        return ($result['passed'] ?? false) === true ? null : 'This file was not accepted: '.$result['reason'];
     }
 }

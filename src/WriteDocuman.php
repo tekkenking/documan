@@ -431,10 +431,11 @@ trait WriteDocuman
 
     private function _processOtherDocs($extnGroup): array
     {
-        $this->assertNoChecksForDocument();
         $fileNameInSizes['fileType'] = $extnGroup;
         $fileNameInSizes['base_name'] = $this->filename;
 
+        //Asked first, so a document that fails a check is never stored.
+        $ai = $this->aiResultForDocument((string) $this->formFile->getRealPath(), (string) $extnGroup);
         $this->putFileFromPath($this->formFile->getRealPath(), $this->filename);
 
         if ($this->returnResultWithLinks) {
@@ -447,7 +448,7 @@ trait WriteDocuman
                 : null;
         }
 
-        return $fileNameInSizes;
+        return $ai === null ? $fileNameInSizes : $fileNameInSizes + ['ai' => $ai];
     }
 
     private function assertUploadLimits(mixed $files): void

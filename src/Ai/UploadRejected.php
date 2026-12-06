@@ -7,14 +7,14 @@ namespace Tekkenking\Documan\Ai;
 use Tekkenking\Documan\DocumanException;
 
 /**
- * An image failed a check asked for on the upload, such as verifyIf(). The
+ * A file failed a check asked for on the upload, such as verifyIf(). The
  * message is worded for the person who uploaded it; nothing was stored.
  * Rendered as a 422 response, like other documan errors.
  */
-final class ImageRejected extends DocumanException
+final class UploadRejected extends DocumanException
 {
     /**
-     * @param string $check The check that failed: 'verify', 'moderate' or 'readable', or '' when none could run.
+     * @param string $check The check that failed, such as 'verify' or 'find', or '' when none could run.
      * @param array<string, mixed> $result Everything the model answered, as the upload's ['ai'] would hold it.
      */
     public function __construct(string $message, public readonly string $check = '', public readonly array $result = [])
@@ -23,18 +23,18 @@ final class ImageRejected extends DocumanException
     }
 
     /**
-     * The checks could not run, so the image is not accepted unchecked.
+     * The checks could not run, so the file is not accepted unchecked.
      */
     public static function unchecked(): self
     {
-        return new self('This image could not be checked right now. Please try again.');
+        return new self('This file could not be checked right now. Please try again.');
     }
 
     /**
-     * A file that is not an image can't pass an image check.
+     * A file that is neither an image nor a PDF can't pass a check.
      */
-    public static function notAnImage(): self
+    public static function notCheckable(): self
     {
-        return new self('Only images can be accepted here.');
+        return new self('Only images and PDFs can be checked here.');
     }
 }

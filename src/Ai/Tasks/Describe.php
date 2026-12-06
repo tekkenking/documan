@@ -59,6 +59,11 @@ final class Describe implements AiTask
         ];
     }
 
+    public function example(): array
+    {
+        return ['alt' => 'A test image', 'description' => 'A test image.', 'tags' => ['test']];
+    }
+
     /**
      * Cut at the last whole word that fits, as models sometimes run over.
      */

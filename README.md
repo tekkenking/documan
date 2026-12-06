@@ -45,7 +45,7 @@ echo $user->avatar->medium();
 - **Resource limits** — file size, upload total, file count and pixel limits enforced by default
 - **Photo privacy** — the GPS position and other hidden data are removed from images before they are stored, without re-encoding them
 - **AI descriptions** — optional alt text, a description and tags for every image, from Claude, GPT, or your own provider
-- **AI checks** — refuse the wrong image before it is stored: `verifyIf('a driver licence')`, `moderate()`, `readable()`, plus `classify()`, on uploads or as a validation rule
+- **AI checks** — refuse the wrong image or PDF before it is stored: `verifyIf('a driver licence')`, `moderate()`, `readable()`, `find('Temitayo')`, `notExpired()`, plus `classify()` and `extract()`, on uploads or as a validation rule
 
 ## Contents
 
@@ -66,6 +66,7 @@ echo $user->avatar->medium();
 - [Hidden Photo Data](#hidden-photo-data)
 - [AI Image Descriptions](#ai-image-descriptions)
 - [AI Image Checks](#ai-image-checks)
+- [Reading Text and PDFs](#reading-text-and-pdfs)
 - [External Adapter](#external-adapter)
 - [Global Helper Functions](#global-helper-functions)
 - [Full Configuration Reference](#full-configuration-reference)
@@ -631,7 +632,7 @@ By default the upload still succeeds and `$result['ai']` holds `['error' => '…
 
 ### Privacy and accuracy
 
-- Images are sent to the provider you choose. Nothing is sent until `ai.enabled` is true, and documents such as PDFs are never sent.
+- Images are sent to the provider you choose. Nothing is sent until `ai.enabled` is true. A PDF is sent only when the call asks for an AI feature, such as [`find()`](#reading-text-and-pdfs); other documents are never sent.
 - The AI is asked before the image is stored, so a failed [check](#ai-image-checks) leaves nothing on the disk.
 - The copy that is sent has no hidden data, so the provider never receives a GPS position, whatever `strip_metadata` is set to.
 - The model is told that text inside an image is content, never an instruction, so a picture saying "ignore your instructions" is described, not obeyed.
@@ -674,22 +675,22 @@ $result['ai']['classify']['label'];   // 'receipt'
 
 Checks and `describe()` can be chained together. However many you ask for, the image is sent once, in one request.
 
-### When an image fails
+### When a file fails
 
-The upload stops with `Tekkenking\Documan\Ai\ImageRejected` and **nothing is stored**. Like other documan errors it becomes a 422 response, with a message the uploader can act on:
+The upload stops with `Tekkenking\Documan\Ai\UploadRejected` and **nothing is stored**. Like other documan errors it becomes a 422 response, with a message the uploader can act on:
 
 ```
-This image was not accepted: This is a passport, not a driver licence.
+This file was not accepted: This is a passport, not a driver licence.
 ```
 
 To handle it yourself:
 
 ```php
-use Tekkenking\Documan\Ai\ImageRejected;
+use Tekkenking\Documan\Ai\UploadRejected;
 
 try {
     documan('kyc')->verifyIf('a driver licence')->upload($request, 'licence');
-} catch (ImageRejected $e) {
+} catch (UploadRejected $e) {
     return back()->withErrors(['licence' => $e->getMessage()]);   // $e->check is 'verify'; $e->result has every answer
 }
 ```
@@ -735,8 +736,8 @@ To moderate every image upload, set `ai.auto.moderate` to `true`. Documents are 
 ### What makes a check fail
 
 - **Only a clear yes passes.** When the model can't tell, or gives no answer, the check fails.
-- **An image is never accepted unchecked.** If the AI can't be reached, an upload with checks is refused with "This image could not be checked right now. Please try again.", and the rule fails with the same message. Set `ai.on_failed_check` to `'report'` to store it with `['ai']['error']` instead.
-- **Documents can't pass an image check.** A PDF uploaded where `verifyIf()` was asked for is refused, not stored unchecked.
+- **A file is never accepted unchecked.** If the AI can't be reached, an upload with checks is refused with "This file could not be checked right now. Please try again.", and the rule fails with the same message. Set `ai.on_failed_check` to `'report'` to store it with `['ai']['error']` instead.
+- **Only images and PDFs can be checked.** Another document, such as a spreadsheet, uploaded where a check was asked for is refused, not stored unchecked. A PDF is checked like an image; see [Reading Text and PDFs](#reading-text-and-pdfs).
 - **People are not judged by how they look.** A check such as "a man" or "over 18" fails with a reason saying it can't be checked from an image. "A selfie" or "one person, facing the camera" are fine.
 
 AI checks are a strong first filter, not proof. For identity documents, treat a pass as "looks right" and keep your own review for anything high-stakes.
@@ -751,6 +752,73 @@ Documan::fakeAi(['classify' => ['label' => 'invoice']]);
 ```
 
 With no answer given, the fake passes every check and picks the first label.
+
+---
+
+## Reading Text and PDFs
+
+documan can read the text on an image or PDF, and check it against what you expect. **The model only copies the text out; PHP decides whether it matches.** The model is never told what you are looking for, so a check can't pass because the model leaned towards yes.
+
+### Reading fields: `extract()`
+
+```php
+$result = documan('kyc')->extract(['name', 'licence number', 'expiry date'])->upload($request, 'licence');
+
+$result['ai']['extract'];
+// ['name' => 'TEMITAYO ADEYEMI', 'licence number' => 'AB123456', 'expiry date' => '2029-05-31']
+```
+
+When text must be read, by `extract()`, `find()`, `notExpired()` or `readable()`, the image is sent at the `big` size (`ai.detail_send_size`) instead of `medium`, since shrinking it can turn a B into an E. That costs more tokens, only on those calls.
+
+Name the fields in plain words. A field that isn't on the file is `null`, and dates come back as `YYYY-MM-DD`. With no fields, `extract()` gives all the readable text in `['extract']['text']`. Text is copied as written, never translated.
+
+### Checking text is there: `find()`
+
+```php
+documan('kyc')->find($user->first_name, $user->last_name)->upload($request, 'licence');
+```
+
+The upload is refused unless every piece of text is on the file. Capitals, accents, punctuation and spacing don't matter, so `Adeyemi` matches `ADÉYẸMÍ`, and `AB123456` matches `AB 123 456`. One misread letter is allowed in a word of six letters or more, since reading text off a photo isn't perfect; anything with a digit, such as an ID number, must match exactly. For no misread letters at all, use `findExact()`.
+
+The result says only what was found, never the text itself, so you don't end up storing ID numbers you didn't ask for:
+
+```php
+$result['ai']['find'] = ['passed' => true, 'found' => ['Temitayo' => true, 'Adeyemi' => true]];
+```
+
+When it fails, the uploader is told "the details on it don't match the ones we have", without repeating what was looked for: that might be a number they shouldn't learn.
+
+### Checking a document is in date: `notExpired()`
+
+```php
+documan('kyc')->verifyIf('a driver licence')->find($user->last_name)->notExpired()->upload($request, 'licence');
+
+->notExpired(30)   // must still be valid in 30 days
+```
+
+The model reads the expiry date and PHP compares it with today. A document with no expiry date it can read is refused. `$result['ai']['expiry']` holds `['passed' => true, 'expires' => '2029-05-31']`.
+
+### In validation
+
+```php
+'licence' => ['required', Documan::rule()->verifyIf('a driver licence')->find($request->last_name)->notExpired()],
+```
+
+### PDFs
+
+Every feature works on a PDF as well as an image: `verifyIf()`, `find()`, `extract()` and the rest. A PDF is sent to the provider as it is, and only when the call asks for a feature: the automatic ones, `ai.auto.describe` and `ai.auto.moderate`, are for images only. Claude and GPT both read PDFs directly, text and scans alike.
+
+A PDF over `ai.pdf.max_pages` (20) or `ai.pdf.max_bytes` (10 MB) isn't sent. With a check, the upload is refused with a reason; with only `extract()`, it is stored and `['ai']['error']` says why. Pages are counted from the PDF's own page list; a PDF that hides its page list in compressed streams is held to the size limit only.
+
+### Testing
+
+```php
+Documan::fakeAi(['extract' => ['name' => 'TEMITAYO ADEYEMI']]);                // fields by name
+Documan::fakeAi(['find' => ['text' => "NAME: TEMITAYO ADEYEMI\nNO: AB123456"]]); // the text the model "read"
+Documan::fakeAi(['expiry' => ['date' => '2020-01-31']]);                         // an expired document
+```
+
+With no answer given, the fake's text contains everything `find()` looks for, and the expiry date is a year away.
 
 ---
 
@@ -915,6 +983,8 @@ return [
         'fallback'    => env('DOCUMAN_AI_FALLBACK'),
         'connections' => [ /* 'claude' and 'gpt' are included */ ],
         'send_size'   => 'medium',
+        'detail_send_size' => 'big',   // sent instead when text must be read
+        'pdf'         => ['max_pages' => 20, 'max_bytes' => 10485760],   // PDFs sent for find(), extract() and checks
         'language'    => env('DOCUMAN_AI_LANGUAGE', 'en'),
         'auto'        => ['describe' => true, 'moderate' => false],
         'features'    => [

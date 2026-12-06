@@ -99,6 +99,14 @@ return [
         // ['width' => 1024, 'height' => 1024]. Smaller is cheaper and faster.
         'send_size' => 'medium',
 
+        // The size sent when text must be read, by extract(), find(),
+        // notExpired() or readable(): small text needs the detail.
+        'detail_send_size' => 'big',
+
+        // PDFs are sent as they are, and only when a call asks for an AI
+        // feature, such as ->find(). Longer or larger ones are refused.
+        'pdf' => ['max_pages' => 20, 'max_bytes' => 10485760],
+
         // The language of descriptions and alt text.
         'language' => env('DOCUMAN_AI_LANGUAGE', 'en'),
 
@@ -125,7 +133,7 @@ return [
         'on_failure' => 'continue',
 
         // What a failed check does: 'reject' stops the upload with an
-        // ImageRejected exception (a 422 with a reason the uploader can
+        // UploadRejected exception (a 422 with a reason the uploader can
         // read) and stores nothing; 'report' stores the file and puts the
         // outcome in ['ai']. Override per call with ->onFailedCheck().
         'on_failed_check' => 'reject',

@@ -8,7 +8,7 @@ namespace Tekkenking\Documan\Ai\Tasks;
  * Checks the image is clear enough to use: not blurry, dark or cut off,
  * and any text in it can be read.
  */
-final class Readable implements AiCheck
+final class Readable implements AiCheck, NeedsDetail
 {
     public const PROBLEMS = ['blurry', 'too_dark', 'too_bright', 'glare', 'cut_off', 'too_small', 'covered'];
 
@@ -51,8 +51,13 @@ final class Readable implements AiCheck
         ];
     }
 
+    public function example(): array
+    {
+        return ['passed' => true, 'problems' => [], 'reason' => ''];
+    }
+
     public function failure(array $result): ?string
     {
-        return ($result['passed'] ?? false) === true ? null : 'This image was not accepted: '.$result['reason'];
+        return ($result['passed'] ?? false) === true ? null : 'This file was not accepted: '.$result['reason'];
     }
 }

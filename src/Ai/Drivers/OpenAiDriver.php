@@ -44,6 +44,18 @@ final class OpenAiDriver implements AiDriver
     }
 
     /**
+     * @return array<string, string>
+     */
+    private function filePart(AiPrompt $prompt): array
+    {
+        $data = "data:{$prompt->mediaType};base64,".$prompt->imageBase64();
+
+        return $prompt->isDocument()
+            ? ['type' => 'input_file', 'filename' => 'document.pdf', 'file_data' => $data]
+            : ['type' => 'input_image', 'image_url' => $data];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function body(AiPrompt $prompt, string $model): array
@@ -53,7 +65,7 @@ final class OpenAiDriver implements AiDriver
             'instructions' => $prompt->system,
             'input' => [['role' => 'user', 'content' => [
                 ['type' => 'input_text', 'text' => $prompt->instructions],
-                ['type' => 'input_image', 'image_url' => "data:{$prompt->mediaType};base64,".$prompt->imageBase64()],
+                $this->filePart($prompt),
             ]]],
             'text' => ['format' => ['type' => 'json_schema', 'name' => 'documan_analysis', 'schema' => $prompt->schema, 'strict' => true]],
             'max_output_tokens' => (int) ($this->settings['max_tokens'] ?? 4096),

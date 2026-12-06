@@ -8,22 +8,26 @@ use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Http\UploadedFile;
 use Tekkenking\Documan\Ai\ImageAnalyzer;
+use Tekkenking\Documan\Ai\PdfForAi;
 use Tekkenking\Documan\Ai\Tasks\AiCheck;
 use Tekkenking\Documan\Ai\Tasks\AiTask;
+use Tekkenking\Documan\Ai\Tasks\Find;
 use Tekkenking\Documan\Ai\Tasks\Moderate;
+use Tekkenking\Documan\Ai\Tasks\NotExpired;
 use Tekkenking\Documan\Ai\Tasks\Readable;
 use Tekkenking\Documan\Ai\Tasks\Verify;
+use Tekkenking\Documan\Ai\UploadRejected;
 use Tekkenking\Documan\DocumanException;
 
 /**
- * Checks an uploaded image with AI during validation, so a failing image
- * gets a normal validation error and is never stored:
+ * Checks an uploaded image or PDF with AI during validation, so a failing
+ * file gets a normal validation error and is never stored:
  *
- *   'licence' => ['required', 'image', Documan::rule()->verifyIf('a driver licence')->readable()],
+ *   'licence' => ['required', Documan::rule()->verifyIf('a driver licence')->find($name)->notExpired()],
  *
- * When the AI can't be reached the image fails: it is never accepted unchecked.
+ * When the AI can't be reached the file fails: it is never accepted unchecked.
  */
-final class ImageCheck implements ValidationRule
+final class FileCheck implements ValidationRule
 {
     /** @var array<string, AiTask> */
     private array $tasks = [];
@@ -57,6 +61,23 @@ final class ImageCheck implements ValidationRule
         return $this;
     }
 
+    public function find(string ...$texts): self
+    {
+        return $this->addFind($texts, false);
+    }
+
+    public function findExact(string ...$texts): self
+    {
+        return $this->addFind($texts, true);
+    }
+
+    public function notExpired(int $minDays = 0): self
+    {
+        $this->tasks['expiry'] = new NotExpired($minDays);
+
+        return $this;
+    }
+
     public function usingAi(string $connection): self
     {
         $this->connection = $connection;
@@ -74,47 +95,77 @@ final class ImageCheck implements ValidationRule
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         $this->assertUsable();
-        $path = $this->imagePath($value);
+        $path = $this->checkablePath($value);
         if ($path === null) {
-            $fail('The :attribute must be an image.');
+            $fail('The :attribute must be an image or a PDF.');
 
             return;
         }
 
+        $message = $this->firstFailure($path);
+        if ($message !== null) {
+            $fail($message);
+        }
+    }
+
+    /**
+     * Why the file fails, or null when every check passes.
+     */
+    private function firstFailure(string $path): ?string
+    {
         try {
             $result = (new ImageAnalyzer($this->settings(), (array) config('documan.defaultImageSizes', [])))
                 ->run($path, $this->tasks, $this->connection, $this->model);
+        } catch (UploadRejected $e) {
+            return $e->getMessage();
         } catch (\Throwable $e) {
-            logger()->warning('documan: an image check could not run, so the image was refused: '.$e->getMessage());
-            $fail('The :attribute could not be checked right now. Please try again.');
+            logger()->warning('documan: a file check could not run, so the file was refused: '.$e->getMessage());
 
-            return;
+            return 'The :attribute could not be checked right now. Please try again.';
         }
 
         foreach ($this->tasks as $name => $task) {
             $message = $task instanceof AiCheck ? $task->failure((array) $result[$name]) : null;
             if ($message !== null) {
-                $fail($message);
-
-                return;
+                return $message;
             }
         }
+
+        return null;
     }
 
     /**
-     * The local path of an uploaded image small enough to decode safely.
+     * The local path of an uploaded PDF, or of an image small enough to
+     * decode safely.
      */
-    private function imagePath(mixed $value): ?string
+    private function checkablePath(mixed $value): ?string
     {
         $path = $value instanceof UploadedFile && $value->isValid() ? $value->getRealPath() : false;
-        $size = is_string($path) ? @getimagesize($path) : false;
+        if (!is_string($path)) {
+            return null;
+        }
+        if (PdfForAi::isPdf($path)) {
+            return $path;
+        }
+
+        $size = @getimagesize($path);
         if ($size === false || $size[0] <= 0 || $size[1] <= 0) {
             return null;
         }
-
         $maxPixels = (int) config('documan.maxImagePixels', 40000000);
 
         return $maxPixels > 0 && $size[0] > intdiv($maxPixels, $size[1]) ? null : $path;
+    }
+
+    /**
+     * @param array<int, string> $texts
+     */
+    private function addFind(array $texts, bool $exact): self
+    {
+        $current = $this->tasks['find'] ?? null;
+        $this->tasks['find'] = $current instanceof Find ? $current->with($texts, $exact) : Find::of($texts, $exact);
+
+        return $this;
     }
 
     private function assertUsable(): void

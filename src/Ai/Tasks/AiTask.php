@@ -30,4 +30,12 @@ interface AiTask
      * @return array<string, mixed>
      */
     public function result(array $answer): array;
+
+    /**
+     * An answer that passes, which Documan::fakeAi() gives when a test
+     * sets none. Never sent to a provider.
+     *
+     * @return array<string, mixed>
+     */
+    public function example(): array;
 }

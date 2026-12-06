@@ -16,7 +16,7 @@ use Tekkenking\Documan\DocumanException;
  */
 trait UsesAi
 {
-    use ChecksImages;
+    use ChecksImages, ReadsText;
 
     /** @var array<string, AiTask> */
     private array $aiTasks = [];
@@ -104,7 +104,7 @@ trait UsesAi
 
     /**
      * The 'ai' entry for an uploaded image, or null when nothing was asked.
-     * A failed check throws ImageRejected unless on_failed_check is 'report'.
+     * A failed check throws UploadRejected unless on_failed_check is 'report'.
      *
      * @return array<string, mixed>|null
      */
@@ -152,16 +152,7 @@ trait UsesAi
             $result = (new ImageAnalyzer($this->aiSettings(), $this->defaultSizes))
                 ->run($imagePath, $tasks, $this->aiConnection, $this->aiModel);
         } catch (\Throwable $e) {
-            if (($this->aiSettings()['on_failure'] ?? 'continue') === 'throw') {
-                throw $e instanceof DocumanAiException ? $e : new DocumanAiException('documan: the AI analysis failed: '.$e->getMessage(), 0, $e);
-            }
-
-            logger()->warning('documan: the AI analysis failed, so the upload has no AI result: '.$e->getMessage());
-            if ($enforce && $this->rejectsFailedChecks($tasks)) {
-                throw ImageRejected::unchecked();
-            }
-
-            return ['error' => $e->getMessage()];
+            return $this->aiFailed($e, $tasks, $enforce);
         }
 
         if ($enforce) {
@@ -172,7 +163,29 @@ trait UsesAi
     }
 
     /**
-     * Throw ImageRejected for the first check that failed.
+     * What a failed analysis gives: an exception when on_failure is 'throw'
+     * or a check must be enforced, else an 'error' entry. A PDF too long to
+     * send is refused with its own reason.
+     *
+     * @param array<string, AiTask> $tasks
+     * @return array{error: string}
+     */
+    private function aiFailed(\Throwable $e, array $tasks, bool $enforce): array
+    {
+        if (($this->aiSettings()['on_failure'] ?? 'continue') === 'throw') {
+            throw $e instanceof DocumanException ? $e : new DocumanAiException('documan: the AI analysis failed: '.$e->getMessage(), 0, $e);
+        }
+
+        logger()->warning('documan: the AI analysis failed, so the upload has no AI result: '.$e->getMessage());
+        if ($enforce && $this->rejectsFailedChecks($tasks)) {
+            throw $e instanceof UploadRejected ? $e : UploadRejected::unchecked();
+        }
+
+        return ['error' => $e->getMessage()];
+    }
+
+    /**
+     * Throw UploadRejected for the first check that failed.
      *
      * @param array<string, AiTask> $tasks
      * @param array<string, mixed> $result
@@ -186,7 +199,7 @@ trait UsesAi
         foreach ($tasks as $name => $task) {
             $message = $task instanceof AiCheck ? $task->failure((array) $result[$name]) : null;
             if ($message !== null) {
-                throw new ImageRejected($message, $name, $result);
+                throw new UploadRejected($message, $name, $result);
             }
         }
     }

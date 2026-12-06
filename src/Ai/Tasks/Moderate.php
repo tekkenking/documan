@@ -87,7 +87,7 @@ final class Moderate implements AiCheck
     {
         //No answer is not a clean bill of health.
         if (!is_array($answer['flags'] ?? null)) {
-            return ['safe' => false, 'flags' => [], 'reason' => 'The image could not be checked.'];
+            return ['safe' => false, 'flags' => [], 'reason' => 'The file could not be checked.'];
         }
 
         $flags = array_values(array_unique(array_intersect($answer['flags'], array_keys(self::CATEGORIES))));
@@ -99,9 +99,14 @@ final class Moderate implements AiCheck
         ];
     }
 
+    public function example(): array
+    {
+        return ['flags' => [], 'reason' => ''];
+    }
+
     public function failure(array $result): ?string
     {
         //The flags stay in the result; the uploader gets a plain message.
-        return ($result['safe'] ?? false) === true ? null : 'This image was not accepted because it may contain unsuitable content.';
+        return ($result['safe'] ?? false) === true ? null : 'This file was not accepted because it may contain unsuitable content.';
     }
 }

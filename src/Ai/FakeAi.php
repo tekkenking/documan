@@ -43,32 +43,40 @@ final class FakeAi implements AiDriver
 
         $answer = [];
         foreach ($prompt->schema['properties'] ?? [] as $task => $schema) {
-            $answer[$task] = $this->answerFor((string) $task, (array) $schema);
+            $given = $this->answers[$task] ?? null;
+            $answer[$task] = is_array($given)
+                ? $this->shaped((string) $task, $given, (array) $schema)
+                : (array) ($prompt->examples[$task] ?? []);
         }
 
         return $answer;
     }
 
     /**
-     * The answer given for the task, or one that passes. For verify, one
-     * ['passed' => ..., 'reason' => ...] answers every claim.
+     * A test's answer in the shape the model would give. For verify, one
+     * ['passed' => ..., 'reason' => ...] answers every claim; for extract,
+     * values are given by field name.
      *
+     * @param array<string, mixed> $given
      * @param array<string, mixed> $schema
      * @return array<string, mixed>
      */
-    private function answerFor(string $task, array $schema): array
+    private function shaped(string $task, array $given, array $schema): array
     {
-        $given = $this->answers[$task] ?? null;
-        if ($task === 'verify' && (!is_array($given) || array_key_exists('passed', $given))) {
-            $each = is_array($given) ? $given + ['reason' => ''] : ['passed' => true, 'reason' => 'It matches.'];
-
-            return array_fill_keys(array_keys($schema['properties'] ?? []), $each);
+        $properties = (array) ($schema['properties'] ?? []);
+        if ($task === 'verify' && array_key_exists('passed', $given)) {
+            return array_fill_keys(array_keys($properties), $given + ['reason' => '']);
         }
-        if ($task === 'classify' && $given === null) {
-            return ['label' => $schema['properties']['label']['enum'][0] ?? null];
+        if ($task !== 'extract' || isset($properties['text'])) {
+            return $given;
         }
 
-        return is_array($given) ? $given : (self::defaults()[$task] ?? []);
+        $answer = [];
+        foreach ($properties as $key => $property) {
+            $answer[$key] = $given[$property['description'] ?? $key] ?? '';
+        }
+
+        return $answer;
     }
 
     /**
@@ -87,17 +95,5 @@ final class FakeAi implements AiDriver
     public function assertNothingSent(): void
     {
         $this->assertSentCount(0);
-    }
-
-    /**
-     * @return array<string, array<string, mixed>>
-     */
-    private static function defaults(): array
-    {
-        return [
-            'describe' => ['alt' => 'A test image', 'description' => 'A test image.', 'tags' => ['test']],
-            'moderate' => ['flags' => [], 'reason' => ''],
-            'readable' => ['passed' => true, 'problems' => [], 'reason' => ''],
-        ];
     }
 }

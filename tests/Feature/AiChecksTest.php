@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Tekkenking\Documan\Ai\DocumanAiException;
-use Tekkenking\Documan\Ai\ImageRejected;
+use Tekkenking\Documan\Ai\UploadRejected;
 use Tekkenking\Documan\Documan;
 use Tekkenking\Documan\DocumanException;
 use Tekkenking\Documan\Tests\Support\PhotoWithHiddenData;
@@ -32,11 +32,11 @@ function checkedPhoto(): UploadedFile
 }
 
 /** The exception an upload threw, so its details can be checked. */
-function rejectionOf(callable $upload): ImageRejected
+function rejectionOf(callable $upload): UploadRejected
 {
     try {
         $upload();
-    } catch (ImageRejected $e) {
+    } catch (UploadRejected $e) {
         return $e;
     }
 
@@ -60,7 +60,7 @@ it('rejects an image that fails verifyIf and stores nothing', function () {
 
     $e = rejectionOf(fn () => (new Documan('testing'))->verifyIf('a driver licence')->upload_without_request(checkedPhoto()));
 
-    expect($e->getMessage())->toBe('This image was not accepted: This is a passport, not a driver licence.')
+    expect($e->getMessage())->toBe('This file was not accepted: This is a passport, not a driver licence.')
         ->and($e->check)->toBe('verify')
         ->and($e->result['verify']['passed'])->toBeFalse()
         ->and($e->render()->getStatusCode())->toBe(422)
@@ -96,7 +96,7 @@ it('asks every claim and fails on the first one that is false', function () {
         ->upload_without_request(checkedPhoto()));
 
     $prompt = $ai->requests()[0]['prompt'];
-    expect($e->getMessage())->toBe('This image was not accepted: The bottom edge is cut off.')
+    expect($e->getMessage())->toBe('This file was not accepted: The bottom edge is cut off.')
         ->and(array_keys($prompt->schema['properties']['verify']['properties']))->toBe(['c1', 'c2'])
         ->and($prompt->instructions)->toContain('c1: "a driver licence"')
         ->and($prompt->instructions)->toContain('c2: "the whole card is visible"');
@@ -119,7 +119,7 @@ it('rejects content in the blocked list with a plain message', function () {
 
     $e = rejectionOf(fn () => (new Documan('testing'))->moderate()->upload_without_request(checkedPhoto()));
 
-    expect($e->getMessage())->toBe('This image was not accepted because it may contain unsuitable content.')
+    expect($e->getMessage())->toBe('This file was not accepted because it may contain unsuitable content.')
         ->and($e->result['moderate']['flags'])->toBe(['violence']);
 });
 
@@ -130,7 +130,7 @@ it('only reports flags outside the blocked list, and takes a list of its own', f
     expect($result['ai']['moderate'])->toBe(['safe' => true, 'flags' => ['weapons'], 'reason' => 'A kitchen knife.']);
 
     expect(fn () => (new Documan('testing'))->moderate(['weapons'])->upload_without_request(checkedPhoto()))
-        ->toThrow(ImageRejected::class);
+        ->toThrow(UploadRejected::class);
 });
 
 it('refuses an unknown moderation category', function () {
@@ -141,7 +141,7 @@ it('moderates every upload when auto moderate is on', function () {
     config()->set('documan.ai.auto.moderate', true);
     $ai = Documan::fakeAi(['moderate' => ['flags' => ['sexual'], 'reason' => '']]);
 
-    expect(fn () => (new Documan('testing'))->upload_without_request(checkedPhoto()))->toThrow(ImageRejected::class);
+    expect(fn () => (new Documan('testing'))->upload_without_request(checkedPhoto()))->toThrow(UploadRejected::class);
     expect(array_keys($ai->requests()[0]['prompt']->schema['properties']))->toBe(['moderate']);
 });
 
@@ -150,7 +150,7 @@ it('rejects an unclear image with the reason', function () {
 
     $e = rejectionOf(fn () => (new Documan('testing'))->readable()->upload_without_request(checkedPhoto()));
 
-    expect($e->getMessage())->toBe('This image was not accepted: Glare covers the name. Please retake it away from the light.');
+    expect($e->getMessage())->toBe('This file was not accepted: Glare covers the name. Please retake it away from the light.');
 });
 
 it('gives no label when the answer is not one of the labels', function () {
@@ -166,7 +166,7 @@ it('never accepts an image unchecked when the AI is down', function () {
 
     $e = rejectionOf(fn () => (new Documan('testing'))->verifyIf('a driver licence')->upload_without_request(checkedPhoto()));
 
-    expect($e->getMessage())->toBe('This image could not be checked right now. Please try again.')
+    expect($e->getMessage())->toBe('This file could not be checked right now. Please try again.')
         ->and(Storage::disk('testing')->allFiles())->toBe([]);
 });
 
@@ -185,12 +185,12 @@ it("throws the AI's own error when on_failure is 'throw'", function () {
     (new Documan('testing'))->verifyIf('a driver licence')->upload_without_request(checkedPhoto());
 })->throws(DocumanAiException::class, 'the provider is down');
 
-it('refuses a document when an image check was asked for', function () {
+it('refuses a file that is neither an image nor a PDF when a check was asked for', function () {
     $ai = Documan::fakeAi();
-    $pdf = UploadedFile::fake()->createWithContent('licence.pdf', "%PDF-1.4\n%%EOF");
+    $csv = UploadedFile::fake()->createWithContent('licence.csv', "name,number\nTemitayo,AB123456\n");
 
-    expect(fn () => (new Documan('testing'))->verifyIf('a driver licence')->upload_without_request($pdf))
-        ->toThrow(ImageRejected::class, 'Only images can be accepted here.');
+    expect(fn () => (new Documan('testing'))->verifyIf('a driver licence')->upload_without_request($csv))
+        ->toThrow(UploadRejected::class, 'Only images and PDFs can be checked here.');
     $ai->assertNothingSent();
 });
 
@@ -237,16 +237,16 @@ it('fails validation with the reason when a check fails', function () {
 
     $validator = Validator::make(['licence' => checkedPhoto()], ['licence' => [Documan::rule()->verifyIf('a driver licence')]]);
 
-    expect($validator->errors()->first('licence'))->toBe('This image was not accepted: This is a passport, not a driver licence.');
+    expect($validator->errors()->first('licence'))->toBe('This file was not accepted: This is a passport, not a driver licence.');
 });
 
-it('fails validation for a file that is not an image, without asking the AI', function () {
+it('fails validation for a file that is neither an image nor a PDF, without asking the AI', function () {
     $ai = Documan::fakeAi();
-    $pdf = UploadedFile::fake()->createWithContent('licence.pdf', "%PDF-1.4\n%%EOF");
+    $csv = UploadedFile::fake()->createWithContent('licence.csv', "name,number\nTemitayo,AB123456\n");
 
-    $validator = Validator::make(['licence' => $pdf], ['licence' => [Documan::rule()->verifyIf('a driver licence')]]);
+    $validator = Validator::make(['licence' => $csv], ['licence' => [Documan::rule()->verifyIf('a driver licence')]]);
 
-    expect($validator->errors()->first('licence'))->toBe('The licence must be an image.');
+    expect($validator->errors()->first('licence'))->toBe('The licence must be an image or a PDF.');
     $ai->assertNothingSent();
 });
 

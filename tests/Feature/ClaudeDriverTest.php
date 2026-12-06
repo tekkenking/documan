@@ -61,6 +61,17 @@ it('sends the image, the rules and the JSON schema in the shape the API expects'
         ->and($sent['output_config']['format']['schema']['required'])->toBe(['describe']);
 });
 
+it('sends a PDF as a document block', function () {
+    $driver = new ClaudeDriver(['api_key' => 'test-key', 'base_url' => $GLOBALS['claudeUrl']]);
+    $schema = ['type' => 'object', 'properties' => ['describe' => ['type' => 'object']], 'required' => ['describe'], 'additionalProperties' => false];
+
+    $driver->analyze(new AiPrompt('the rules', 'read it', '%PDF-1.4 test', AiPrompt::PDF, $schema), 'claude-opus-5-5');
+    $sent = json_decode(file_get_contents($GLOBALS['claudeCapture']), true);
+
+    expect($sent['messages'][0]['content'][0]['type'])->toBe('document')
+        ->and($sent['messages'][0]['content'][0]['source'])->toEqualCanonicalizing(['type' => 'base64', 'data' => base64_encode('%PDF-1.4 test'), 'media_type' => 'application/pdf']);
+});
+
 it('reports a refusal as declined, with its category', function () {
     $driver = new ClaudeDriver(['api_key' => 'test-key', 'base_url' => $GLOBALS['claudeUrl'].'/refusal']);
 
