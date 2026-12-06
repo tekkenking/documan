@@ -171,3 +171,21 @@ it('tells an AVIF from other files that start with ftyp', function () {
         ->and(\Tekkenking\Documan\Metadata\AvifMetadata::isAvif($mp4))->toBeFalse()
         ->and(MetadataStripper::clean($mp4, MetadataStripper::ALL))->toBe($mp4);
 });
+
+it('refuses an AVIF with an empty item list, rather than reading past it', function () {
+    $ftyp = pack('N', 20).'ftypavif'.pack('N', 0).'mif1';
+    $meta = pack('N', 12 + 8).'meta'."\0\0\0\0".pack('N', 8).'iinf';
+
+    MetadataStripper::clean($ftyp.$meta, MetadataStripper::ALL);
+})->throws(DocumanException::class, 'could not find where this AVIF keeps its hidden data');
+
+it('refuses an AVIF with an empty location list, rather than reading past it', function () {
+    $avif = PhotoWithHiddenData::avif();
+    $iloc = strpos($avif, 'iloc') - 4;
+    $size = unpack('N', substr($avif, $iloc, 4))[1];
+    $cut = substr_replace($avif, pack('N', 8).'iloc', $iloc, $size);
+    $meta = strpos($cut, 'meta') - 4;
+    $cut = substr_replace($cut, pack('N', unpack('N', substr($cut, $meta, 4))[1] - ($size - 8)), $meta, 4);
+
+    MetadataStripper::clean($cut, MetadataStripper::ALL);
+})->throws(DocumanException::class, 'could not find where this AVIF keeps its hidden data');

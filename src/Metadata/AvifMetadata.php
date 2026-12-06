@@ -89,6 +89,7 @@ final class AvifMetadata
     private static function metadataItems(string $bytes, array $iinf): array
     {
         [$at, $end] = $iinf;
+        self::assertRoom($at, 4, $end);
         $countBytes = ord($bytes[$at]) === 0 ? 2 : 4;
         $at += 4 + $countBytes;
 
@@ -143,6 +144,7 @@ final class AvifMetadata
     private static function locations(string $bytes, array $iloc, ?int $idat): array
     {
         [$at, $end] = $iloc;
+        self::assertRoom($at, 4, $end);
         $version = ord($bytes[$at]);
         $at += 4;
         $sizes = self::number($bytes, $at, 2, $end);
@@ -218,6 +220,16 @@ final class AvifMetadata
         $at += $size;
 
         return $value;
+    }
+
+    /**
+     * Refuse a box too short to hold its own version and flags.
+     */
+    private static function assertRoom(int $at, int $bytes, int $end): void
+    {
+        if ($at + $bytes > $end) {
+            throw self::unreadable();
+        }
     }
 
     private static function unreadable(): DocumanException
