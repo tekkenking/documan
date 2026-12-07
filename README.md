@@ -883,6 +883,7 @@ Hand uploads and URLs to another service instead of a disk.
 ```php
 // Tekkenking\Documan\Interface\ExternalUpload
 public function externalUpload(UploadedFile|array $file, array $sizes = []): array|bool;   // ['base_name' => $id], a list of those, or false to use the built-in upload
+                                                                                           // $sizes: those asked for, e.g. ['medium' => ['width' => 800, 'height' => 800]]
 public function forDocuman(array $assets): string|array;                                   // yours to shape the reply
 
 // Tekkenking\Documan\Interface\ExternalShow
@@ -898,7 +899,7 @@ documan()->show($user->avatar)->custom(300);  // externalShow($id, 300)
 - Handed over: `upload()`, `upload_without_request()`, `show()` and the cast. Not: `delete()` and `move()`.
 - With `'defaultReturn' => 'object'`, the adapter's result becomes an `UploadResult` too, and keys documan doesn't know stay in `$result->meta`. In array mode it is returned exactly as the adapter gave it.
 - Size and file-count limits still apply; the file type is the adapter's to check. `$sizes` isn't passed.
-- The bundled adapters need [tekkenking/tinypeexi](https://packagist.org/packages/tekkenking/tinypeexi). Each upload comes back with its reference: `['base_name' => $sha, 'asset_id' => …, 'tenant' => …, 'status' => 'queued', 'provider' => 'tinypeexi']`, in `$result->meta` with `'defaultReturn' => 'object'`. Store the `asset_id` with the sha: TinyPeexi needs it to tell apart two uploads of the same file. The cast does it with a third option, `DocumanCast::class.':tinypeexi:medium:image_asset_id'`; without the cast, show with `->withAssetId($assetId)`.
+- The bundled adapters need [tekkenking/tinypeexi](https://packagist.org/packages/tekkenking/tinypeexi). Each upload comes back with its reference: `['base_name' => $sha, 'asset_id' => …, 'tenant' => …, 'status' => 'queued', 'provider' => 'tinypeexi']`, in `$result->meta` with `'defaultReturn' => 'object'`. Its `links` hold the original and each size asked for, so `$result->link('medium')` works; a size's link works at once and serves a fallback until TinyPeexi has made it. Store the `asset_id` with the sha: TinyPeexi needs it to tell apart two uploads of the same file. The cast does it with a third option, `DocumanCast::class.':tinypeexi:medium:image_asset_id'`; without the cast, show with `->withAssetId($assetId)`.
 - An adapter's `externalShow()` may take a third parameter, `?string $assetId = null`, to receive it. Adapters without it keep working.
 
 ---

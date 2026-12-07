@@ -108,6 +108,16 @@ it('hands several files to the adapter in one call', function () {
         ->and(RecordingUploadAdapter::$calls)->toBe([['files' => 2, 'sizes' => []]]);
 });
 
+it('tells the adapter which sizes were asked for', function () {
+    documan()->medium()->thumbnail()->upload_without_request(adapterFile());
+
+    $sizes = RecordingUploadAdapter::$calls[0]['sizes'];
+
+    expect(array_keys($sizes))->toBe(['medium', 'thumbnail'])
+        ->and($sizes['medium']['width'])->toBe(800)
+        ->and($sizes['thumbnail']['width'])->toBe(400);
+});
+
 it('hands upload_without_request to the adapter', function () {
     expect(documan()->upload_without_request(adapterFile()))->toBe(['base_name' => sha1('photo.jpg')]);
 });
