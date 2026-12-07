@@ -9,7 +9,7 @@ class UploadAdapter implements \Tekkenking\Documan\Interface\ExternalUpload
 {
     public function externalUpload(UploadedFile|array $file, array $sizes = []): array|bool
     {
-        return $this->forDocuman(TinyPeexi::uploadMany($file));
+        return $this->forDocuman(TinyPeexi::uploadMany($file), $sizes);
     }
 
     /**
@@ -19,15 +19,21 @@ class UploadAdapter implements \Tekkenking\Documan\Interface\ExternalUpload
      * with the sha. With 'defaultReturn' => 'object', these keys are in
      * $result->meta.
      *
-     *     ['base_name' => $sha, 'asset_id' => $id, 'tenant' => 'acme', 'status' => 'queued', 'provider' => 'tinypeexi']
+     *     ['base_name' => $sha, 'asset_id' => $id, 'tenant' => 'acme', 'status' => 'queued', 'provider' => 'tinypeexi',
+     *      'links' => ['original' => 'https://…/original?asset_id=…', 'medium' => 'https://…/w800.webp?asset_id=…']]
+     *
+     * links has the original and each size asked for, as $result->link('medium')
+     * gives them. A size's URL works at once: until TinyPeexi has made it, it
+     * serves a smaller ready size or the original. TinyPeexi 1.x gives no links.
      *
      * One file gives one entry, several a list of them.
      *
      * @param array<int, object> $assets TinyPeexi AssetDto objects
+     * @param array<string, array{width: int, height: int|null}> $sizes The sizes asked for
      */
-    public function forDocuman(array $assets): string|array
+    public function forDocuman(array $assets, array $sizes = []): string|array
     {
-        $entries = array_map(fn (object $asset) => $this->entry($asset), array_values($assets));
+        $entries = array_map(fn (object $asset) => $this->entry($asset, $sizes), array_values($assets));
 
         return count($entries) === 1 ? $entries[0] : $entries;
     }
@@ -37,7 +43,7 @@ class UploadAdapter implements \Tekkenking\Documan\Interface\ExternalUpload
      *
      * @return array<string, string>
      */
-    private function entry(object $asset): array
+    private function entry(object $asset, array $sizes): array
     {
         return array_filter([
             'base_name' => $asset->sha,
@@ -45,6 +51,32 @@ class UploadAdapter implements \Tekkenking\Documan\Interface\ExternalUpload
             'tenant' => $asset->tenant ?? null,
             'status' => $asset->status ?? null,
             'provider' => 'tinypeexi',
+            'links' => $this->links($asset, $sizes),
         ], fn ($value) => $value !== null);
+    }
+
+    /**
+     * The original's URL and each size's, or null on TinyPeexi 1.x, which
+     * can't name the original.
+     *
+     * @param array<string, array{width: int, height: int|null}> $sizes
+     * @return array<string, string>|null
+     */
+    private function links(object $asset, array $sizes): ?array
+    {
+        $client = class_exists(TinyPeexi::class) ? TinyPeexi::getFacadeRoot() : null;
+        if (!is_object($client) || !method_exists($client, 'originalUrl')) {
+            return null;
+        }
+
+        $links = ['original' => $client->originalUrl($asset)];
+        foreach ($sizes as $name => $size) {
+            $width = (int) ($size['width'] ?? 0);
+            if ($name !== 'original' && $width > 0) {
+                $links[$name] = $client->variant($asset)->resize($width)->format('webp')->url();
+            }
+        }
+
+        return $links;
     }
 }

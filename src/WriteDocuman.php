@@ -63,7 +63,9 @@ trait WriteDocuman
             $adapterClass = $this->config['externalAdapter']['adapter']['upload'];
             $adapter = new $adapterClass;
 
-            return $adapter->externalUpload($file);
+            //The sizes asked for, as name => ['width' => ..., 'height' => ...], so the
+            //adapter can report a link for each.
+            return $adapter->externalUpload($file, $this->chosenSizes);
         }
 
         return false;

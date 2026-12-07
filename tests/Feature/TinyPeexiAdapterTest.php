@@ -95,6 +95,21 @@ describe('with the real TinyPeexi package', function () {
             ->and($result['asset_id'])->toBe('11111111-2222-4333-8444-555555555555');
     });
 
+    it('fills the links, the same as show() gives them', function () {
+        config()->set('documan.defaultReturn', 'object');
+        $sha = str_repeat('a', 64);
+        $id = '11111111-2222-4333-8444-555555555555';
+
+        $result = documan()->medium()->thumbnail()->upload_without_request(UploadedFile::fake()->image('photo.jpg', 20, 20));
+
+        expect($result->link())->toBe("https://cdn.tinypeexi.test/m/acme/{$sha}/original?asset_id={$id}")
+            ->and($result->link('medium'))->toBe("https://cdn.tinypeexi.test/m/acme/{$sha}/w800.webp?asset_id={$id}")
+            ->and($result->link('thumbnail'))->toBe((string) documan()->show($sha)->withAssetId($id)->thumbnail())
+            ->and($result->link('small'))->toBeNull()
+            ->and(array_keys($result['links']))->toBe(['original', 'medium', 'thumbnail'])
+            ->and($result->meta)->not->toHaveKey('links');
+    });
+
     it('shows the upload the asset id names', function () {
         $sha = str_repeat('a', 64);
         $shown = documan()->show($sha)->withAssetId('asset-1');
