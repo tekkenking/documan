@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-07
+
+iPhone photos, typed upload results with `link()` and `copies()`, storing images in another format, and TinyPeexi asset ids from upload to display.
+
 ### Added
 
 - **iPhone photos (HEIC).** HEIC and HEIF uploads are accepted and stored as JPEG, turned upright, since browsers can't show HEIC. Their GPS position is removed like any JPEG's. A HEIC is checked against `maxImagePixels` before it is decoded. Converting needs Imagick with HEIC support: where it is missing, `Documan::fileType('image')` refuses a HEIC with a message asking for a JPEG or PNG, and an upload is refused with the reason. `'heic'` and `'heif'` are in the default `allowedFileExtensions.image`.
