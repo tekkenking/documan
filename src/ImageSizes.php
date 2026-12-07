@@ -113,6 +113,10 @@ trait ImageSizes
                 : $newSize['height'];
         }
 
+        if ($this->showFile) {
+            $this->buildShow($key, $this->showFile, $this->onlyFileName);
+            return;
+        }
         $this->addToChoseSizes($key);
     }
 

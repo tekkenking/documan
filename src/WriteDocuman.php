@@ -51,12 +51,12 @@ trait WriteDocuman
 
     private function useExternalUploader($file)
     {
-        if ($this->config['externalAdapter']['enabled']) {
+        if ($this->usesExternalAdapter()) {
             // Your external uploader logic here
             $adapterClass = $this->config['externalAdapter']['adapter']['upload'];
             $adapter = new $adapterClass;
 
-            return $adapter->externalUpload($file);
+            return $adapter->externalUpload($file, $this->chosenSizes);
         }
 
         return false;
