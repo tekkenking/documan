@@ -146,4 +146,15 @@ class ReferenceCompatibilityTest extends TestCase
         $this->assertSame('legacy', (new LegacyShow)->externalShow('sha', 'small'));
         $this->assertSame(['base_name' => 'legacy'], (new LegacyUpload)->forDocuman([]));
     }
+    public function test_repeated_size_properties_keep_their_own_urls(): void
+    {
+        $model = $this->model();
+        $model->image = $this->receipt();
+        $file = $model->image;
+        $base = 'https://cdn.tinypeexi.test/m/saved-tenant/'.self::SHA;
+        $this->assertSame($base.'/original?asset_id='.self::ID, $file->original);
+        $this->assertSame($base.'/w170.webp?asset_id='.self::ID, $file->small);
+        $this->assertSame($base.'/w800.webp?asset_id='.self::ID, $file->medium);
+        Http::assertNothingSent();
+    }
 }

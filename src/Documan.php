@@ -259,7 +259,10 @@ class Documan
             return '';
         }
 
-        return $this->getDocBySize($size, [])->first();
+        // A property read must not reuse the result of an earlier size read.
+        $copy = clone $this;
+        $copy->arrFilesToShow = [];
+        return $copy->getDocBySize($size, [])->first();
     }
 
     /**
