@@ -28,7 +28,7 @@ trait ReadDocuman
             return $this;
         }
 
-        if (isset($this->defaultSizes[$method])) {
+        if ($method === 'original' || isset($this->defaultSizes[$method])) {
             if (!$this->showFile) {
                 // Upload mode: register the size to process
                 $this->chosenSizes[$method] = $this->defaultSizes[$method];
@@ -43,11 +43,11 @@ trait ReadDocuman
 
     private function buildShow($size, $fileName, $onlyFileName): Documan
     {
-        if ($this->config['externalAdapter']['enabled']) {
+        if ($this->usesExternalAdapter()) {
             // Your external provider show logic here
             $adapterClass = $this->config['externalAdapter']['adapter']['show'];
             $adapter = new $adapterClass;
-            $this->arrFilesToShow[] = $adapter->externalShow($fileName, $size);
+            $this->arrFilesToShow[] = $this->externalShowUrl($adapter, $fileName, $size);
 
             return $this;
         }
@@ -93,8 +93,23 @@ trait ReadDocuman
         return $this;
     }
 
+    private function externalShowUrl(object $adapter, string $fileName, $size): string
+    {
+        if ($this->showAssetId === null && $this->showTenant === null) {
+            return $adapter->externalShow($fileName, $size);
+        }
+        if (method_exists($adapter, 'externalShowReference')) {
+            return $adapter->externalShowReference($fileName, $size, $this->showAssetId, $this->showTenant);
+        }
+        if ($this->showAssetId !== null || $this->showTenant !== null) {
+            throw new DocumanException('This external adapter does not support selected ownership references.');
+        }
+        return $adapter->externalShow($fileName, $size);
+    }
+
     public function show(string $showFile, bool $onlyFileName = false): static
     {
+        $this->arrFilesToShow = [];
         $this->showFile = $showFile;
         $this->onlyFileName = $onlyFileName;
 
@@ -176,6 +191,11 @@ trait ReadDocuman
     {
         if (Str::startsWith($this->showFile, 'http')) {
             return $this->showFile;
+        }
+
+        if ($this->usesExternalAdapter()) {
+            $adapterClass = $this->config['externalAdapter']['adapter']['show'];
+            return $this->externalShowUrl(new $adapterClass, $this->showFile, $size);
         }
 
         $fileName = $size.'_'.$this->showFile;

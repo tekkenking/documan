@@ -73,6 +73,48 @@ class Documan
 
     protected array $allowedFileExtensions = [];
 
+    private ?bool $externalAdapterOverride = null;
+    private ?string $showAssetId = null;
+    private ?string $showTenant = null;
+
+    /** Saved files retain their provider even when a user's upload preference changes. */
+    public function withStorageProvider(string $provider, ?string $tenant = null): static
+    {
+        if (!in_array($provider, ['local', 'tinypeexi'], true)) {
+            throw new DocumanException('Unsupported saved storage provider.');
+        }
+        $copy = clone $this;
+        $copy->externalAdapterOverride = $provider === 'tinypeexi';
+        $copy->showTenant = $tenant;
+        $copy->arrFilesToShow = [];
+        return $copy;
+    }
+
+    public function withAssetId(?string $assetId): static
+    {
+        $copy = clone $this;
+        $copy->showAssetId = $assetId;
+        $copy->arrFilesToShow = [];
+        return $copy;
+    }
+
+    public function assetId(): ?string { return $this->showAssetId; }
+    public function tenant(): ?string { return $this->showTenant; }
+    public function usesExternalAdapter(): bool
+    {
+        return $this->externalAdapterOverride ?? (bool) ($this->config['externalAdapter']['enabled'] ?? false);
+    }
+
+    /** Explicitly unlink one TinyPeexi upload. Never infer an ownership ID from a hash. */
+    public function deleteReference(): bool
+    {
+        if (!$this->usesExternalAdapter() || !$this->showAssetId || !$this->showFile) {
+            throw new DocumanException('A TinyPeexi file and its verified asset ID are required.');
+        }
+        return \Tekkenking\TinyPeexi\Facades\TinyPeexi::deleteReference($this->showFile, $this->showAssetId);
+    }
+
+
     private ?string $disk = null;
 
     private array $chosenSizes = [];
@@ -161,6 +203,9 @@ class Documan
      */
     public function delete(string|array $baseName): bool
     {
+        if ($this->externalAdapterOverride === true) {
+            throw new DocumanException('Use deleteReference() to unlink a saved TinyPeexi upload.');
+        }
         $this->isDiskSet();
         $disk = Storage::disk($this->getDisk());
         $baseNames = is_array($baseName) ? $baseName : [$baseName];
@@ -210,7 +255,7 @@ class Documan
             return $this->showFile;
         }
 
-        if(!isset($this->defaultSizes[$size])) {
+        if($size !== 'original' && !isset($this->defaultSizes[$size])) {
             return '';
         }
 
